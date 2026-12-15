@@ -45,6 +45,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Сыналгы'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.favorite_border));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.favorite), findsOneWidget);
 
     // Let the confirmation banner finish its entrance animation before
     // simulating the app being closed and reopened.
@@ -57,5 +60,6 @@ void main() {
 
     expect(find.text('Сыналгы'), findsOneWidget);
     expect(find.textContaining('12000 сом'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite), findsOneWidget);
   });
 }
