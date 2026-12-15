@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthPage extends StatefulWidget {
@@ -20,6 +21,9 @@ class _AuthPageState extends State<AuthPage> {
   bool _busy = false;
   bool _hidePassword = true;
   String? _message;
+  String _language = 'ky';
+  String _tr(String ky, String ru, String uz, String tg) => _language == 'ru' ? ru : _language == 'uz' ? uz : _language == 'tg' ? tg : ky;
+  Future<void> _changeLanguage(String? value) async { if (value == null) return; setState(() => _language = value); final prefs = await SharedPreferences.getInstance(); await prefs.setString('market_language', value); }
 
   @override
   void dispose() {
@@ -70,7 +74,7 @@ class _AuthPageState extends State<AuthPage> {
   Future<void> _verifyEmailCode() async {
     final code = _code.text.trim();
     if (code.length != 6) {
-      setState(() => _message = '6 орундуу кодду толук жазыңыз.');
+      setState(() => _message = _tr('6 орундуу кодду толук жазыңыз.','Введите все 6 цифр кода.','6 xonali kodni to‘liq kiriting.','Ҳамаи 6 рақами рамзро ворид кунед.'));
       return;
     }
     setState(() {
@@ -138,11 +142,7 @@ class _AuthPageState extends State<AuthPage> {
 
   @override
   Widget build(BuildContext context) {
-    final title = _awaitingEmailCode
-        ? 'Электрондук почтаны ырастоо'
-        : _register
-            ? 'Жаңы аккаунт түзүү'
-            : 'Аккаунтка кирүү';
+    final title = _awaitingEmailCode ? _tr('Электрондук почтаны ырастоо','Подтверждение почты','Elektron pochtani tasdiqlash','Тасдиқи почтаи электронӣ') : _register ? _tr('Жаңы аккаунт түзүү','Создать аккаунт','Yangi hisob yaratish','Эҷоди ҳисоб') : _tr('Аккаунтка кирүү','Вход в аккаунт','Hisobga kirish','Ворид шудан ба ҳисоб');
 
     return Scaffold(
       body: Center(
@@ -153,9 +153,10 @@ class _AuthPageState extends State<AuthPage> {
             child: Card(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: _awaitingEmailCode
-                    ? _buildCodeForm(title)
-                    : _buildAuthForm(title),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Align(alignment: Alignment.centerRight, child: DropdownButton<String>(value: _language, underline: const SizedBox.shrink(), items: const [DropdownMenuItem(value:'ky',child:Text('🇰🇬 Кыргызча')),DropdownMenuItem(value:'ru',child:Text('🇷🇺 Русский')),DropdownMenuItem(value:'uz',child:Text('🇺🇿 O‘zbekcha')),DropdownMenuItem(value:'tg',child:Text('🇹🇯 Тоҷикӣ'))], onChanged: _busy ? null : _changeLanguage)),
+                  _awaitingEmailCode ? _buildCodeForm(title) : _buildAuthForm(title),
+                ]),
               ),
             ),
           ),
@@ -193,7 +194,7 @@ class _AuthPageState extends State<AuthPage> {
           style: const TextStyle(
               fontSize: 28, letterSpacing: 12, fontWeight: FontWeight.bold),
           decoration: const InputDecoration(
-            labelText: '6 орундуу код',
+            labelText: _tr('6 орундуу код','6-значный код','6 xonali kod','Рамзи 6-рақама'),
             counterText: '',
             border: OutlineInputBorder(),
           ),
@@ -213,12 +214,12 @@ class _AuthPageState extends State<AuthPage> {
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text('Кодду ырастоо'),
+                : const Text(_tr('Кодду ырастоо','Подтвердить код','Kodni tasdiqlash','Тасдиқи рамз')),
           ),
         ),
         TextButton(
           onPressed: _busy ? null : _resendEmailCode,
-          child: const Text('Кодду кайра жөнөтүү'),
+          child: const Text(_tr('Кодду кайра жөнөтүү','Отправить код повторно','Kodni qayta yuborish','Аз нав фиристодани рамз')),
         ),
         TextButton(
           onPressed: _busy
@@ -229,7 +230,7 @@ class _AuthPageState extends State<AuthPage> {
                     _message = null;
                     _code.clear();
                   }),
-          child: const Text('Артка кайтуу'),
+          child: const Text(_tr('Артка кайтуу','Назад','Orqaga','Бозгашт')),
         ),
       ],
     );
@@ -253,14 +254,14 @@ class _AuthPageState extends State<AuthPage> {
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
             decoration: const InputDecoration(
-              labelText: 'Электрондук почта',
+              labelText: _tr('Электрондук почта','Электронная почта','Elektron pochta','Почтаи электронӣ'),
               prefixIcon: Icon(Icons.email_outlined),
               border: OutlineInputBorder(),
             ),
             validator: (value) {
               final email = value?.trim() ?? '';
               if (!email.contains('@') || !email.contains('.')) {
-                return 'Электрондук почтаны туура жазыңыз';
+                return _tr('Электрондук почтаны туура жазыңыз','Введите корректный адрес электронной почты','Elektron pochtani to‘g‘ri kiriting','Суроғаи почтаи электрониро дуруст ворид кунед');
               }
               return null;
             },
@@ -273,7 +274,7 @@ class _AuthPageState extends State<AuthPage> {
                 ? const [AutofillHints.newPassword]
                 : const [AutofillHints.password],
             decoration: InputDecoration(
-              labelText: 'Сырсөз',
+              labelText: _tr('Сырсөз','Пароль','Parol','Рамз'),
               border: const OutlineInputBorder(),
               prefixIcon: const Icon(Icons.lock_outline),
               suffixIcon: IconButton(
@@ -285,7 +286,7 @@ class _AuthPageState extends State<AuthPage> {
             ),
             validator: (value) {
               if ((value ?? '').length < 6) {
-                return 'Сырсөз кеминде 6 белгиден турушу керек';
+                return _tr('Сырсөз кеминде 6 белгиден турушу керек','Пароль должен содержать не менее 6 символов','Parol kamida 6 belgidan iborat bo‘lishi kerak','Рамз бояд на камтар аз 6 аломат бошад');
               }
               return null;
             },
@@ -295,7 +296,7 @@ class _AuthPageState extends State<AuthPage> {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: _busy ? null : _resetPassword,
-                child: const Text('Сырсөздү унуттуңузбу?'),
+                child: const Text(_tr('Сырсөздү унуттуңузбу?','Забыли пароль?','Parolni unutdingizmi?','Рамзро фаромӯш кардед?')),
               ),
             ),
           if (_message != null) ...[
@@ -313,7 +314,7 @@ class _AuthPageState extends State<AuthPage> {
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(_register ? 'Катталуу' : 'Кирүү'),
+                  : Text(_register ? _tr('Катталуу','Зарегистрироваться','Ro‘yxatdan o‘tish','Сабти ном') : _tr('Кирүү','Войти','Kirish','Ворид шудан')),
             ),
           ),
           TextButton(
@@ -324,8 +325,8 @@ class _AuthPageState extends State<AuthPage> {
                       _message = null;
                     }),
             child: Text(_register
-                ? 'Аккаунтуңуз барбы? Кирүү'
-                : 'Аккаунтуңуз жокпу? Катталуу'),
+                ? _tr('Аккаунтуңуз барбы? Кирүү','Уже есть аккаунт? Войти','Hisobingiz bormi? Kirish','Ҳисоб доред? Ворид шавед')
+                : _tr('Аккаунтуңуз жокпу? Катталуу','Нет аккаунта? Зарегистрироваться','Hisobingiz yo‘qmi? Ro‘yxatdan o‘ting','Ҳисоб надоред? Сабти ном кунед')),
           ),
         ],
       ),
