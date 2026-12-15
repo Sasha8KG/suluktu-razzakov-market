@@ -25,8 +25,11 @@ class _SuluktuMarketAppState extends State<SuluktuMarketApp> {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
-      locale: _locale,
-      supportedLocales: AppLocalizations.supportedLocales,
+      // Flutter's built-in MaterialLocalizations does not include ky, uz, or tg.
+      // Keep framework widgets on English while the marketplace's own text
+      // continues to use the selected app locale in MarketHomePage.
+      locale: const Locale('en'),
+      supportedLocales: const [Locale('en')],
       home: MarketHomePage(
         locale: _locale,
         onLocaleChanged: _setLocale,
