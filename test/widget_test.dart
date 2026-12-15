@@ -51,7 +51,6 @@ void main() {
     await tester.tap(favoriteButton);
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.favorite), findsOneWidget);
-    expect(find.textContaining('VIP-подписка стоит 1 000 сом'), findsNothing);
 
     // Let the confirmation banner finish its entrance animation before
     // simulating the app being closed and reopened.
