@@ -46,6 +46,10 @@ void main() {
 
     expect(find.text('Сыналгы'), findsOneWidget);
 
+    // Let the confirmation banner finish its entrance animation before
+    // simulating the app being closed and reopened.
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SuluktuMarketApp());
