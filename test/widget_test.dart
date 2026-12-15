@@ -99,7 +99,10 @@ void main() {
     await tester.tap(find.text('Сактоо'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Эски аталыш'));
+    final oldListing = find.text('Эски аталыш');
+    await tester.ensureVisible(oldListing);
+    await tester.pumpAndSettle();
+    await tester.tap(oldListing);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Өзгөртүү'));
     await tester.pumpAndSettle();
