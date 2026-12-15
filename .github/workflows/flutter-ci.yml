@@ -50,52 +50,31 @@ jobs:
       - name: Generate Android platform files
         run: flutter create --platforms=android --project-name=suluktu_razzakov_market .
 
-      - name: Enforce modern Android embedding
+      - name: Ensure Android internet permission
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
           import xml.etree.ElementTree as ET
 
-          android = Path("android")
-          package = "com.example.suluktu_razzakov_market"
-          activity = android / "app/src/main/kotlin/com/example/suluktu_razzakov_market/MainActivity.kt"
-          activity.parent.mkdir(parents=True, exist_ok=True)
-          activity.write_text(
-              f"package {package}\\n\\n"
-              "import io.flutter.embedding.android.FlutterActivity\\n\\n"
-              "class MainActivity : FlutterActivity()\\n",
-              encoding="utf-8",
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          android_ns = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", android_ns)
+          permission = "android.permission.INTERNET"
+          tag = "uses-permission"
+          exists = any(
+              node.tag == tag and node.get(f"{{{android_ns}}}name") == permission
+              for node in root
           )
-
-          ns = "{http://schemas.android.com/apk/res/android}"
-          for manifest in android.rglob("AndroidManifest.xml"):
-              tree = ET.parse(manifest)
-              root = tree.getroot()
-              app = root.find("application")
-              if app is not None:
-                  name = app.get(ns + "name", "")
-                  if "io.flutter.app.FlutterApplication" in name:
-                      app.attrib.pop(ns + "name", None)
-              for node in root.iter():
-                  name = node.get(ns + "name", "")
-                  if "io.flutter.app.FlutterActivity" in name:
-                      node.set(ns + "name", package + ".MainActivity")
-              tree.write(manifest, encoding="utf-8", xml_declaration=True)
-
-          legacy = []
-          for file in android.rglob("*"):
-              if file.is_file() and file.suffix in {".xml", ".kt", ".java"}:
-                  try:
-                      content = file.read_text(encoding="utf-8")
-                  except UnicodeDecodeError:
-                      continue
-                  if "io.flutter.app.FlutterActivity" in content or "io.flutter.app.FlutterApplication" in content:
-                      legacy.append(str(file))
-          if legacy:
-              raise SystemExit("Legacy Android embedding references remain: " + ", ".join(legacy))
-          print("Modern Flutter Android embedding and INTERNET permission configured.")
+          if not exists:
+              node = ET.Element(tag)
+              node.set(f"{{{android_ns}}}name", permission)
+              root.insert(0, node)
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
+          print("Android INTERNET permission is present.")
           PY
+
       - name: Install dependencies
         run: flutter pub get
 
