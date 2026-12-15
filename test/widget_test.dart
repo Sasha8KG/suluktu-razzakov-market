@@ -115,9 +115,12 @@ void main() {
 
     await tester.tap(find.text('Жаңы аталыш'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Өчүрүү'));
+    await tester.tap(find.text('Өчүрүү').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Өчүрүү'));
+    final confirmationDialog = find.byType(AlertDialog).last;
+    await tester.tap(
+      find.descendant(of: confirmationDialog, matching: find.text('Өчүрүү')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Жаңы аталыш'), findsNothing);
   });
