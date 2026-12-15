@@ -19,6 +19,10 @@ class MarketAuthApp extends StatelessWidget {
       home: StreamBuilder<AuthState>(
         stream: Supabase.instance.client.auth.onAuthStateChange,
         builder: (context, snapshot) {
+          // Keep the recovery form visible while the temporary recovery session is active.
+          if (snapshot.data?.event == AuthChangeEvent.passwordRecovery) {
+            return const AuthPage();
+          }
           final session = Supabase.instance.client.auth.currentSession;
           if (session != null) return const SuluktuMarketApp();
           return const AuthPage();

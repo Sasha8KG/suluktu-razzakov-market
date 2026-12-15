@@ -15,9 +15,12 @@ class _AuthPageState extends State<AuthPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _code = TextEditingController();
+  final _newPassword = TextEditingController();
+  final _confirmPassword = TextEditingController();
 
   bool _register = false;
   bool _awaitingEmailCode = false;
+  bool _passwordRecoveryVerified = false;
   bool _busy = false;
   bool _hidePassword = true;
   String? _message;
@@ -30,6 +33,8 @@ class _AuthPageState extends State<AuthPage> {
     _email.dispose();
     _password.dispose();
     _code.dispose();
+    _newPassword.dispose();
+    _confirmPassword.dispose();
     super.dispose();
   }
 
@@ -73,28 +78,37 @@ class _AuthPageState extends State<AuthPage> {
 
   Future<void> _verifyEmailCode() async {
     final code = _code.text.trim();
-    if (code.length != 6) {
+    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
       setState(() => _message = _tr('6 орундуу кодду толук жазыңыз.','Введите все 6 цифр кода.','6 xonali kodni to‘liq kiriting.','Ҳамаи 6 рақами рамзро ворид кунед.'));
       return;
     }
-    setState(() {
-      _busy = true;
-      _message = null;
-    });
+    setState(() { _busy = true; _message = null; });
     try {
       await Supabase.instance.client.auth.verifyOTP(
         email: _email.text.trim(),
         token: code,
-        type: OtpType.signup,
+        type: _register ? OtpType.signup : OtpType.recovery,
       );
-      // Supabase auth state listener opens the marketplace after verification.
+      if (mounted && !_register) {
+        setState(() {
+          _passwordRecoveryVerified = true;
+          _message = _tr(
+            'Код туура. Эми жаңы сырсөздү эки жолу жазыңыз.',
+            'Код подтверждён. Теперь дважды введите новый пароль.',
+            'Kod tasdiqlandi. Endi yangi parolni ikki marta kiriting.',
+            'Рамз тасдиқ шуд. Акнун рамзи навро ду маротиба ворид кунед.',
+          );
+        });
+      }
     } on AuthException catch (error) {
       if (mounted) setState(() => _message = error.message);
     } catch (_) {
-      if (mounted) {
-        setState(() => _message =
-            'Кодду текшерүү ишке ашкан жок. Интернетти текшериңиз.');
-      }
+      if (mounted) setState(() => _message = _tr(
+        'Кодду текшерүү ишке ашкан жок. Интернетти текшериңиз.',
+        'Не удалось проверить код. Проверьте интернет.',
+        'Kodni tekshirib bo‘lmadi. Internetni tekshiring.',
+        'Санҷиши рамз иҷро нашуд. Интернетро санҷед.',
+      ));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -107,7 +121,7 @@ class _AuthPageState extends State<AuthPage> {
     });
     try {
       await Supabase.instance.client.auth.resend(
-        type: OtpType.signup,
+        type: _register ? OtpType.signup : OtpType.recovery,
         email: _email.text.trim(),
       );
       if (mounted) {
@@ -126,23 +140,67 @@ class _AuthPageState extends State<AuthPage> {
   Future<void> _resetPassword() async {
     final email = _email.text.trim();
     if (email.isEmpty || !email.contains('@')) {
-      setState(() => _message = 'Адегенде электрондук почтаңызды жазыңыз.');
+      setState(() => _message = _tr('Адегенде электрондук почтаңызды жазыңыз.','Сначала введите адрес электронной почты.','Avval elektron pochta manzilingizni kiriting.','Аввал суроғаи почтаи электрониро ворид кунед.'));
       return;
     }
+    setState(() { _busy = true; _message = null; });
     try {
       await Supabase.instance.client.auth.resetPasswordForEmail(email);
-      if (mounted) {
-        setState(() => _message =
-            'Сырсөздү калыбына келтирүү шилтемеси почтаңызга жөнөтүлдү.');
-      }
+      if (mounted) setState(() {
+        _register = false;
+        _awaitingEmailCode = true;
+        _passwordRecoveryVerified = false;
+        _code.clear();
+        _newPassword.clear();
+        _confirmPassword.clear();
+        _message = _tr(
+          'Калыбына келтирүү коду электрондук почтаңызга жөнөтүлдү.',
+          'Шестизначный код восстановления отправлен на вашу почту.',
+          'Tiklash kodi elektron pochtangizga yuborildi.',
+          'Рамзи барқарорсозӣ ба почтаи шумо фиристода шуд.',
+        );
+      });
     } on AuthException catch (error) {
       if (mounted) setState(() => _message = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _message = _tr('Код жөнөтүлгөн жок. Интернетти текшериңиз.','Не удалось отправить код. Проверьте интернет.','Kod yuborilmadi. Internetni tekshiring.','Рамз фиристода нашуд. Интернетро санҷед.'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _saveNewPassword() async {
+    if (_newPassword.text.length < 6) {
+      setState(() => _message = _tr('Жаңы сырсөз кеминде 6 белгиден турушу керек.','Новый пароль должен содержать не менее 6 символов.','Yangi parol kamida 6 belgidan iborat bo‘lishi kerak.','Рамзи нав бояд на камтар аз 6 аломат бошад.'));
+      return;
+    }
+    if (_newPassword.text != _confirmPassword.text) {
+      setState(() => _message = _tr('Сырсөздөр дал келген жок.','Пароли не совпадают.','Parollar mos kelmadi.','Рамзҳо мувофиқат намекунанд.'));
+      return;
+    }
+    setState(() { _busy = true; _message = null; });
+    try {
+      await Supabase.instance.client.auth.updateUser(UserAttributes(password: _newPassword.text));
+      if (mounted) setState(() {
+        _awaitingEmailCode = false;
+        _passwordRecoveryVerified = false;
+        _code.clear();
+        _newPassword.clear();
+        _confirmPassword.clear();
+        _message = _tr('Сырсөз ийгиликтүү өзгөртүлдү. Аккаунтуңуз ачылууда.','Пароль успешно изменён. Открываем аккаунт.','Parol muvaffaqiyatli o‘zgartirildi. Hisob ochilmoqda.','Рамз бомуваффақият иваз шуд. Ҳисоб кушода мешавад.');
+      });
+    } on AuthException catch (error) {
+      if (mounted) setState(() => _message = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _message = _tr('Жаңы сырсөздү сактоо ишке ашкан жок.','Не удалось сохранить новый пароль.','Yangi parolni saqlab bo‘lmadi.','Захира кардани рамзи нав иҷро нашуд.'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final title = _awaitingEmailCode ? _tr('Электрондук почтаны ырастоо','Подтверждение почты','Elektron pochtani tasdiqlash','Тасдиқи почтаи электронӣ') : _register ? _tr('Жаңы аккаунт түзүү','Создать аккаунт','Yangi hisob yaratish','Эҷоди ҳисоб') : _tr('Аккаунтка кирүү','Вход в аккаунт','Hisobga kirish','Ворид шудан ба ҳисоб');
+    final title = _passwordRecoveryVerified ? _tr('Жаңы сырсөз','Новый пароль','Yangi parol','Рамзи нав') : _awaitingEmailCode ? (_register ? _tr('Электрондук почтаны ырастоо','Подтверждение почты','Elektron pochtani tasdiqlash','Тасдиқи почтаи электронӣ') : _tr('Сырсөздү калыбына келтирүү','Восстановление пароля','Parolni tiklash','Барқарорсозии рамз')) : _register ? _tr('Жаңы аккаунт түзүү','Создать аккаунт','Yangi hisob yaratish','Эҷоди ҳисоб') : _tr('Аккаунтка кирүү','Вход в аккаунт','Hisobga kirish','Ворид шудан ба ҳисоб');
 
     return Scaffold(
       body: Center(
@@ -155,7 +213,7 @@ class _AuthPageState extends State<AuthPage> {
                 padding: const EdgeInsets.all(24),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Align(alignment: Alignment.centerRight, child: DropdownButton<String>(value: _language, underline: const SizedBox.shrink(), items: const [DropdownMenuItem(value:'ky',child:Text('🇰🇬 Кыргызча')),DropdownMenuItem(value:'ru',child:Text('🇷🇺 Русский')),DropdownMenuItem(value:'uz',child:Text('🇺🇿 O‘zbekcha')),DropdownMenuItem(value:'tg',child:Text('🇹🇯 Тоҷикӣ'))], onChanged: _busy ? null : _changeLanguage)),
-                  _awaitingEmailCode ? _buildCodeForm(title) : _buildAuthForm(title),
+                  if (_passwordRecoveryVerified) _buildNewPasswordForm(title) else if (_awaitingEmailCode) _buildCodeForm(title) else _buildAuthForm(title),
                 ]),
               ),
             ),
@@ -234,6 +292,25 @@ class _AuthPageState extends State<AuthPage> {
         ),
       ],
     );
+  }
+
+  Widget _buildNewPasswordForm(String title) {
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      const Icon(Icons.lock_reset, size: 56),
+      const SizedBox(height: 12),
+      const Text('МАРКЕТ KG', style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      Text(title, style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 12),
+      Text(_tr('Код ырасталды. Жаңы сырсөздү киргизиңиз.','Код подтверждён. Введите новый пароль.','Kod tasdiqlandi. Yangi parolni kiriting.','Рамз тасдиқ шуд. Рамзи навро ворид кунед.')),
+      const SizedBox(height: 18),
+      TextField(controller: _newPassword, obscureText: true, decoration: InputDecoration(labelText: _tr('Жаңы сырсөз','Новый пароль','Yangi parol','Рамзи нав'), border: const OutlineInputBorder(), prefixIcon: const Icon(Icons.lock_outline))),
+      const SizedBox(height: 12),
+      TextField(controller: _confirmPassword, obscureText: true, decoration: InputDecoration(labelText: _tr('Жаңы сырсөздү кайталаңыз','Повторите новый пароль','Yangi parolni takrorlang','Рамзи навро такрор кунед'), border: const OutlineInputBorder(), prefixIcon: const Icon(Icons.lock_outline))),
+      if (_message != null) ...[const SizedBox(height: 12), Text(_message!, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.primary))],
+      const SizedBox(height: 18),
+      SizedBox(width: double.infinity, child: FilledButton(onPressed: _busy ? null : _saveNewPassword, child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(_tr('Сырсөздү өзгөртүү','Изменить пароль','Parolni o‘zgartirish','Иваз кардани рамз')))),
+    ]);
   }
 
   Widget _buildAuthForm(String title) {
