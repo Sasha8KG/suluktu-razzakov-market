@@ -110,6 +110,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
   Future<void> _loadListings() async {
     try {
       final preferences = await SharedPreferences.getInstance();
+      final savedLanguage = preferences.getString('market_language');
+      if (savedLanguage != null && mounted) widget.onLocaleChanged(savedLanguage);
       final saved = preferences.getString(_storageKey);
       _favoriteIds.addAll(preferences.getStringList(_favoritesStorageKey) ?? const []);
       if (saved != null) {
