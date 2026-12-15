@@ -48,6 +48,7 @@ void main() {
     expect(find.text('Сыналгы'), findsOneWidget);
     final favoriteButton = find.byKey(const ValueKey('favorite_button'));
     await tester.ensureVisible(favoriteButton);
+    await tester.pumpAndSettle();
     await tester.tap(favoriteButton);
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.favorite), findsOneWidget);
