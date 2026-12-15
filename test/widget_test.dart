@@ -5,7 +5,7 @@ void main() {
   testWidgets('marketplace opens in Kyrgyz by default', (tester) async {
     await tester.pumpWidget(const SuluktuMarketApp());
 
-    expect(find.text('SR MARKET KG'), findsOneWidget);
+    expect(find.text('МАРКЕТ KG'), findsOneWidget);
     expect(find.text('Салам! Кош келиңиз'), findsOneWidget);
     expect(find.text('Категориялар'), findsOneWidget);
   });
