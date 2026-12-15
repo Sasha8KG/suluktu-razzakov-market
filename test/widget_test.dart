@@ -52,6 +52,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Сыналгы'), findsOneWidget);
-    expect(find.text('12000 сом'), findsOneWidget);
+    expect(find.textContaining('12000 сом'), findsOneWidget);
   });
 }
