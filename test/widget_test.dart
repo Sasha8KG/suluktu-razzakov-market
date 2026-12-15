@@ -38,6 +38,7 @@ void main() {
     await tester.tap(find.text('Жарыя кошуу'));
     await tester.pumpAndSettle();
 
+    expect(find.textContaining('VIP жазылуусу 1 000 сом турат'), findsOneWidget);
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'Сыналгы');
     await tester.enterText(fields.at(1), '12000');
@@ -45,9 +46,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Сыналгы'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.favorite_border));
+    final favoriteButton = find.byKey(const ValueKey('favorite_button'));
+    await tester.ensureVisible(favoriteButton);
+    await tester.tap(favoriteButton);
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.favorite), findsOneWidget);
+    expect(find.textContaining('VIP-подписка стоит 1 000 сом'), findsNothing);
 
     // Let the confirmation banner finish its entrance animation before
     // simulating the app being closed and reopened.
