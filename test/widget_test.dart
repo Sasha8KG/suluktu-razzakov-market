@@ -66,4 +66,72 @@ void main() {
     expect(find.textContaining('12000 сом'), findsOneWidget);
     expect(find.byIcon(Icons.favorite), findsOneWidget);
   });
+  testWidgets('favorites filter shows favorite listings', (tester) async {
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Жарыя кошуу'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'Велосипед');
+    await tester.enterText(find.byType(TextFormField).at(1), '8000');
+    await tester.tap(find.text('Сактоо'));
+    await tester.pumpAndSettle();
+
+    final favoriteButton = find.byKey(const ValueKey('favorite_button'));
+    await tester.ensureVisible(favoriteButton);
+    await tester.pumpAndSettle();
+    await tester.tap(favoriteButton);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('favorites_filter_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Велосипед'), findsOneWidget);
+  });
+
+  testWidgets('listing can be edited and deleted with confirmation', (tester) async {
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Жарыя кошуу'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'Эски аталыш');
+    await tester.enterText(find.byType(TextFormField).at(1), '1000');
+    await tester.tap(find.text('Сактоо'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Эски аталыш'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Өзгөртүү'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'Жаңы аталыш');
+    await tester.enterText(find.byType(TextFormField).at(1), '2500');
+    await tester.tap(find.text('Жаңыртуу'));
+    await tester.pumpAndSettle();
+    expect(find.text('Жаңы аталыш'), findsOneWidget);
+    expect(find.text('Эски аталыш'), findsNothing);
+
+    await tester.tap(find.text('Жаңы аталыш'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Өчүрүү'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Өчүрүү'));
+    await tester.pumpAndSettle();
+    expect(find.text('Жаңы аталыш'), findsNothing);
+  });
+
+  testWidgets('zero price is rejected when creating a listing', (tester) async {
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Жарыя кошуу'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'Сыналгы');
+    await tester.enterText(find.byType(TextFormField).at(1), '0');
+    await tester.tap(find.text('Сактоо'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Бааны туура сан менен жазыңыз'), findsOneWidget);
+    expect(find.text('Жаңы жарыя'), findsOneWidget);
+  });
+
 }

@@ -98,6 +98,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
   final List<_MarketListing> _listings = [];
   final Set<String> _favoriteIds = {};
   bool _isLoading = true;
+  bool _favoritesOnly = false;
 
   @override
   void initState() {
@@ -191,6 +192,14 @@ class _MarketHomePageState extends State<MarketHomePage> {
         'details': 'Жарыянын маалыматы',
         'noResults': 'Издөө боюнча жарыя табылган жок.',
         'all': 'Баары',
+      'update': 'Жаңыртуу',
+      'invalidPrice': 'Бааны туура сан менен жазыңыз',
+      'edit': 'Өзгөртүү',
+      'delete': 'Өчүрүү',
+      'confirmDelete': 'Бул жарыяны өчүрөсүзбү?',
+      'deleted': 'Жарыя өчүрүлдү',
+      'favorites': 'Тандалгандар',
+      'noFavorites': 'Тандалган жарыялар азырынча жок.',
       },
       'ru': {
         'title': 'Название',
@@ -203,6 +212,14 @@ class _MarketHomePageState extends State<MarketHomePage> {
         'details': 'Информация об объявлении',
         'noResults': 'По вашему запросу ничего не найдено.',
         'all': 'Все',
+      'update': 'Обновить',
+      'invalidPrice': 'Введите корректную цену больше нуля',
+      'edit': 'Изменить',
+      'delete': 'Удалить',
+      'confirmDelete': 'Удалить это объявление?',
+      'deleted': 'Объявление удалено',
+      'favorites': 'Избранное',
+      'noFavorites': 'В избранном пока нет объявлений.',
       },
       'uz': {
         'title': 'Nomi',
@@ -215,6 +232,14 @@ class _MarketHomePageState extends State<MarketHomePage> {
         'details': 'E’lon ma’lumotlari',
         'noResults': 'Qidiruv bo‘yicha e’lon topilmadi.',
         'all': 'Barchasi',
+      'update': 'Yangilash',
+      'invalidPrice': 'Noldan katta to‘g‘ri narx kiriting',
+      'edit': 'Tahrirlash',
+      'delete': 'O‘chirish',
+      'confirmDelete': 'Bu e’lon o‘chirilsinmi?',
+      'deleted': 'E’lon o‘chirildi',
+      'favorites': 'Saralanganlar',
+      'noFavorites': 'Hozircha saralangan e’lonlar yo‘q.',
       },
       'tg': {
         'title': 'Ном',
@@ -227,6 +252,14 @@ class _MarketHomePageState extends State<MarketHomePage> {
         'details': 'Маълумоти эълон',
         'noResults': 'Аз рӯи ҷустуҷӯ эълон ёфт нашуд.',
         'all': 'Ҳама',
+      'update': 'Навсозӣ',
+      'invalidPrice': 'Нархи дурусти аз сифр зиёдро ворид кунед',
+      'edit': 'Таҳрир',
+      'delete': 'Нест кардан',
+      'confirmDelete': 'Ин эълонро нест мекунед?',
+      'deleted': 'Эълон нест карда шуд',
+      'favorites': 'Маҳбубҳо',
+      'noFavorites': 'Ҳоло эълони маҳбуб нест.',
       },
     };
     return values[widget.locale.languageCode]?[key] ??
@@ -266,28 +299,31 @@ class _MarketHomePageState extends State<MarketHomePage> {
       final matchesSearch = query.isEmpty ||
           listing.title.toLowerCase().contains(query) ||
           listing.description.toLowerCase().contains(query);
-      return matchesCategory && matchesSearch;
+      final matchesFavorite = !_favoritesOnly || _favoriteIds.contains(listing.id);
+      return matchesCategory && matchesSearch && matchesFavorite;
     }).toList().reversed.toList();
   }
 
-  Future<void> _showAddListingDialog() async {
-    final titleController = TextEditingController();
-    final priceController = TextEditingController();
-    final descriptionController = TextEditingController();
-    String category = _categoryKeys.first;
+  Future<void> _showAddListingDialog({_MarketListing? existing}) async {
+    final titleController = TextEditingController(text: existing?.title ?? '');
+    final priceController = TextEditingController(text: existing?.price ?? '');
+    final descriptionController = TextEditingController(text: existing?.description ?? '');
+    String category = existing?.category ?? _categoryKeys.first;
     final formKey = GlobalKey<FormState>();
 
     final result = await showDialog<_MarketListing>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text(widget.locale.languageCode == 'ru'
-              ? 'Новое объявление'
-              : widget.locale.languageCode == 'uz'
-                  ? 'Yangi e’lon'
-                  : widget.locale.languageCode == 'tg'
-                      ? 'Эълони нав'
-                      : 'Жаңы жарыя'),
+          title: Text(existing == null
+              ? widget.locale.languageCode == 'ru'
+                  ? 'Новое объявление'
+                  : widget.locale.languageCode == 'uz'
+                      ? 'Yangi e’lon'
+                      : widget.locale.languageCode == 'tg'
+                          ? 'Эълони нав'
+                          : 'Жаңы жарыя'
+              : _formText('edit')),
           content: SizedBox(
             width: 420,
             child: Form(
@@ -316,9 +352,12 @@ class _MarketHomePageState extends State<MarketHomePage> {
                       controller: priceController,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(labelText: _formText('price')),
-                      validator: (value) => value == null || value.trim().isEmpty
-                          ? _formText('required')
-                          : null,
+                      validator: (value) {
+                        final parsed = int.tryParse(value?.trim() ?? '');
+                        return parsed == null || parsed <= 0
+                            ? _formText('invalidPrice')
+                            : null;
+                      },
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
@@ -363,7 +402,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                   Navigator.pop(
                     dialogContext,
                     _MarketListing(
-                      id: DateTime.now().microsecondsSinceEpoch.toString(),
+                      id: existing?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
                       title: titleController.text.trim(),
                       price: priceController.text.trim(),
                       description: descriptionController.text.trim(),
@@ -372,7 +411,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                   );
                 }
               },
-              child: Text(_formText('save')),
+              child: Text(_formText(existing == null ? 'save' : 'update')),
             ),
           ],
         ),
@@ -388,7 +427,12 @@ class _MarketHomePageState extends State<MarketHomePage> {
 
     if (!mounted || result == null) return;
     setState(() {
-      _listings.add(result);
+      if (existing == null) {
+        _listings.add(result);
+      } else {
+        final index = _listings.indexWhere((item) => item.id == existing.id);
+        if (index != -1) _listings[index] = result;
+      }
       _selectedCategory = null;
       _searchController.clear();
       _searchQuery = '';
@@ -397,13 +441,21 @@ class _MarketHomePageState extends State<MarketHomePage> {
     if (!mounted) return;
     final language = widget.locale.languageCode;
     final message = saved
-        ? language == 'ru'
-            ? 'Объявление сохранено на этом устройстве.'
-            : language == 'uz'
-                ? 'E’lon ushbu qurilmada saqlandi.'
-                : language == 'tg'
-                    ? 'Эълон дар ин дастгоҳ захира шуд.'
-                    : 'Жарыя бул түзмөктө сакталды.'
+        ? existing != null
+            ? language == 'ru'
+                ? 'Изменения сохранены на этом устройстве.'
+                : language == 'uz'
+                    ? 'O‘zgarishlar ushbu qurilmada saqlandi.'
+                    : language == 'tg'
+                        ? 'Тағйирот дар ин дастгоҳ захира шуд.'
+                        : 'Өзгөртүүлөр бул түзмөктө сакталды.'
+            : language == 'ru'
+                ? 'Объявление сохранено на этом устройстве.'
+                : language == 'uz'
+                    ? 'E’lon ushbu qurilmada saqlandi.'
+                    : language == 'tg'
+                        ? 'Эълон дар ин дастгоҳ захира шуд.'
+                        : 'Жарыя бул түзмөктө сакталды.'
         : language == 'ru'
             ? 'Объявление добавлено, но сохранить его не удалось.'
             : language == 'uz'
@@ -413,6 +465,38 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     : 'Жарыя кошулду, бирок сакталган жок.';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> _deleteListing(_MarketListing listing) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_formText('delete')),
+        content: Text(_formText('confirmDelete')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(_formText('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(_formText('delete')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _listings.removeWhere((item) => item.id == listing.id);
+      _favoriteIds.remove(listing.id);
+    });
+    await _saveListings();
+    await _saveFavorites();
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(_formText('deleted'))),
     );
   }
 
@@ -444,6 +528,17 @@ class _MarketHomePageState extends State<MarketHomePage> {
             onPressed: () => Navigator.pop(context),
             child: Text(_formText('cancel')),
           ),
+          TextButton(
+            onPressed: () => _deleteListing(listing),
+            child: Text(_formText('delete')),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _showAddListingDialog(existing: listing);
+            },
+            child: Text(_formText('edit')),
+          ),
         ],
       ),
     );
@@ -458,6 +553,12 @@ class _MarketHomePageState extends State<MarketHomePage> {
       appBar: AppBar(
         title: const Text('МАРКЕТ KG'),
         actions: [
+          IconButton(
+            key: const ValueKey('favorites_filter_button'),
+            tooltip: _formText('favorites'),
+            onPressed: () => setState(() => _favoritesOnly = !_favoritesOnly),
+            icon: Icon(_favoritesOnly ? Icons.favorite : Icons.favorite_border),
+          ),
           PopupMenuButton<String>(
             tooltip: t.text('language'),
             initialValue: widget.locale.languageCode,
@@ -592,7 +693,11 @@ class _MarketHomePageState extends State<MarketHomePage> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          _listings.isEmpty ? t.text('empty') : _formText('noResults'),
+                          _favoritesOnly && _favoriteIds.isEmpty
+                              ? _formText('noFavorites')
+                              : _listings.isEmpty
+                                  ? t.text('empty')
+                                  : _formText('noResults'),
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.bodyLarge,
                         ),
