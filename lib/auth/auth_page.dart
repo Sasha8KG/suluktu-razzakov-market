@@ -24,8 +24,6 @@ class _AuthPageState extends State<AuthPage> {
     super.dispose();
   }
 
-  String get _language => 'ky';
-
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() {
