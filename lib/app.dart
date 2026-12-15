@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -47,6 +49,7 @@ class _MarketListing {
     required this.price,
     required this.description,
     required this.category,
+    this.photoUrls = const [],
   });
 
   final String id;
@@ -54,13 +57,15 @@ class _MarketListing {
   final String price;
   final String description;
   final String category;
+  final List<String> photoUrls;
 
-  Map<String, String> toJson() => {
+  Map<String, dynamic> toJson() => {
         'id': id,
         'title': title,
         'price': price,
         'description': description,
         'category': category,
+        'photo_urls': photoUrls,
       };
 
   factory _MarketListing.fromJson(Map<String, dynamic> json) {
@@ -73,6 +78,7 @@ class _MarketListing {
       price: price,
       description: json['description'] as String? ?? '',
       category: category,
+      photoUrls: (json['photo_urls'] as List<dynamic>? ?? const []).map((item) => item.toString()).toList(),
     );
   }
 }
@@ -182,6 +188,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'price': int.parse(listing.price),
       'description': listing.description,
       'category': listing.category,
+      'photo_urls': listing.photoUrls,
     };
     try {
       if (insert) {
@@ -201,6 +208,49 @@ class _MarketHomePageState extends State<MarketHomePage> {
     } catch (_) {
       return false;
     }
+  }
+
+  Future<bool> _isVipUser() async {
+    final client = _supabaseClient;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) return false;
+    try {
+      final profile = await client
+          .from('profiles')
+          .select('is_vip')
+          .eq('user_id', user.id)
+          .maybeSingle();
+      return profile?['is_vip'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<List<String>> _uploadListingPhotos(
+    List<XFile> photos,
+    String listingId,
+  ) async {
+    final client = _supabaseClient;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null || photos.isEmpty) return const [];
+    final urls = <String>[];
+    for (var i = 0; i < photos.length; i++) {
+      final photo = photos[i];
+      final extension = photo.name.contains('.')
+          ? photo.name.split('.').last.toLowerCase()
+          : 'jpg';
+      final path = '${user.id}/$listingId/${DateTime.now().microsecondsSinceEpoch}_$i.$extension';
+      await client.storage.from('listing-photos').uploadBinary(
+            path,
+            await photo.readAsBytes(),
+            fileOptions: FileOptions(
+              contentType: photo.mimeType ?? 'image/jpeg',
+              upsert: true,
+            ),
+          );
+      urls.add(client.storage.from('listing-photos').getPublicUrl(path));
+    }
+    return urls;
   }
 
   Future<bool> _deleteListingFromCloud(String id) async {
@@ -398,10 +448,15 @@ class _MarketHomePageState extends State<MarketHomePage> {
   }
 
   Future<void> _showAddListingDialog({_MarketListing? existing}) async {
+    final isVip = await _isVipUser();
+    if (!mounted) return;
+    final photoLimit = isVip ? 5 : 1;
     final titleController = TextEditingController(text: existing?.title ?? '');
     final priceController = TextEditingController(text: existing?.price ?? '');
     final descriptionController = TextEditingController(text: existing?.description ?? '');
     String category = existing?.category ?? _categoryKeys.first;
+    final selectedPhotos = <XFile>[];
+    final retainedPhotoUrls = [...?existing?.photoUrls];
     final formKey = GlobalKey<FormState>();
 
     final result = await showDialog<_MarketListing>(
@@ -431,6 +486,95 @@ class _MarketHomePageState extends State<MarketHomePage> {
                         padding: const EdgeInsets.all(12),
                         child: Text(_publishingRules),
                       ),
+                    ),
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        widget.locale.languageCode == 'ru'
+                            ? 'ФОТОГРАФИИ: бесплатно — 1, VIP — 5 (максимум)'
+                            : widget.locale.languageCode == 'uz'
+                                ? 'RASMLAR: bepul — 1 ta, VIP — 5 ta (eng ko‘pi)'
+                                : widget.locale.languageCode == 'tg'
+                                    ? 'СУРАТҲО: ройгон — 1, VIP — 5 (ҳадди аксар)'
+                                    : 'СҮРӨТТӨР: акысыз — 1, VIP — 5 (эң көп)',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        widget.locale.languageCode == 'ru'
+                            ? 'Выбрано: ${retainedPhotoUrls.length + selectedPhotos.length}/$photoLimit'
+                            : widget.locale.languageCode == 'uz'
+                                ? 'Tanlandi: ${retainedPhotoUrls.length + selectedPhotos.length}/$photoLimit'
+                                : widget.locale.languageCode == 'tg'
+                                    ? 'Интихоб шуд: ${retainedPhotoUrls.length + selectedPhotos.length}/$photoLimit'
+                                    : 'Тандалды: ${retainedPhotoUrls.length + selectedPhotos.length}/$photoLimit',
+                      ),
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ...retainedPhotoUrls.map((url) => Stack(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.network(url, width: 76, height: 76, fit: BoxFit.cover),
+                            ),
+                            Positioned(
+                              right: 0,
+                              top: 0,
+                              child: IconButton(
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => setDialogState(() => retainedPhotoUrls.remove(url)),
+                                icon: const Icon(Icons.cancel, color: Colors.red),
+                              ),
+                            ),
+                          ],
+                        )),
+                        ...selectedPhotos.map((photo) => Stack(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.file(File(photo.path), width: 76, height: 76, fit: BoxFit.cover),
+                            ),
+                            Positioned(
+                              right: 0,
+                              top: 0,
+                              child: IconButton(
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => setDialogState(() => selectedPhotos.remove(photo)),
+                                icon: const Icon(Icons.cancel, color: Colors.red),
+                              ),
+                            ),
+                          ],
+                        )),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: retainedPhotoUrls.length + selectedPhotos.length >= photoLimit
+                          ? null
+                          : () async {
+                              final remaining = photoLimit - retainedPhotoUrls.length - selectedPhotos.length;
+                              final picked = await ImagePicker().pickMultiImage(limit: remaining, imageQuality: 85);
+                              if (picked.isNotEmpty) {
+                                setDialogState(() {
+                                  selectedPhotos.addAll(picked.take(remaining));
+                                });
+                              }
+                            },
+                      icon: const Icon(Icons.add_photo_alternate_outlined),
+                      label: Text(widget.locale.languageCode == 'ru'
+                          ? 'Добавить фото'
+                          : widget.locale.languageCode == 'uz'
+                              ? 'Rasm qo‘shish'
+                              : widget.locale.languageCode == 'tg'
+                                  ? 'Иловаи сурат'
+                                  : 'Сүрөт кошуу'),
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
@@ -500,6 +644,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                       price: priceController.text.trim(),
                       description: descriptionController.text.trim(),
                       category: category,
+                      photoUrls: retainedPhotoUrls,
                     ),
                   );
                 }
@@ -519,12 +664,32 @@ class _MarketHomePageState extends State<MarketHomePage> {
     descriptionController.dispose();
 
     if (!mounted || result == null) return;
+    List<String> uploadedPhotoUrls = [];
+    try {
+      uploadedPhotoUrls = await _uploadListingPhotos(selectedPhotos, result.id);
+    } catch (_) {
+      if (mounted) {
+        final lang = widget.locale.languageCode;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+          lang == 'ru' ? 'Не удалось загрузить фотографии. Проверьте настройки хранилища Supabase.' : lang == 'uz' ? 'Rasmlarni yuklab bo‘lmadi. Supabase Storage sozlamalarini tekshiring.' : lang == 'tg' ? 'Боркунии суратҳо ноком шуд. Танзимоти Supabase Storage-ро санҷед.' : 'Сүрөттөр жүктөлгөн жок. Supabase Storage жөндөөлөрүн текшериңиз.'
+        )));
+      }
+      return;
+    }
+    final listingWithPhotos = _MarketListing(
+      id: result.id,
+      title: result.title,
+      price: result.price,
+      description: result.description,
+      category: result.category,
+      photoUrls: [...result.photoUrls, ...uploadedPhotoUrls],
+    );
     setState(() {
       if (existing == null) {
-        _listings.add(result);
+        _listings.add(listingWithPhotos);
       } else {
         final index = _listings.indexWhere((item) => item.id == existing.id);
-        if (index != -1) _listings[index] = result;
+        if (index != -1) _listings[index] = listingWithPhotos;
       }
       _selectedCategory = null;
       _searchController.clear();
@@ -532,7 +697,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     });
     final saved = await _saveListings();
     final cloudSaved = await _saveListingToCloud(
-      result,
+      listingWithPhotos,
       insert: existing == null,
     );
     if (!mounted) return;
@@ -623,6 +788,13 @@ class _MarketHomePageState extends State<MarketHomePage> {
             ),
             const SizedBox(height: 12),
             Text(AppLocalizations(widget.locale).text(listing.category)),
+            if (listing.photoUrls.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(spacing: 8, runSpacing: 8, children: listing.photoUrls.map((url) => ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.network(url, width: 96, height: 96, fit: BoxFit.cover),
+              )).toList()),
+            ],
             if (listing.description.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(listing.description),
@@ -820,9 +992,12 @@ class _MarketHomePageState extends State<MarketHomePage> {
                 ...visibleListings.map(
                   (listing) => Card(
                     child: ListTile(
-                      leading: const CircleAvatar(
-                        child: Icon(Icons.inventory_2_outlined),
-                      ),
+                      leading: listing.photoUrls.isNotEmpty
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.network(listing.photoUrls.first, width: 52, height: 52, fit: BoxFit.cover),
+                            )
+                          : const CircleAvatar(child: Icon(Icons.inventory_2_outlined)),
                       title: Text(listing.title),
                       subtitle: Text(
                         '${t.text(listing.category)} • ${listing.price} сом',
