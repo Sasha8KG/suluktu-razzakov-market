@@ -1,9 +1,16 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suluktu_razzakov_market/app.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   testWidgets('marketplace opens in Kyrgyz by default', (tester) async {
     await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
 
     expect(find.text('МАРКЕТ KG'), findsOneWidget);
     expect(find.text('Салам! Кош келиңиз'), findsOneWidget);
@@ -12,6 +19,7 @@ void main() {
 
   testWidgets('user can switch interface language to Russian', (tester) async {
     await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('KY'));
     await tester.pumpAndSettle();
@@ -21,5 +29,29 @@ void main() {
 
     expect(find.text('Здравствуйте! Добро пожаловать'), findsOneWidget);
     expect(find.text('Категории'), findsOneWidget);
+  });
+
+  testWidgets('new listing is restored after app restart', (tester) async {
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Жарыя кошуу'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Сыналгы');
+    await tester.enterText(fields.at(1), '12000');
+    await tester.tap(find.text('Сактоо'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Сыналгы'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Сыналгы'), findsOneWidget);
+    expect(find.text('12000 сом'), findsOneWidget);
   });
 }
