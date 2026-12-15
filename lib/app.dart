@@ -233,6 +233,31 @@ class _MarketHomePageState extends State<MarketHomePage> {
         values['ky']![key]!;
   }
 
+  String get _publishingRules {
+    switch (widget.locale.languageCode) {
+      case 'ru':
+        return 'ПРАВИЛА ПУБЛИКАЦИИ\\n'
+            '• VIP-подписка стоит 1 000 сом. После её одобрения доступно 5 объявлений в течение 1 года.\\n'
+            '• Дополнительная оплата увеличивает лимит ещё на 5 объявлений за каждый оплаченный пакет.\\n'
+            '• Годовой срок отсчитывается с даты активации VIP.';
+      case 'uz':
+        return 'E’LON JOYLASH QOIDALARI\\n'
+            '• VIP obuna narxi 1 000 som. Tasdiqlangandan so‘ng 1 yil davomida 5 ta e’lon berish mumkin.\\n'
+            '• Qo‘shimcha to‘lov har bir paket uchun limitni yana 5 ta e’longa oshiradi.\\n'
+            '• Yillik muddat VIP faollashtirilgan kundan boshlanadi.';
+      case 'tg':
+        return 'ҚОИДАҲОИ ҶОЙГИРКУНИИ ЭЪЛОН\\n'
+            '• Обунаи VIP 1 000 сом аст. Пас аз тасдиқ дар давоми 1 сол 5 эълон иҷозат аст.\\n'
+            '• Пардохти иловагӣ барои ҳар баста лимитро боз 5 эълон зиёд мекунад.\\n'
+            '• Муҳлати солона аз рӯзи фаъол шудани VIP ҳисоб мешавад.';
+      default:
+        return 'ЖАРЫЯ ЖАРЫЯЛОО ЭРЕЖЕЛЕРИ\\n'
+            '• VIP жазылуусу 1 000 сом турат. Бекитилгенден кийин 1 жыл ичинде 5 жарыя берүүгө болот.\\n'
+            '• Кошумча төлөм ар бир пакет үчүн лимитти дагы 5 жарыяга көбөйтөт.\\n'
+            '• Бир жылдык мөөнөт VIP активдешкен күндөн тартып эсептелет.';
+    }
+  }
+
   List<_MarketListing> get _visibleListings {
     final query = _searchQuery.trim().toLowerCase();
     return _listings.where((listing) {
@@ -271,6 +296,14 @@ class _MarketHomePageState extends State<MarketHomePage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    Card(
+                      color: Theme.of(context).colorScheme.secondaryContainer,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(_publishingRules),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     TextFormField(
                       controller: titleController,
                       decoration: InputDecoration(labelText: _formText('title')),
@@ -579,6 +612,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                         '${t.text(listing.category)} • ${listing.price} сом',
                       ),
                       trailing: IconButton(
+                        key: const ValueKey('favorite_button'),
                         tooltip: _favoriteIds.contains(listing.id)
                             ? (widget.locale.languageCode == 'ru' ? 'Убрать из избранного' : 'Remove from favorites')
                             : (widget.locale.languageCode == 'ru' ? 'В избранное' : 'Add to favorites'),
