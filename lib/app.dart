@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/config/app_localizations.dart';
 import 'core/theme/app_theme.dart';
@@ -145,6 +146,22 @@ class _MarketHomePageState extends State<MarketHomePage> {
     } catch (_) {
       // Favorites remain available for the current session if storage fails.
     }
+  }
+
+
+  Future<void> _signOut() async {
+    final lang = widget.locale.languageCode;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(lang == 'ru' ? 'Выйти из аккаунта?' : lang == 'uz' ? 'Hisobdan chiqilsinmi?' : lang == 'tg' ? 'Аз ҳисоб бароед?' : 'Аккаунттан чыгасызбы?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(_formText('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(lang == 'ru' ? 'Выйти' : lang == 'uz' ? 'Chiqish' : lang == 'tg' ? 'Баромадан' : 'Чыгуу')),
+        ],
+      ),
+    );
+    if (confirmed == true) await Supabase.instance.client.auth.signOut();
   }
 
   void _toggleFavorite(_MarketListing listing) {
@@ -553,6 +570,11 @@ class _MarketHomePageState extends State<MarketHomePage> {
       appBar: AppBar(
         title: const Text('МАРКЕТ KG'),
         actions: [
+          IconButton(
+            tooltip: widget.locale.languageCode == 'ru' ? 'Выйти из аккаунта' : widget.locale.languageCode == 'uz' ? 'Hisobdan chiqish' : widget.locale.languageCode == 'tg' ? 'Баромадан' : 'Аккаунттан чыгуу',
+            onPressed: _signOut,
+            icon: const Icon(Icons.logout),
+          ),
           IconButton(
             key: const ValueKey('favorites_filter_button'),
             tooltip: _formText('favorites'),
