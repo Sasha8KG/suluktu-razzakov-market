@@ -119,7 +119,10 @@ void main() {
     await tester.pumpAndSettle();
     final confirmationDialog = find.byType(AlertDialog).last;
     await tester.tap(
-      find.descendant(of: confirmationDialog, matching: find.text('Өчүрүү')),
+      find.descendant(
+        of: confirmationDialog,
+        matching: find.byType(FilledButton),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('Жаңы аталыш'), findsNothing);
