@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/config/app_localizations.dart';
 import 'core/theme/app_theme.dart';
@@ -48,6 +51,22 @@ class _MarketListing {
   final String price;
   final String description;
   final String category;
+
+  Map<String, String> toJson() => {
+        'title': title,
+        'price': price,
+        'description': description,
+        'category': category,
+      };
+
+  factory _MarketListing.fromJson(Map<String, dynamic> json) {
+    return _MarketListing(
+      title: json['title'] as String,
+      price: json['price'] as String,
+      description: json['description'] as String? ?? '',
+      category: json['category'] as String,
+    );
+  }
 }
 
 class MarketHomePage extends StatefulWidget {
@@ -65,8 +84,49 @@ class MarketHomePage extends StatefulWidget {
 }
 
 class _MarketHomePageState extends State<MarketHomePage> {
+  static const String _storageKey = 'market_listings_v1';
+
   final TextEditingController _searchController = TextEditingController();
   final List<_MarketListing> _listings = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadListings();
+  }
+
+  Future<void> _loadListings() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final saved = preferences.getString(_storageKey);
+      if (saved != null) {
+        final decoded = jsonDecode(saved) as List<dynamic>;
+        final loaded = decoded
+            .map((item) =>
+                _MarketListing.fromJson(Map<String, dynamic>.from(item as Map)))
+            .toList();
+        if (!mounted) return;
+        setState(() => _listings.addAll(loaded));
+      }
+    } catch (_) {
+      // A damaged or unavailable local cache must not prevent the app opening.
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<bool> _saveListings() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final encoded = jsonEncode(
+        _listings.map((listing) => listing.toJson()).toList(),
+      );
+      return await preferences.setString(_storageKey, encoded);
+    } catch (_) {
+      return false;
+    }
+  }
   String? _selectedCategory;
   String _searchQuery = '';
 
@@ -270,16 +330,26 @@ class _MarketHomePageState extends State<MarketHomePage> {
       _searchController.clear();
       _searchQuery = '';
     });
+    final saved = await _saveListings();
+    if (!mounted) return;
+    final language = widget.locale.languageCode;
+    final message = saved
+        ? language == 'ru'
+            ? 'Объявление сохранено на этом устройстве.'
+            : language == 'uz'
+                ? 'E’lon ushbu qurilmada saqlandi.'
+                : language == 'tg'
+                    ? 'Эълон дар ин дастгоҳ захира шуд.'
+                    : 'Жарыя бул түзмөктө сакталды.'
+        : language == 'ru'
+            ? 'Объявление добавлено, но сохранить его не удалось.'
+            : language == 'uz'
+                ? 'E’lon qo‘shildi, lekin saqlanmadi.'
+                : language == 'tg'
+                    ? 'Эълон илова шуд, аммо захира нашуд.'
+                    : 'Жарыя кошулду, бирок сакталган жок.';
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(widget.locale.languageCode == 'ru'
-            ? 'Объявление добавлено на этот экран.'
-            : widget.locale.languageCode == 'uz'
-                ? 'E’lon ushbu ekranga qo‘shildi.'
-                : widget.locale.languageCode == 'tg'
-                    ? 'Эълон ба ин саҳифа илова шуд.'
-                    : 'Жарыя ушул экранга кошулду.'),
-      ),
+      SnackBar(content: Text(message)),
     );
   }
 
@@ -441,7 +511,12 @@ class _MarketHomePageState extends State<MarketHomePage> {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
-              if (visibleListings.isEmpty)
+              if (_isLoading)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (visibleListings.isEmpty)
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(20),
