@@ -25,6 +25,20 @@ class _AuthPageState extends State<AuthPage> {
   bool _hidePassword = true;
   String? _message;
   String _language = 'ky';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLanguage();
+  }
+
+  Future<void> _loadLanguage() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString('market_language');
+    if (saved != null && ['ky', 'ru', 'uz', 'tg'].contains(saved) && mounted) {
+      setState(() => _language = saved);
+    }
+  }
   String _tr(String ky, String ru, String uz, String tg) => _language == 'ru' ? ru : _language == 'uz' ? uz : _language == 'tg' ? tg : ky;
   Future<void> _changeLanguage(String? value) async { if (value == null) return; setState(() => _language = value); final prefs = await SharedPreferences.getInstance(); await prefs.setString('market_language', value); }
 
@@ -55,7 +69,12 @@ class _AuthPageState extends State<AuthPage> {
         if (response.session == null) {
           setState(() {
             _awaitingEmailCode = true;
-            _message = 'Электрондук почтаңызга 6 орундуу ырастоо коду жөнөтүлдү.';
+            _message = _tr(
+              'Электрондук почтаңызга 6 орундуу ырастоо коду жөнөтүлдү.',
+              'На вашу электронную почту отправлен шестизначный код подтверждения.',
+              'Elektron pochtangizga 6 xonali tasdiqlash kodi yuborildi.',
+              'Ба почтаи электронии шумо рамзи тасдиқи 6-рақама фиристода шуд.',
+            );
           });
         }
       } else {
@@ -69,7 +88,12 @@ class _AuthPageState extends State<AuthPage> {
     } catch (_) {
       if (mounted) {
         setState(() => _message =
-            'Туташуу ишке ашкан жок. Интернетти жана Supabase жөндөөлөрүн текшериңиз.');
+            _tr(
+              'Туташуу ишке ашкан жок. Интернетти жана Supabase жөндөөлөрүн текшериңиз.',
+              'Не удалось подключиться. Проверьте интернет и настройки Supabase.',
+              'Ulanib bo‘lmadi. Internet va Supabase sozlamalarini tekshiring.',
+              'Пайвастшавӣ нашуд. Интернет ва танзимоти Supabase-ро санҷед.',
+            ));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -125,13 +149,22 @@ class _AuthPageState extends State<AuthPage> {
         email: _email.text.trim(),
       );
       if (mounted) {
-        setState(() => _message =
-            'Жаңы 6 орундуу код электрондук почтаңызга жөнөтүлдү.');
+        setState(() => _message = _tr(
+            'Жаңы 6 орундуу код электрондук почтаңызга жөнөтүлдү.',
+            'Новый шестизначный код отправлен на вашу электронную почту.',
+            'Yangi 6 xonali kod elektron pochtangizga yuborildi.',
+            'Рамзи нави 6-рақама ба почтаи электронии шумо фиристода шуд.',
+          ));
       }
     } on AuthException catch (error) {
       if (mounted) setState(() => _message = error.message);
     } catch (_) {
-      if (mounted) setState(() => _message = 'Кодду кайра жөнөтүү ишке ашкан жок.');
+      if (mounted) setState(() => _message = _tr(
+        'Кодду кайра жөнөтүү ишке ашкан жок.',
+        'Не удалось повторно отправить код.',
+        'Kodni qayta yuborib bo‘lmadi.',
+        'Рамзро аз нав фиристодан имкон нашуд.',
+      ));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -235,8 +268,12 @@ class _AuthPageState extends State<AuthPage> {
         Text(title, style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 12),
         Text(
-          'Биз ' + _email.text.trim() +
-              ' дарегине 6 орундуу код жөнөттүк. Электрондук почтаңызды текшерип, кодду төмөндө жазыңыз.',
+          _tr(
+            'Биз ${_email.text.trim()} дарегине 6 орундуу код жөнөттүк. Электрондук почтаңызды текшерип, кодду төмөндө жазыңыз.',
+            'Мы отправили шестизначный код на ${_email.text.trim()}. Проверьте почту и введите код ниже.',
+            '${_email.text.trim()} manziliga 6 xonali kod yubordik. Pochtangizni tekshirib, kodni quyida kiriting.',
+            'Мо ба ${_email.text.trim()} рамзи 6-рақама фиристодем. Почтаро санҷида, рамзро дар поён ворид кунед.',
+          ),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 20),
@@ -284,7 +321,6 @@ class _AuthPageState extends State<AuthPage> {
               ? null
               : () => setState(() {
                     _awaitingEmailCode = false;
-                    _register = true;
                     _message = null;
                     _code.clear();
                   }),
