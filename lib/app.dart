@@ -41,18 +41,21 @@ class _SuluktuMarketAppState extends State<SuluktuMarketApp> {
 
 class _MarketListing {
   const _MarketListing({
+    required this.id,
     required this.title,
     required this.price,
     required this.description,
     required this.category,
   });
 
+  final String id;
   final String title;
   final String price;
   final String description;
   final String category;
 
   Map<String, String> toJson() => {
+        'id': id,
         'title': title,
         'price': price,
         'description': description,
@@ -60,11 +63,15 @@ class _MarketListing {
       };
 
   factory _MarketListing.fromJson(Map<String, dynamic> json) {
+    final title = json['title'] as String;
+    final price = json['price'] as String;
+    final category = json['category'] as String;
     return _MarketListing(
-      title: json['title'] as String,
-      price: json['price'] as String,
+      id: json['id'] as String? ?? '${title}_${price}_$category',
+      title: title,
+      price: price,
       description: json['description'] as String? ?? '',
-      category: json['category'] as String,
+      category: category,
     );
   }
 }
@@ -85,9 +92,11 @@ class MarketHomePage extends StatefulWidget {
 
 class _MarketHomePageState extends State<MarketHomePage> {
   static const String _storageKey = 'market_listings_v1';
+  static const String _favoritesStorageKey = 'market_favorites_v1';
 
   final TextEditingController _searchController = TextEditingController();
   final List<_MarketListing> _listings = [];
+  final Set<String> _favoriteIds = {};
   bool _isLoading = true;
 
   @override
@@ -100,6 +109,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     try {
       final preferences = await SharedPreferences.getInstance();
       final saved = preferences.getString(_storageKey);
+      _favoriteIds.addAll(preferences.getStringList(_favoritesStorageKey) ?? const []);
       if (saved != null) {
         final decoded = jsonDecode(saved) as List<dynamic>;
         final loaded = decoded
@@ -127,6 +137,22 @@ class _MarketHomePageState extends State<MarketHomePage> {
       return false;
     }
   }
+  Future<void> _saveFavorites() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setStringList(_favoritesStorageKey, _favoriteIds.toList());
+    } catch (_) {
+      // Favorites remain available for the current session if storage fails.
+    }
+  }
+
+  void _toggleFavorite(_MarketListing listing) {
+    setState(() {
+      if (!_favoriteIds.add(listing.id)) _favoriteIds.remove(listing.id);
+    });
+    _saveFavorites();
+  }
+
   String? _selectedCategory;
   String _searchQuery = '';
 
@@ -304,6 +330,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                   Navigator.pop(
                     dialogContext,
                     _MarketListing(
+                      id: DateTime.now().microsecondsSinceEpoch.toString(),
                       title: titleController.text.trim(),
                       price: priceController.text.trim(),
                       description: descriptionController.text.trim(),
@@ -551,7 +578,16 @@ class _MarketHomePageState extends State<MarketHomePage> {
                       subtitle: Text(
                         '${t.text(listing.category)} • ${listing.price} сом',
                       ),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: IconButton(
+                        tooltip: _favoriteIds.contains(listing.id)
+                            ? (widget.locale.languageCode == 'ru' ? 'Убрать из избранного' : 'Remove from favorites')
+                            : (widget.locale.languageCode == 'ru' ? 'В избранное' : 'Add to favorites'),
+                        onPressed: () => _toggleFavorite(listing),
+                        icon: Icon(
+                          _favoriteIds.contains(listing.id) ? Icons.favorite : Icons.favorite_border,
+                          color: _favoriteIds.contains(listing.id) ? Colors.red : null,
+                        ),
+                      ),
                       onTap: () => _showListingDetails(listing),
                     ),
                   ),
