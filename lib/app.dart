@@ -65,7 +65,7 @@ class _MarketListing {
 
   factory _MarketListing.fromJson(Map<String, dynamic> json) {
     final title = json['title'] as String;
-    final price = json['price'] as String;
+    final price = json['price'].toString();
     final category = json['category'] as String;
     return _MarketListing(
       id: json['id'] as String? ?? '${title}_${price}_$category',
@@ -598,7 +598,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     });
     await _saveListings();
     await _saveFavorites();
-    final cloudDeleted = await _deleteListingFromCloud(listing.id);
+    await _deleteListingFromCloud(listing.id);
     if (!mounted) return;
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
