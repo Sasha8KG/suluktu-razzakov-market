@@ -20,14 +20,12 @@ class _SuluktuMarketAppState extends State<SuluktuMarketApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Сүлүктү Раззаков Маркет KG',
+      title: 'Сүлүктү Раззаков МАРКЕТ KG',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
-      // Flutter's built-in MaterialLocalizations does not include ky, uz, or tg.
-      // Keep framework widgets on English while the marketplace's own text
-      // continues to use the selected app locale in MarketHomePage.
+      // Framework controls use English; marketplace text uses the selected language.
       locale: const Locale('en'),
       supportedLocales: const [Locale('en')],
       home: MarketHomePage(
@@ -38,7 +36,21 @@ class _SuluktuMarketAppState extends State<SuluktuMarketApp> {
   }
 }
 
-class MarketHomePage extends StatelessWidget {
+class _MarketListing {
+  const _MarketListing({
+    required this.title,
+    required this.price,
+    required this.description,
+    required this.category,
+  });
+
+  final String title;
+  final String price;
+  final String description;
+  final String category;
+}
+
+class MarketHomePage extends StatefulWidget {
   const MarketHomePage({
     required this.locale,
     required this.onLocaleChanged,
@@ -49,16 +61,274 @@ class MarketHomePage extends StatelessWidget {
   final ValueChanged<String> onLocaleChanged;
 
   @override
+  State<MarketHomePage> createState() => _MarketHomePageState();
+}
+
+class _MarketHomePageState extends State<MarketHomePage> {
+  final TextEditingController _searchController = TextEditingController();
+  final List<_MarketListing> _listings = [];
+  String? _selectedCategory;
+  String _searchQuery = '';
+
+  static const List<String> _categoryKeys = [
+    'electronics',
+    'home',
+    'clothing',
+    'transport',
+    'other',
+  ];
+
+  static const List<IconData> _categoryIcons = [
+    Icons.phone_android,
+    Icons.chair_alt,
+    Icons.checkroom,
+    Icons.directions_car,
+    Icons.grid_view,
+  ];
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  String _formText(String key) {
+    const values = {
+      'ky': {
+        'title': 'Аталышы',
+        'price': 'Баасы (сом)',
+        'description': 'Сүрөттөмө',
+        'chooseCategory': 'Категорияны тандаңыз',
+        'cancel': 'Жокко чыгаруу',
+        'save': 'Сактоо',
+        'required': 'Бул талааны толтуруңуз',
+        'details': 'Жарыянын маалыматы',
+        'noResults': 'Издөө боюнча жарыя табылган жок.',
+        'all': 'Баары',
+      },
+      'ru': {
+        'title': 'Название',
+        'price': 'Цена (сом)',
+        'description': 'Описание',
+        'chooseCategory': 'Выберите категорию',
+        'cancel': 'Отмена',
+        'save': 'Сохранить',
+        'required': 'Заполните это поле',
+        'details': 'Информация об объявлении',
+        'noResults': 'По вашему запросу ничего не найдено.',
+        'all': 'Все',
+      },
+      'uz': {
+        'title': 'Nomi',
+        'price': 'Narxi (so‘m)',
+        'description': 'Tavsif',
+        'chooseCategory': 'Kategoriyani tanlang',
+        'cancel': 'Bekor qilish',
+        'save': 'Saqlash',
+        'required': 'Bu maydonni to‘ldiring',
+        'details': 'E’lon ma’lumotlari',
+        'noResults': 'Qidiruv bo‘yicha e’lon topilmadi.',
+        'all': 'Barchasi',
+      },
+      'tg': {
+        'title': 'Ном',
+        'price': 'Нарх (сомонӣ)',
+        'description': 'Тавсиф',
+        'chooseCategory': 'Категорияро интихоб кунед',
+        'cancel': 'Бекор кардан',
+        'save': 'Захира кардан',
+        'required': 'Ин майдонро пур кунед',
+        'details': 'Маълумоти эълон',
+        'noResults': 'Аз рӯи ҷустуҷӯ эълон ёфт нашуд.',
+        'all': 'Ҳама',
+      },
+    };
+    return values[widget.locale.languageCode]?[key] ??
+        values['ky']![key]!;
+  }
+
+  List<_MarketListing> get _visibleListings {
+    final query = _searchQuery.trim().toLowerCase();
+    return _listings.where((listing) {
+      final matchesCategory = _selectedCategory == null ||
+          listing.category == _selectedCategory;
+      final matchesSearch = query.isEmpty ||
+          listing.title.toLowerCase().contains(query) ||
+          listing.description.toLowerCase().contains(query);
+      return matchesCategory && matchesSearch;
+    }).toList().reversed.toList();
+  }
+
+  Future<void> _showAddListingDialog() async {
+    final titleController = TextEditingController();
+    final priceController = TextEditingController();
+    final descriptionController = TextEditingController();
+    String category = _categoryKeys.first;
+    final formKey = GlobalKey<FormState>();
+
+    final result = await showDialog<_MarketListing>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(widget.locale.languageCode == 'ru'
+              ? 'Новое объявление'
+              : widget.locale.languageCode == 'uz'
+                  ? 'Yangi e’lon'
+                  : widget.locale.languageCode == 'tg'
+                      ? 'Эълони нав'
+                      : 'Жаңы жарыя'),
+          content: SizedBox(
+            width: 420,
+            child: Form(
+              key: formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextFormField(
+                      controller: titleController,
+                      decoration: InputDecoration(labelText: _formText('title')),
+                      validator: (value) => value == null || value.trim().isEmpty
+                          ? _formText('required')
+                          : null,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: priceController,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(labelText: _formText('price')),
+                      validator: (value) => value == null || value.trim().isEmpty
+                          ? _formText('required')
+                          : null,
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      value: category,
+                      decoration: InputDecoration(
+                        labelText: _formText('chooseCategory'),
+                      ),
+                      items: _categoryKeys
+                          .map((key) => DropdownMenuItem(
+                                value: key,
+                                child: Text(AppLocalizations(widget.locale).text(key)),
+                              ))
+                          .toList(),
+                      onChanged: (value) {
+                        if (value != null) {
+                          setDialogState(() => category = value);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: descriptionController,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        labelText: _formText('description'),
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(_formText('cancel')),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (formKey.currentState!.validate()) {
+                  Navigator.pop(
+                    dialogContext,
+                    _MarketListing(
+                      title: titleController.text.trim(),
+                      price: priceController.text.trim(),
+                      description: descriptionController.text.trim(),
+                      category: category,
+                    ),
+                  );
+                }
+              },
+              child: Text(_formText('save')),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    titleController.dispose();
+    priceController.dispose();
+    descriptionController.dispose();
+
+    if (!mounted || result == null) return;
+    setState(() {
+      _listings.add(result);
+      _selectedCategory = null;
+      _searchController.clear();
+      _searchQuery = '';
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(widget.locale.languageCode == 'ru'
+            ? 'Объявление добавлено на этот экран.'
+            : widget.locale.languageCode == 'uz'
+                ? 'E’lon ushbu ekranga qo‘shildi.'
+                : widget.locale.languageCode == 'tg'
+                    ? 'Эълон ба ин саҳифа илова шуд.'
+                    : 'Жарыя ушул экранга кошулду.'),
+      ),
+    );
+  }
+
+  void _showListingDetails(_MarketListing listing) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(listing.title),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${listing.price} сом',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+            const SizedBox(height: 12),
+            Text(AppLocalizations(widget.locale).text(listing.category)),
+            if (listing.description.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(listing.description),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(_formText('cancel')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations(locale);
+    final t = AppLocalizations(widget.locale);
+    final visibleListings = _visibleListings;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('SR MARKET KG'),
+        title: const Text('МАРКЕТ KG'),
         actions: [
           PopupMenuButton<String>(
             tooltip: t.text('language'),
-            initialValue: locale.languageCode,
-            onSelected: onLocaleChanged,
+            initialValue: widget.locale.languageCode,
+            onSelected: widget.onLocaleChanged,
             itemBuilder: (context) => const [
               PopupMenuItem(value: 'ky', child: Text('🇰🇬 Кыргызча')),
               PopupMenuItem(value: 'ru', child: Text('🇷🇺 Русский')),
@@ -67,7 +337,9 @@ class MarketHomePage extends StatelessWidget {
             ],
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Center(child: Text(locale.languageCode.toUpperCase())),
+              child: Center(
+                child: Text(widget.locale.languageCode.toUpperCase()),
+              ),
             ),
           ),
         ],
@@ -105,9 +377,21 @@ class MarketHomePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
                     TextField(
+                      controller: _searchController,
+                      onChanged: (value) => setState(() => _searchQuery = value),
                       decoration: InputDecoration(
                         hintText: t.text('search'),
                         prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _searchQuery.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Clear',
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() => _searchQuery = '');
+                                },
+                                icon: const Icon(Icons.close),
+                              ),
                         filled: true,
                         fillColor: Colors.white,
                         border: OutlineInputBorder(
@@ -120,61 +404,89 @@ class MarketHomePage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 28),
-              Text(t.text('categories'),
-                  style: Theme.of(context).textTheme.titleLarge),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      t.text('categories'),
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => _selectedCategory = null),
+                    child: Text(_formText('all')),
+                  ),
+                ],
+              ),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 10,
                 runSpacing: 10,
-                children: [
-                  _CategoryChip(label: t.text('electronics'), icon: Icons.phone_android),
-                  _CategoryChip(label: t.text('home'), icon: Icons.chair_alt),
-                  _CategoryChip(label: t.text('clothing'), icon: Icons.checkroom),
-                  _CategoryChip(label: t.text('transport'), icon: Icons.directions_car),
-                  _CategoryChip(label: t.text('other'), icon: Icons.grid_view),
-                ],
+                children: List.generate(_categoryKeys.length, (index) {
+                  final key = _categoryKeys[index];
+                  final selected = _selectedCategory == key;
+                  return ChoiceChip(
+                    selected: selected,
+                    avatar: Icon(_categoryIcons[index], size: 18),
+                    label: Text(t.text(key)),
+                    onSelected: (_) => setState(() {
+                      _selectedCategory = selected ? null : key;
+                    }),
+                  );
+                }),
               ),
               const SizedBox(height: 32),
-              Text(t.text('latest'),
-                  style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                t.text('latest'),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 8),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      const Icon(Icons.storefront, size: 42, color: Color(0xFF6739D5)),
-                      const SizedBox(height: 8),
-                      Text(t.text('empty'),
+              if (visibleListings.isEmpty)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      children: [
+                        const Icon(
+                          Icons.storefront,
+                          size: 42,
+                          color: Color(0xFF6739D5),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _listings.isEmpty ? t.text('empty') : _formText('noResults'),
                           textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyLarge),
-                    ],
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                ...visibleListings.map(
+                  (listing) => Card(
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        child: Icon(Icons.inventory_2_outlined),
+                      ),
+                      title: Text(listing.title),
+                      subtitle: Text(
+                        '${t.text(listing.category)} • ${listing.price} сом',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _showListingDetails(listing),
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {},
+        onPressed: _showAddListingDialog,
         icon: const Icon(Icons.add),
         label: Text(t.text('addListing')),
       ),
     );
   }
-}
-
-class _CategoryChip extends StatelessWidget {
-  const _CategoryChip({required this.label, required this.icon});
-
-  final String label;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) => Chip(
-        avatar: Icon(icon, size: 18),
-        label: Text(label),
-        padding: const EdgeInsets.all(8),
-      );
 }
