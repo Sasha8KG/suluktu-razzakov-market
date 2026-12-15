@@ -193,7 +193,7 @@ class _AuthPageState extends State<AuthPage> {
           ],
           style: const TextStyle(
               fontSize: 28, letterSpacing: 12, fontWeight: FontWeight.bold),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: _tr('6 орундуу код','6-значный код','6 xonali kod','Рамзи 6-рақама'),
             counterText: '',
             border: OutlineInputBorder(),
@@ -214,12 +214,12 @@ class _AuthPageState extends State<AuthPage> {
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text(_tr('Кодду ырастоо','Подтвердить код','Kodni tasdiqlash','Тасдиқи рамз')),
+                : Text(_tr('Кодду ырастоо','Подтвердить код','Kodni tasdiqlash','Тасдиқи рамз')),
           ),
         ),
         TextButton(
           onPressed: _busy ? null : _resendEmailCode,
-          child: const Text(_tr('Кодду кайра жөнөтүү','Отправить код повторно','Kodni qayta yuborish','Аз нав фиристодани рамз')),
+          child: Text(_tr('Кодду кайра жөнөтүү','Отправить код повторно','Kodni qayta yuborish','Аз нав фиристодани рамз')),
         ),
         TextButton(
           onPressed: _busy
@@ -230,7 +230,7 @@ class _AuthPageState extends State<AuthPage> {
                     _message = null;
                     _code.clear();
                   }),
-          child: const Text(_tr('Артка кайтуу','Назад','Orqaga','Бозгашт')),
+          child: Text(_tr('Артка кайтуу','Назад','Orqaga','Бозгашт')),
         ),
       ],
     );
@@ -253,7 +253,7 @@ class _AuthPageState extends State<AuthPage> {
             controller: _email,
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: _tr('Электрондук почта','Электронная почта','Elektron pochta','Почтаи электронӣ'),
               prefixIcon: Icon(Icons.email_outlined),
               border: OutlineInputBorder(),
@@ -296,7 +296,7 @@ class _AuthPageState extends State<AuthPage> {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: _busy ? null : _resetPassword,
-                child: const Text(_tr('Сырсөздү унуттуңузбу?','Забыли пароль?','Parolni unutdingizmi?','Рамзро фаромӯш кардед?')),
+                child: Text(_tr('Сырсөздү унуттуңузбу?','Забыли пароль?','Parolni unutdingizmi?','Рамзро фаромӯш кардед?')),
               ),
             ),
           if (_message != null) ...[
