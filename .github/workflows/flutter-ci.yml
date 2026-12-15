@@ -50,6 +50,26 @@ jobs:
       - name: Generate Android platform files
         run: flutter create --platforms=android --project-name=suluktu_razzakov_market .
 
+      - name: Set Android 16 target API for Google Play
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          candidates = [Path("android/app/build.gradle.kts"), Path("android/app/build.gradle")]
+          gradle = next((path for path in candidates if path.exists()), None)
+          if gradle is None:
+              raise SystemExit("Android app Gradle file was not generated.")
+          source = gradle.read_text()
+          source = source.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 36")
+          source = source.replace("targetSdk = flutter.targetSdkVersion", "targetSdk = 36")
+          source = source.replace("compileSdk flutter.compileSdkVersion", "compileSdk 36")
+          source = source.replace("targetSdk flutter.targetSdkVersion", "targetSdk 36")
+          if "targetSdk = 36" not in source and "targetSdk 36" not in source:
+              raise SystemExit("Could not set Android target API 36.")
+          gradle.write_text(source)
+          print(f"Configured compile/target API 36 in {gradle}.")
+          PY
+
       - name: Ensure Android internet permission
         run: |
           python3 - <<'PY'
@@ -87,9 +107,20 @@ jobs:
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
 
-      - name: Upload APK
+      - name: Build Play Store App Bundle (AAB)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          flutter build appbundle --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+
+      - name: Upload Android test artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: suluktu-market-android-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: suluktu-market-android-test-builds
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error

@@ -19,8 +19,28 @@ class SuluktuMarketApp extends StatefulWidget {
 class _SuluktuMarketAppState extends State<SuluktuMarketApp> {
   Locale _locale = const Locale('ky');
 
+  @override
+  void initState() {
+    super.initState();
+    _restoreLocale();
+  }
+
+  Future<void> _restoreLocale() async {
+    final preferences = await SharedPreferences.getInstance();
+    final saved = preferences.getString('market_language');
+    if (!mounted || saved == null ||
+        !const ['ky', 'ru', 'uz', 'tg'].contains(saved)) {
+      return;
+    }
+    setState(() => _locale = Locale(saved));
+  }
+
   void _setLocale(String languageCode) {
+    if (!const ['ky', 'ru', 'uz', 'tg'].contains(languageCode)) return;
     setState(() => _locale = Locale(languageCode));
+    SharedPreferences.getInstance().then(
+      (preferences) => preferences.setString('market_language', languageCode),
+    );
   }
 
   @override
@@ -775,6 +795,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: Text(listing.title),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -829,7 +850,11 @@ class _MarketHomePageState extends State<MarketHomePage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('МАРКЕТ KG'),
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text('МАРКЕТ KG'),
+        ),
         actions: [
           IconButton(
             tooltip: widget.locale.languageCode == 'ru' ? 'Выйти из аккаунта' : widget.locale.languageCode == 'uz' ? 'Hisobdan chiqish' : widget.locale.languageCode == 'tg' ? 'Баромадан' : 'Аккаунттан чыгуу',
@@ -861,12 +886,17 @@ class _MarketHomePageState extends State<MarketHomePage> {
           ),
         ],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 900),
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900),
+            child: LayoutBuilder(
+              builder: (context, constraints) => ListView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: constraints.maxWidth >= 600 ? 28 : 16,
+                  vertical: 20,
+                ),
+                children: [
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
@@ -1017,7 +1047,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     ),
                   ),
                 ),
-            ],
+                ],
+              ),
+            ),
           ),
         ),
       ),

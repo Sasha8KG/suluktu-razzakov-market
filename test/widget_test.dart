@@ -143,4 +143,24 @@ void main() {
     expect(find.text('Жаңы жарыя'), findsOneWidget);
   });
 
+
+  testWidgets('selected language is remembered after app restart', (tester) async {
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('KY'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('🇷🇺 Русский'));
+    await tester.pumpAndSettle();
+    expect(find.text('Здравствуйте! Добро пожаловать'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Здравствуйте! Добро пожаловать'), findsOneWidget);
+    expect(find.text('Категории'), findsOneWidget);
+  });
+
 }
