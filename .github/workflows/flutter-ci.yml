@@ -50,6 +50,34 @@ jobs:
       - name: Generate Android platform files
         run: flutter create --platforms=android --project-name=suluktu_razzakov_market .
 
+      - name: Ensure Android internet permission
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          permission = "android.permission.INTERNET"
+          exists = any(
+              item.tag == "uses-permission"
+              and item.get(android + "name") == permission
+              for item in root
+          )
+          if not exists:
+              element = ET.Element("uses-permission")
+              element.set(android + "name", permission)
+              application = root.find("application")
+              if application is not None:
+                  root.insert(list(root).index(application), element)
+              else:
+                  root.append(element)
+              tree.write(manifest, encoding="utf-8", xml_declaration=True)
+          print("INTERNET permission is present in the release manifest.")
+          PY
+
       - name: Install dependencies
         run: flutter pub get
 
