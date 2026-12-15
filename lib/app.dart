@@ -101,6 +101,14 @@ class _MarketHomePageState extends State<MarketHomePage> {
   bool _isLoading = true;
   bool _favoritesOnly = false;
 
+  SupabaseClient? get _supabaseClient {
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -121,6 +129,29 @@ class _MarketHomePageState extends State<MarketHomePage> {
         if (!mounted) return;
         setState(() => _listings.addAll(loaded));
       }
+      final client = _supabaseClient;
+      if (client?.auth.currentUser != null) {
+        try {
+          final rows = await client!
+              .from('listings')
+              .select()
+              .order('created_at', ascending: false);
+          final cloudListings = (rows as List)
+              .map((row) => _MarketListing.fromJson(
+                    Map<String, dynamic>.from(row as Map),
+                  ))
+              .toList();
+          if (!mounted) return;
+          setState(() {
+            _listings
+              ..clear()
+              ..addAll(cloudListings);
+          });
+          await _saveListings();
+        } catch (_) {
+          // Until the cloud table is configured, keep showing the local cache.
+        }
+      }
     } catch (_) {
       // A damaged or unavailable local cache must not prevent the app opening.
     } finally {
@@ -139,6 +170,51 @@ class _MarketHomePageState extends State<MarketHomePage> {
       return false;
     }
   }
+  Future<bool> _saveListingToCloud(
+    _MarketListing listing, {
+    required bool insert,
+  }) async {
+    final client = _supabaseClient;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) return false;
+    final values = <String, dynamic>{
+      'title': listing.title,
+      'price': int.parse(listing.price),
+      'description': listing.description,
+      'category': listing.category,
+    };
+    try {
+      if (insert) {
+        await client.from('listings').insert({
+          'id': listing.id,
+          ...values,
+          'user_id': user.id,
+        });
+      } else {
+        await client
+            .from('listings')
+            .update(values)
+            .eq('id', listing.id)
+            .eq('user_id', user.id);
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> _deleteListingFromCloud(String id) async {
+    final client = _supabaseClient;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) return false;
+    try {
+      await client.from('listings').delete().eq('id', id).eq('user_id', user.id);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _saveFavorites() async {
     try {
       final preferences = await SharedPreferences.getInstance();
@@ -455,9 +531,21 @@ class _MarketHomePageState extends State<MarketHomePage> {
       _searchQuery = '';
     });
     final saved = await _saveListings();
+    final cloudSaved = await _saveListingToCloud(
+      result,
+      insert: existing == null,
+    );
     if (!mounted) return;
     final language = widget.locale.languageCode;
-    final message = saved
+    final message = cloudSaved
+        ? language == 'ru'
+            ? 'Объявление опубликовано и доступно всем пользователям.'
+            : language == 'uz'
+                ? 'E’lon joylandi va barcha foydalanuvchilarga ko‘rinadi.'
+                : language == 'tg'
+                    ? 'Эълон нашр шуд ва барои ҳамаи корбарон дастрас аст.'
+                    : 'Жарыя жарыяланды жана бардык колдонуучуларга көрүнөт.'
+        : saved
         ? existing != null
             ? language == 'ru'
                 ? 'Изменения сохранены на этом устройстве.'
@@ -510,6 +598,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     });
     await _saveListings();
     await _saveFavorites();
+    final cloudDeleted = await _deleteListingFromCloud(listing.id);
     if (!mounted) return;
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
