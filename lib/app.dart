@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -132,6 +133,12 @@ class _MarketHomePageState extends State<MarketHomePage> {
   bool _isLoading = true;
   bool _favoritesOnly = false;
   String? _lastCloudSaveError;
+  StreamSubscription<AuthState>? _authSubscription;
+  String _activeAccountKey = 'guest';
+  bool _isVipActive = false;
+  int _vipListingLimit = 0;
+  int _vipListingUsed = 0;
+  DateTime? _vipUntil;
 
   SupabaseClient? get _supabaseClient {
     try {
@@ -144,8 +151,81 @@ class _MarketHomePageState extends State<MarketHomePage> {
   @override
   void initState() {
     super.initState();
+    _activeAccountKey = _accountKey;
+    final client = _supabaseClient;
+    if (client != null) {
+      _authSubscription = client.auth.onAuthStateChange.listen((state) {
+        final nextAccountKey = state.session?.user.id ?? 'guest';
+        if (nextAccountKey != _activeAccountKey) {
+          unawaited(_handleAccountChanged(nextAccountKey));
+        }
+      });
+    }
     _loadListings();
+    _refreshVipStatus();
     WidgetsBinding.instance.addPostFrameCallback((_) => _showFirstLoginLanguageGuide());
+  }
+
+  Future<void> _handleAccountChanged(String accountKey) async {
+    if (!mounted || accountKey == _activeAccountKey) return;
+    _activeAccountKey = accountKey;
+    setState(() {
+      _isLoading = true;
+      _listings.clear();
+      _favoriteIds.clear();
+      _favoritesOnly = false;
+      _selectedCategory = null;
+      _searchQuery = '';
+      _searchController.clear();
+      _isVipActive = false;
+      _vipListingLimit = 0;
+      _vipListingUsed = 0;
+      _vipUntil = null;
+    });
+    await _loadListings(accountKey: accountKey);
+    await _refreshVipStatus();
+  }
+
+  Future<void> _refreshVipStatus() async {
+    final client = _supabaseClient;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) {
+      if (mounted) {
+        setState(() {
+          _isVipActive = false;
+          _vipListingLimit = 0;
+          _vipListingUsed = 0;
+          _vipUntil = null;
+        });
+      }
+      return;
+    }
+    try {
+      final profile = await client
+          .from('profiles')
+          .select('is_vip,vip_until,vip_listing_limit,vip_listing_used')
+          .eq('user_id', user.id)
+          .maybeSingle();
+      final untilValue = profile?['vip_until'];
+      final until = untilValue is String ? DateTime.tryParse(untilValue) : null;
+      final active = profile?['is_vip'] == true &&
+          (until == null || until.isAfter(DateTime.now().toUtc()));
+      if (!mounted || _accountKey != user.id) return;
+      setState(() {
+        _isVipActive = active;
+        _vipListingLimit = (profile?['vip_listing_limit'] as num?)?.toInt() ?? 0;
+        _vipListingUsed = (profile?['vip_listing_used'] as num?)?.toInt() ?? 0;
+        _vipUntil = until;
+      });
+    } catch (_) {
+      if (!mounted || _accountKey != user.id) return;
+      setState(() {
+        _isVipActive = false;
+        _vipListingLimit = 0;
+        _vipListingUsed = 0;
+        _vipUntil = null;
+      });
+    }
   }
 
   Future<void> _showFirstLoginLanguageGuide() async {
@@ -199,7 +279,12 @@ class _MarketHomePageState extends State<MarketHomePage> {
     List<_MarketListing> mine = [];
     if (client != null && user != null) {
       try {
-        final rows = await client.from('listings').select().eq('user_id', user.id).order('created_at', ascending: false);
+        final rows = await client
+            .from('listings')
+            .select()
+            .eq('user_id', user.id)
+            .or('expires_at.is.null,expires_at.gt.${DateTime.now().toUtc().toIso8601String()}')
+            .order('created_at', ascending: false);
         mine = (rows as List).map((row) => _MarketListing.fromJson(Map<String, dynamic>.from(row as Map))).toList();
       } catch (_) {
         mine = _listings;
@@ -223,22 +308,29 @@ class _MarketHomePageState extends State<MarketHomePage> {
     ));
   }
 
-  Future<void> _loadListings() async {
+  Future<void> _loadListings({String? accountKey}) async {
+    final requestedAccountKey = accountKey ?? _accountKey;
+    final listingsKey = 'market_listings_v1_$requestedAccountKey';
+    final favoritesKey = 'market_favorites_v1_$requestedAccountKey';
+    if (requestedAccountKey != _accountKey) return;
     try {
       final preferences = await SharedPreferences.getInstance();
-      final saved = preferences.getString(_storageKey);
-      _favoriteIds.addAll(preferences.getStringList(_favoritesStorageKey) ?? const []);
+      if (!mounted || requestedAccountKey != _accountKey) return;
+      final saved = preferences.getString(listingsKey);
+      _favoriteIds
+        ..clear()
+        ..addAll(preferences.getStringList(favoritesKey) ?? const []);
       if (saved != null) {
         final decoded = jsonDecode(saved) as List<dynamic>;
         final loaded = decoded
             .map((item) =>
                 _MarketListing.fromJson(Map<String, dynamic>.from(item as Map)))
             .toList();
-        if (!mounted) return;
+        if (!mounted || requestedAccountKey != _accountKey) return;
         setState(() => _listings.addAll(loaded));
       }
       final client = _supabaseClient;
-      if (client?.auth.currentUser != null) {
+      if (client?.auth.currentUser?.id == requestedAccountKey) {
         try {
           final rows = await client!
               .from('listings')
@@ -250,7 +342,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     Map<String, dynamic>.from(row as Map),
                   ))
               .toList();
-          if (!mounted) return;
+          if (!mounted || requestedAccountKey != _accountKey) return;
           setState(() {
             _listings
               ..clear()
@@ -264,7 +356,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
     } catch (_) {
       // A damaged or unavailable local cache must not prevent the app opening.
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted && requestedAccountKey == _accountKey) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -296,18 +390,23 @@ class _MarketHomePageState extends State<MarketHomePage> {
     };
     _lastCloudSaveError = null;
     try {
+      final List<dynamic> rows;
       if (insert) {
-        await client.from('listings').insert({
+        rows = await client.from('listings').insert({
           'id': listing.id,
           ...values,
           'user_id': user.id,
-        });
+        }).select('id');
       } else {
-        await client
+        rows = await client
             .from('listings')
             .update(values)
             .eq('id', listing.id)
-            .eq('user_id', user.id);
+            .eq('user_id', user.id)
+            .select('id');
+      }
+      if (rows.isEmpty) {
+        throw StateError('LISTING_NOT_SAVED: server returned no updated row');
       }
       return true;
     } catch (error) {
@@ -367,8 +466,13 @@ class _MarketHomePageState extends State<MarketHomePage> {
     final user = client?.auth.currentUser;
     if (client == null || user == null) return false;
     try {
-      await client.from('listings').delete().eq('id', id).eq('user_id', user.id);
-      return true;
+      final rows = await client
+          .from('listings')
+          .delete()
+          .eq('id', id)
+          .eq('user_id', user.id)
+          .select('id');
+      return rows.isNotEmpty;
     } catch (_) {
       return false;
     }
@@ -424,8 +528,14 @@ class _MarketHomePageState extends State<MarketHomePage> {
 
   @override
   void dispose() {
+    _authSubscription?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  String _formatDate(DateTime date) {
+    final local = date.toLocal();
+    return '${local.day.toString().padLeft(2, '0')}.${local.month.toString().padLeft(2, '0')}.${local.year}';
   }
 
   String _formText(String key) {
@@ -919,13 +1029,29 @@ class _MarketHomePageState extends State<MarketHomePage> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    final hasCloudAccount = _supabaseClient?.auth.currentUser != null;
+    if (hasCloudAccount) {
+      final deleted = await _deleteListingFromCloud(listing.id);
+      if (!deleted) {
+        if (!mounted) return;
+        final lang = widget.locale.languageCode;
+        final message = lang == 'ru'
+            ? 'Не удалось удалить объявление на сервере. Проверьте интернет и попробуйте снова.'
+            : lang == 'uz'
+                ? 'E’lon serverdan o‘chirilmadi. Internetni tekshirib, qayta urinib ko‘ring.'
+                : lang == 'tg'
+                    ? 'Эълон аз сервер нест карда нашуд. Интернетро санҷида, дубора кӯшиш кунед.'
+                    : 'Жарыя серверден өчүрүлгөн жок. Интернетти текшерип, кайра аракет кылыңыз.';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+        return;
+      }
+    }
     setState(() {
       _listings.removeWhere((item) => item.id == listing.id);
       _favoriteIds.remove(listing.id);
     });
     await _saveListings();
     await _saveFavorites();
-    await _deleteListingFromCloud(listing.id);
     if (!mounted) return;
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -998,11 +1124,12 @@ class _MarketHomePageState extends State<MarketHomePage> {
           child: Text('МАРКЕТ KG'),
         ),
         actions: [
-          IconButton(
-            tooltip: widget.locale.languageCode == 'ru' ? 'Выйти из аккаунта' : widget.locale.languageCode == 'uz' ? 'Hisobdan chiqish' : widget.locale.languageCode == 'tg' ? 'Баромадан' : 'Аккаунттан чыгуу',
-            onPressed: _signOut,
-            icon: const Icon(Icons.logout),
-          ),
+          if (_supabaseClient?.auth.currentUser != null)
+            IconButton(
+              tooltip: widget.locale.languageCode == 'ru' ? 'Выйти из аккаунта' : widget.locale.languageCode == 'uz' ? 'Hisobdan chiqish' : widget.locale.languageCode == 'tg' ? 'Баромадан' : 'Аккаунттан чыгуу',
+              onPressed: _signOut,
+              icon: const Icon(Icons.logout),
+            ),
           IconButton(
             tooltip: _formText('cabinet'),
             onPressed: _showMyListingsCabinet,
@@ -1079,7 +1206,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                         suffixIcon: _searchQuery.isEmpty
                             ? null
                             : IconButton(
-                                tooltip: 'Clear',
+                                tooltip: widget.locale.languageCode == 'ru' ? 'Очистить поиск' : widget.locale.languageCode == 'uz' ? 'Qidiruvni tozalash' : widget.locale.languageCode == 'tg' ? 'Пок кардани ҷустуҷӯ' : 'Издөөнү тазалоо',
                                 onPressed: () {
                                   _searchController.clear();
                                   setState(() => _searchQuery = '');
@@ -1097,6 +1224,59 @@ class _MarketHomePageState extends State<MarketHomePage> {
                   ],
                 ),
               ),
+              if (_isVipActive) ...[
+                const SizedBox(height: 16),
+                Card(
+                  key: const ValueKey('vip_quota_card'),
+                  color: Theme.of(context).colorScheme.tertiaryContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.workspace_premium, size: 30),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.locale.languageCode == 'ru'
+                                    ? 'VIP-подписка активна'
+                                    : widget.locale.languageCode == 'uz'
+                                        ? 'VIP obuna faol'
+                                        : widget.locale.languageCode == 'tg'
+                                            ? 'Обунаи VIP фаъол аст'
+                                            : 'VIP жазылуусу активдүү',
+                                style: const TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                widget.locale.languageCode == 'ru'
+                                    ? 'Осталось: \${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} из $_vipListingLimit объявлений'
+                                    : widget.locale.languageCode == 'uz'
+                                        ? 'Qolgan: \${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} / $_vipListingLimit e’lon'
+                                        : widget.locale.languageCode == 'tg'
+                                            ? 'Боқимонда: \${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} аз $_vipListingLimit эълон'
+                                            : 'Калганы: \${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} / $_vipListingLimit жарыя',
+                              ),
+                              if (_vipUntil != null)
+                                Text(
+                                  widget.locale.languageCode == 'ru'
+                                      ? 'Действует до: \${_formatDate(_vipUntil!)}'
+                                      : widget.locale.languageCode == 'uz'
+                                          ? 'Amal qilish muddati: \${_formatDate(_vipUntil!)}'
+                                          : widget.locale.languageCode == 'tg'
+                                              ? 'Муҳлат то: \${_formatDate(_vipUntil!)}'
+                                              : 'Мөөнөтү: \${_formatDate(_vipUntil!)}',
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 28),
               Row(
                 children: [
