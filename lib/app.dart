@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'core/config/app_localizations.dart';
 import 'core/theme/app_theme.dart';
@@ -72,6 +73,9 @@ class _MarketListing {
     required this.category,
     this.currency = 'KGS',
     this.photoUrls = const [],
+    this.sellerPhone = '',
+    this.sellerId,
+    this.createdAt,
   });
 
   final String id;
@@ -81,6 +85,9 @@ class _MarketListing {
   final String category;
   final String currency;
   final List<String> photoUrls;
+  final String sellerPhone;
+  final String? sellerId;
+  final DateTime? createdAt;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -90,6 +97,9 @@ class _MarketListing {
         'category': category,
         'currency': currency,
         'photo_urls': photoUrls,
+        'seller_phone': sellerPhone,
+        'user_id': sellerId,
+        'created_at': createdAt?.toUtc().toIso8601String(),
       };
 
   factory _MarketListing.fromJson(Map<String, dynamic> json) {
@@ -104,6 +114,9 @@ class _MarketListing {
       category: category,
       currency: json['currency'] as String? ?? 'KGS',
       photoUrls: (json['photo_urls'] as List<dynamic>? ?? const []).map((item) => item.toString()).toList(),
+      sellerPhone: json['seller_phone'] as String? ?? '',
+      sellerId: json['user_id'] as String?,
+      createdAt: json['created_at'] == null ? null : DateTime.tryParse(json['created_at'].toString()),
     );
   }
 }
@@ -387,6 +400,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'description': listing.description,
       'category': listing.category,
       'photo_urls': listing.photoUrls,
+      'seller_phone': listing.sellerPhone,
     };
     _lastCloudSaveError = null;
     try {
@@ -561,6 +575,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'deleted': 'Жарыя өчүрүлдү',
       'favorites': 'Тандалгандар',
       'noFavorites': 'Тандалган жарыялар азырынча жок.',
+      'sellerPhone': 'Сатуучунун телефону', 'invalidPhone': 'Телефон номерин туура жазыңыз', 'sellerContact': 'Сатуучу менен байланышуу', 'noSellerPhone': 'Сатуучу телефон номерин көрсөткөн эмес.', 'callSeller': 'Чалуу', 'publishedAt': 'Жарыяланган күнү', 'tapPhoto': 'Сүрөттү чоңойтуу үчүн басыңыз', 'noDescription': 'Сүрөттөмө берилген эмес.', 'contactOpenError': 'Байланыш колдонмосун ачуу мүмкүн болгон жок.'
       },
       'ru': {
         'title': 'Название',
@@ -583,6 +598,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'deleted': 'Объявление удалено',
       'favorites': 'Избранное',
       'noFavorites': 'В избранном пока нет объявлений.',
+      'sellerPhone': 'Телефон продавца', 'invalidPhone': 'Введите корректный номер телефона', 'sellerContact': 'Связаться с продавцом', 'noSellerPhone': 'Продавец не указал номер телефона.', 'callSeller': 'Позвонить', 'publishedAt': 'Дата публикации', 'tapPhoto': 'Нажмите на фото, чтобы увеличить', 'noDescription': 'Описание не указано.', 'contactOpenError': 'Не удалось открыть приложение для связи.'
       },
       'uz': {
         'title': 'Nomi',
@@ -605,6 +621,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'deleted': 'E’lon o‘chirildi',
       'favorites': 'Saralanganlar',
       'noFavorites': 'Hozircha saralangan e’lonlar yo‘q.',
+      'sellerPhone': 'Sotuvchining telefoni', 'invalidPhone': 'Telefon raqamini to‘g‘ri kiriting', 'sellerContact': 'Sotuvchi bilan bog‘lanish', 'noSellerPhone': 'Sotuvchi telefon raqamini ko‘rsatmagan.', 'callSeller': 'Qo‘ng‘iroq qilish', 'publishedAt': 'E’lon sanasi', 'tapPhoto': 'Kattalashtirish uchun rasmni bosing', 'noDescription': 'Tavsif kiritilmagan.', 'contactOpenError': 'Aloqa ilovasini ochib bo‘lmadi.'
       },
       'tg': {
         'title': 'Ном',
@@ -627,6 +644,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'deleted': 'Эълон нест карда шуд',
       'favorites': 'Маҳбубҳо',
       'noFavorites': 'Ҳоло эълони маҳбуб нест.',
+      'sellerPhone': 'Телефони фурӯшанда', 'invalidPhone': 'Рақами телефонро дуруст ворид кунед', 'sellerContact': 'Тамос бо фурӯшанда', 'noSellerPhone': 'Фурӯшанда рақами телефонро нишон надодааст.', 'callSeller': 'Занг задан', 'publishedAt': 'Санаи нашр', 'tapPhoto': 'Барои калон кардан ба сурат пахш кунед', 'noDescription': 'Тавсиф нишон дода нашудааст.', 'contactOpenError': 'Кушодани барномаи тамос имкон нашуд.'
       },
     };
     return values[widget.locale.languageCode]?[key] ??
@@ -682,6 +700,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     final titleController = TextEditingController(text: existing?.title ?? '');
     final priceController = TextEditingController(text: existing?.price ?? '');
     final descriptionController = TextEditingController(text: existing?.description ?? '');
+    final sellerPhoneController = TextEditingController(text: existing?.sellerPhone ?? '');
     String category = existing?.category ?? _categoryKeys.first;
     String currency = existing?.currency ?? 'KGS';
     final selectedPhotos = <XFile>[];
@@ -856,6 +875,22 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
+                      controller: sellerPhoneController,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(
+                        labelText: _formText('sellerPhone'),
+                        hintText: '+996 700 123 456',
+                        prefixIcon: const Icon(Icons.phone_outlined),
+                      ),
+                      validator: (value) {
+                        final phone = (value ?? '').trim();
+                        if (phone.isEmpty) return null;
+                        return phone.replaceAll(RegExp(r'\D'), '').length < 7
+                            ? _formText('invalidPhone') : null;
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
                       controller: descriptionController,
                       maxLines: 3,
                       decoration: InputDecoration(
@@ -886,6 +921,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
                       category: category,
                       currency: currency,
                       photoUrls: retainedPhotoUrls,
+                      sellerPhone: sellerPhoneController.text.trim(),
+                      sellerId: existing?.sellerId ?? _supabaseClient?.auth.currentUser?.id,
+                      createdAt: existing?.createdAt ?? DateTime.now(),
                     ),
                   );
                 }
@@ -902,6 +940,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     titleController.dispose();
     priceController.dispose();
     descriptionController.dispose();
+    sellerPhoneController.dispose();
 
     if (!mounted || result == null) return;
     List<String> uploadedPhotoUrls = [];
@@ -924,6 +963,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
       category: result.category,
       currency: result.currency,
       photoUrls: [...result.photoUrls, ...uploadedPhotoUrls],
+      sellerPhone: result.sellerPhone,
+      sellerId: result.sellerId,
+      createdAt: result.createdAt,
     );
     final hasCloudAccount = _supabaseClient?.auth.currentUser != null;
     final cloudSaved = await _saveListingToCloud(
@@ -1059,53 +1101,200 @@ class _MarketHomePageState extends State<MarketHomePage> {
     );
   }
 
-  void _showListingDetails(_MarketListing listing) {
+  Future<void> _openSellerContact(String phone, {required bool whatsapp}) async {
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+    final uri = whatsapp
+        ? Uri.parse('https://wa.me/$digits')
+        : Uri(scheme: 'tel', path: phone.trim());
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_formText('contactOpenError'))),
+      );
+    }
+  }
+
+  void _showPhotoViewer(List<String> photos, int initialIndex) {
+    if (photos.isEmpty) return;
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (viewerContext) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.all(8),
+        child: SizedBox(
+          width: 900,
+          height: 650,
+          child: Stack(
+            children: [
+              PageView.builder(
+                controller: PageController(initialPage: initialIndex),
+                itemCount: photos.length,
+                itemBuilder: (context, index) => Center(
+                  child: InteractiveViewer(
+                    minScale: 0.8,
+                    maxScale: 4,
+                    child: Image.network(
+                      photos[index],
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.broken_image_outlined,
+                        color: Colors.white,
+                        size: 64,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 8,
+                right: 8,
+                child: IconButton.filledTonal(
+                  onPressed: () => Navigator.pop(viewerContext),
+                  icon: const Icon(Icons.close),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showListingDetails(_MarketListing listing) {
+    final currentUserId = _supabaseClient?.auth.currentUser?.id;
+    final isOwner = listing.sellerId != null
+        ? listing.sellerId == currentUserId
+        : currentUserId == null;
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
         scrollable: true,
         title: Text(listing.title),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${listing.price} ${listing.currency}',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+        content: SizedBox(
+          width: 520,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${listing.price} ${listing.currency}',
+                style: Theme.of(dialogContext).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(dialogContext).colorScheme.primary,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  const Icon(Icons.category_outlined, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(AppLocalizations(widget.locale).text(listing.category))),
+                ],
+              ),
+              if (listing.createdAt != null) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(Icons.calendar_today_outlined, size: 18),
+                    const SizedBox(width: 8),
+                    Text('${_formText('publishedAt')}: ${_formatDate(listing.createdAt!)}'),
+                  ],
+                ),
+              ],
+              if (listing.photoUrls.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: 210,
+                  child: PageView.builder(
+                    itemCount: listing.photoUrls.length,
+                    itemBuilder: (context, index) => GestureDetector(
+                      onTap: () => _showPhotoViewer(listing.photoUrls, index),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.network(
+                          listing.photoUrls[index],
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const Center(
+                            child: Icon(Icons.broken_image_outlined, size: 48),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-            ),
-            const SizedBox(height: 12),
-            Text(AppLocalizations(widget.locale).text(listing.category)),
-            if (listing.photoUrls.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Wrap(spacing: 8, runSpacing: 8, children: listing.photoUrls.map((url) => ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.network(url, width: 96, height: 96, fit: BoxFit.cover),
-              )).toList()),
+                ),
+                const SizedBox(height: 6),
+                Text(_formText('tapPhoto'), style: Theme.of(dialogContext).textTheme.bodySmall),
+              ],
+              const SizedBox(height: 16),
+              Text(_formText('description'), style: Theme.of(dialogContext).textTheme.titleMedium),
+              const SizedBox(height: 6),
+              Text(listing.description.isEmpty ? _formText('noDescription') : listing.description),
+              const SizedBox(height: 18),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.person_outline),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(_formText('sellerContact'), style: Theme.of(dialogContext).textTheme.titleMedium)),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      if (listing.sellerPhone.trim().isEmpty)
+                        Text(_formText('noSellerPhone'))
+                      else ...[
+                        SelectableText(listing.sellerPhone),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: () => _openSellerContact(listing.sellerPhone, whatsapp: false),
+                              icon: const Icon(Icons.call),
+                              label: Text(_formText('callSeller')),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () => _openSellerContact(listing.sellerPhone, whatsapp: true),
+                              icon: const Icon(Icons.chat),
+                              label: const Text('WhatsApp'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
             ],
-            if (listing.description.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(listing.description),
-            ],
-          ],
+          ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text(_formText('cancel')),
           ),
-          TextButton(
-            onPressed: () => _deleteListing(listing),
-            child: Text(_formText('delete')),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _showAddListingDialog(existing: listing);
-            },
-            child: Text(_formText('edit')),
-          ),
+          if (isOwner) ...[
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                _deleteListing(listing);
+              },
+              child: Text(_formText('delete')),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                _showAddListingDialog(existing: listing);
+              },
+              child: Text(_formText('edit')),
+            ),
+          ],
         ],
       ),
     );
