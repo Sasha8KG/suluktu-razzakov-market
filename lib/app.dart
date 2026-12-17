@@ -575,7 +575,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'deleted': 'Жарыя өчүрүлдү',
       'favorites': 'Тандалгандар',
       'noFavorites': 'Тандалган жарыялар азырынча жок.',
-      'sellerPhone': 'Сатуучунун телефону', 'invalidPhone': 'Телефон номерин туура жазыңыз', 'sellerContact': 'Сатуучу менен байланышуу', 'noSellerPhone': 'Сатуучу телефон номерин көрсөткөн эмес.', 'callSeller': 'Чалуу', 'publishedAt': 'Жарыяланган күнү', 'tapPhoto': 'Сүрөттү чоңойтуу үчүн басыңыз', 'noDescription': 'Сүрөттөмө берилген эмес.', 'contactOpenError': 'Байланыш колдонмосун ачуу мүмкүн болгон жок.'
+      'sellerPhone': 'Сатуучунун телефону', 'invalidPhone': 'Телефон номерин туура жазыңыз', 'sellerContact': 'Сатуучу менен байланышуу', 'noSellerPhone': 'Сатуучу телефон номерин көрсөткөн эмес.', 'callSeller': 'Чалуу', 'publishedAt': 'Жарыяланган күнү', 'tapPhoto': 'Сүрөттү чоңойтуу үчүн басыңыз', 'noDescription': 'Сүрөттөмө берилген эмес.', 'contactOpenError': 'Байланыш колдонмосун ачуу мүмкүн болгон жок.', 'listingSubjectChanged': 'Жарыянын темасын өзгөртүүгө болбойт. Башка товарды сатуу үчүн жаңы жарыя түзүңүз.'
       },
       'ru': {
         'title': 'Название',
@@ -598,7 +598,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'deleted': 'Объявление удалено',
       'favorites': 'Избранное',
       'noFavorites': 'В избранном пока нет объявлений.',
-      'sellerPhone': 'Телефон продавца', 'invalidPhone': 'Введите корректный номер телефона', 'sellerContact': 'Связаться с продавцом', 'noSellerPhone': 'Продавец не указал номер телефона.', 'callSeller': 'Позвонить', 'publishedAt': 'Дата публикации', 'tapPhoto': 'Нажмите на фото, чтобы увеличить', 'noDescription': 'Описание не указано.', 'contactOpenError': 'Не удалось открыть приложение для связи.'
+      'sellerPhone': 'Телефон продавца', 'invalidPhone': 'Введите корректный номер телефона', 'sellerContact': 'Связаться с продавцом', 'noSellerPhone': 'Продавец не указал номер телефона.', 'callSeller': 'Позвонить', 'publishedAt': 'Дата публикации', 'tapPhoto': 'Нажмите на фото, чтобы увеличить', 'noDescription': 'Описание не указано.', 'contactOpenError': 'Не удалось открыть приложение для связи.', 'listingSubjectChanged': 'Нельзя менять предмет продажи в уже опубликованном объявлении. Для другого товара или недвижимости создайте новое объявление.'
       },
       'uz': {
         'title': 'Nomi',
@@ -621,7 +621,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'deleted': 'E’lon o‘chirildi',
       'favorites': 'Saralanganlar',
       'noFavorites': 'Hozircha saralangan e’lonlar yo‘q.',
-      'sellerPhone': 'Sotuvchining telefoni', 'invalidPhone': 'Telefon raqamini to‘g‘ri kiriting', 'sellerContact': 'Sotuvchi bilan bog‘lanish', 'noSellerPhone': 'Sotuvchi telefon raqamini ko‘rsatmagan.', 'callSeller': 'Qo‘ng‘iroq qilish', 'publishedAt': 'E’lon sanasi', 'tapPhoto': 'Kattalashtirish uchun rasmni bosing', 'noDescription': 'Tavsif kiritilmagan.', 'contactOpenError': 'Aloqa ilovasini ochib bo‘lmadi.'
+      'sellerPhone': 'Sotuvchining telefoni', 'invalidPhone': 'Telefon raqamini to‘g‘ri kiriting', 'sellerContact': 'Sotuvchi bilan bog‘lanish', 'noSellerPhone': 'Sotuvchi telefon raqamini ko‘rsatmagan.', 'callSeller': 'Qo‘ng‘iroq qilish', 'publishedAt': 'E’lon sanasi', 'tapPhoto': 'Kattalashtirish uchun rasmni bosing', 'noDescription': 'Tavsif kiritilmagan.', 'contactOpenError': 'Aloqa ilovasini ochib bo‘lmadi.', 'listingSubjectChanged': 'Joylangan e’londagi sotilayotgan mahsulotni o‘zgartirib bo‘lmaydi. Boshqa mahsulot yoki uy-joy uchun yangi e’lon yarating.'
       },
       'tg': {
         'title': 'Ном',
@@ -644,7 +644,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'deleted': 'Эълон нест карда шуд',
       'favorites': 'Маҳбубҳо',
       'noFavorites': 'Ҳоло эълони маҳбуб нест.',
-      'sellerPhone': 'Телефони фурӯшанда', 'invalidPhone': 'Рақами телефонро дуруст ворид кунед', 'sellerContact': 'Тамос бо фурӯшанда', 'noSellerPhone': 'Фурӯшанда рақами телефонро нишон надодааст.', 'callSeller': 'Занг задан', 'publishedAt': 'Санаи нашр', 'tapPhoto': 'Барои калон кардан ба сурат пахш кунед', 'noDescription': 'Тавсиф нишон дода нашудааст.', 'contactOpenError': 'Кушодани барномаи тамос имкон нашуд.'
+      'sellerPhone': 'Телефони фурӯшанда', 'invalidPhone': 'Рақами телефонро дуруст ворид кунед', 'sellerContact': 'Тамос бо фурӯшанда', 'noSellerPhone': 'Фурӯшанда рақами телефонро нишон надодааст.', 'callSeller': 'Занг задан', 'publishedAt': 'Санаи нашр', 'tapPhoto': 'Барои калон кардан ба сурат пахш кунед', 'noDescription': 'Тавсиф нишон дода нашудааст.', 'contactOpenError': 'Кушодани барномаи тамос имкон нашуд.', 'listingSubjectChanged': 'Мавзӯи фурӯшро дар эълони нашршуда иваз кардан мумкин нест. Барои моли дигар ё амволи ғайриманқул эълони нав созед.'
       },
     };
     return values[widget.locale.languageCode]?[key] ??
@@ -691,6 +691,70 @@ class _MarketHomePageState extends State<MarketHomePage> {
       final matchesFavorite = !_favoritesOnly || _favoriteIds.contains(listing.id);
       return matchesCategory && matchesSearch && matchesFavorite;
     }).toList().reversed.toList();
+  }
+
+  String? _listingSubjectType(String title, String description, String category) {
+    final text = '$title $description'.toLowerCase();
+    const subjectWords = <String, List<String>>{
+      'vehicle': [
+        'автомобил', 'машин', 'унаа', 'жеңил унаа', 'жүк ташуучу', 'мотоцикл',
+        'авто', 'транспорт', 'avtomobil', 'mashina', 'mototsikl',
+        'мошин', 'нақлиёт',
+      ],
+      'property': [
+        'үй сат', 'үй сатыл', 'үй', 'батир', 'квартира', 'участок', 'жер тилке',
+        'дом', 'недвижим', 'коттедж', 'uy', 'kvartira', 'hovli', 'yer uchastka',
+        'хона', 'замин', 'ҳавли',
+      ],
+      'electronics': [
+        'телефон', 'смартфон', 'ноутбук', 'компьютер', 'планшет', 'телевизор',
+        'наушник', 'камера', 'холодильник', 'стиральн', 'telefon', 'noutbuk',
+        'kompyuter', 'televizor', 'компютер',
+      ],
+      'furniture': [
+        'диван', 'стол', 'стул', 'шкаф', 'кровать', 'эмерек', 'керебет',
+        'мебель', 'oshxona mebel', 'mebel', 'мебел', 'миз',
+      ],
+      'animals': [
+        'кой', 'эчки', 'жылкы', 'мал', 'ит', 'мышык', 'корова', 'лошад',
+        'овца', 'коза', 'баран', 'щенок', 'котён', 'sigir', 'ot', 'qo‘y',
+        'echki', 'chorva', 'гов', 'асп', 'гӯсфанд', 'буз',
+      ],
+      'clothing': [
+        'кийим', 'көйнөк', 'бут кийим', 'куртка', 'шым', 'пальто', 'одежд',
+        'плать', 'обув', 'брюк', 'kiyim', 'ko‘ylak', 'oyoq kiyim', 'либос',
+        'пойафзол', 'курта',
+      ],
+      'food': [
+        'тамак', 'азыкт', 'сүт', 'эт', 'нан', 'жемиш', 'жашылча', 'продукт',
+        'молоко', 'мясо', 'хлеб', 'фрукт', 'овощ', 'oziq-ovqat', 'sut',
+        'go‘sht', 'non', 'маҳсулот', 'шир', 'гӯшт',
+      ],
+    };
+    for (final entry in subjectWords.entries) {
+      if (entry.value.any(text.contains)) return entry.key;
+    }
+    const categoryTypes = <String, String>{
+      'transport': 'vehicle',
+      'realEstate': 'property',
+      'electronics': 'electronics',
+      'home': 'furniture',
+      'animals': 'animals',
+      'clothing': 'clothing',
+      'food': 'food',
+    };
+    return categoryTypes[category];
+  }
+
+  bool _isDifferentListingSubject(_MarketListing original, String newTitle,
+      String newDescription, String newCategory) {
+    final oldSubject = _listingSubjectType(
+      original.title, original.description, original.category,
+    );
+    final newSubject = _listingSubjectType(
+      newTitle, newDescription, newCategory,
+    );
+    return oldSubject != null && newSubject != null && oldSubject != newSubject;
   }
 
   Future<void> _showAddListingDialog({_MarketListing? existing}) async {
@@ -928,6 +992,27 @@ class _MarketHomePageState extends State<MarketHomePage> {
             FilledButton(
               onPressed: () {
                 if (formKey.currentState!.validate()) {
+                  if (existing != null && _isDifferentListingSubject(
+                    existing,
+                    titleController.text.trim(),
+                    descriptionController.text.trim(),
+                    category,
+                  )) {
+                    showDialog<void>(
+                      context: dialogContext,
+                      builder: (warningContext) => AlertDialog(
+                        icon: const Icon(Icons.warning_amber_rounded, color: Colors.orange),
+                        title: Text(_formText('listingSubjectChanged')),
+                        actions: [
+                          FilledButton(
+                            onPressed: () => Navigator.pop(warningContext),
+                            child: Text(_formText('cancel')),
+                          ),
+                        ],
+                      ),
+                    );
+                    return;
+                  }
                   Navigator.pop(
                     dialogContext,
                     _MarketListing(
