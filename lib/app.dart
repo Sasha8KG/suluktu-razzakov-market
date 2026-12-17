@@ -1252,22 +1252,22 @@ class _MarketHomePageState extends State<MarketHomePage> {
                               const SizedBox(height: 4),
                               Text(
                                 widget.locale.languageCode == 'ru'
-                                    ? 'Осталось: \${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} из $_vipListingLimit объявлений'
+                                    ? 'Осталось: ${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} из $_vipListingLimit объявлений'
                                     : widget.locale.languageCode == 'uz'
-                                        ? 'Qolgan: \${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} / $_vipListingLimit e’lon'
+                                        ? 'Qolgan: ${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} / $_vipListingLimit e’lon'
                                         : widget.locale.languageCode == 'tg'
-                                            ? 'Боқимонда: \${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} аз $_vipListingLimit эълон'
-                                            : 'Калганы: \${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} / $_vipListingLimit жарыя',
+                                            ? 'Боқимонда: ${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} аз $_vipListingLimit эълон'
+                                            : 'Калганы: ${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} / $_vipListingLimit жарыя',
                               ),
                               if (_vipUntil != null)
                                 Text(
                                   widget.locale.languageCode == 'ru'
-                                      ? 'Действует до: \${_formatDate(_vipUntil!)}'
+                                      ? 'Действует до: ${_formatDate(_vipUntil!)}'
                                       : widget.locale.languageCode == 'uz'
-                                          ? 'Amal qilish muddati: \${_formatDate(_vipUntil!)}'
+                                          ? 'Amal qilish muddati: ${_formatDate(_vipUntil!)}'
                                           : widget.locale.languageCode == 'tg'
-                                              ? 'Муҳлат то: \${_formatDate(_vipUntil!)}'
-                                              : 'Мөөнөтү: \${_formatDate(_vipUntil!)}',
+                                              ? 'Муҳлат то: ${_formatDate(_vipUntil!)}'
+                                              : 'Мөөнөтү: ${_formatDate(_vipUntil!)}',
                                 ),
                             ],
                           ),
