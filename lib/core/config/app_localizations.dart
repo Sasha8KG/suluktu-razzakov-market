@@ -66,6 +66,7 @@ class AppLocalizations {
       'requestDate': "Өтүнмө күнү",
       'copy': "Көчүрүү",
       'adminRequired': "Бул бөлүмгө кирүү үчүн аккаунтка кирип, администратор укугу керек.",
+      'signInRequired': "VIP өтүнмөсүн жөнөтүү үчүн аккаунтка кириңиз.",
     },
     'ru': {
       'services': 'Услуги',
@@ -120,6 +121,7 @@ class AppLocalizations {
       'requestDate': "Дата заявки",
       'copy': "Копировать",
       'adminRequired': "Для доступа войдите в аккаунт с правами администратора.",
+      'signInRequired': "Войдите в аккаунт, чтобы подать заявку на VIP.",
     },
     'uz': {
       'services': 'Xizmatlar',
@@ -174,6 +176,7 @@ class AppLocalizations {
       'requestDate': "Ariza sanasi",
       'copy': "Nusxalash",
       'adminRequired': "Kirish uchun administrator huquqiga ega akkauntga kiring.",
+      'signInRequired': "VIP arizasini yuborish uchun akkauntga kiring.",
     },
     'tg': {
       'services': 'Хизматрасонӣ',
@@ -228,6 +231,7 @@ class AppLocalizations {
       'requestDate': "Санаи дархост",
       'copy': "Нусхабардорӣ",
       'adminRequired': "Барои дастрасӣ ба ҳисоб бо ҳуқуқи маъмур ворид шавед.",
+      'signInRequired': "Барои фиристодани дархости VIP ба ҳисоб ворид шавед.",
     },
   };
 
