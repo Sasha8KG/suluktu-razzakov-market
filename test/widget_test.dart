@@ -242,7 +242,10 @@ void main() {
     await tester.tap(find.text('Өзгөртүү'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+    final categoryDropdown = find.byType(DropdownButtonFormField<String>).last;
+    await tester.ensureVisible(categoryDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(categoryDropdown);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Унаа').last);
     await tester.pumpAndSettle();
