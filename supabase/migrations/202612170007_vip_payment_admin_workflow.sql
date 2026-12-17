@@ -1,5 +1,5 @@
 -- Secure manual VIP subscription approval workflow.
--- Subscription price: 1000 KGS for one year and 5 listing slots.
+-- Subscription price is configured by marketplace administrators in migration 008.
 -- Additional +5 packages are intentionally excluded until their price is set.
 --
 -- After applying, appoint the first administrator from Supabase SQL Editor:
@@ -19,7 +19,7 @@ create table if not exists public.vip_payment_requests (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   request_type text not null default 'subscription' check (request_type = 'subscription'),
-  amount numeric(12,2) not null default 1000 check (amount = 1000),
+  amount numeric(12,2) not null check (amount > 0),
   currency text not null default 'KGS' check (currency = 'KGS'),
   payment_reference text not null default '' check (char_length(payment_reference) <= 120),
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
@@ -49,6 +49,7 @@ as $$
 declare
   v_user_id uuid := auth.uid();
   v_request_id uuid;
+  v_amount numeric(12,2);
 begin
   if v_user_id is null then raise exception 'AUTH_REQUIRED'; end if;
   if char_length(coalesce(p_payment_reference, '')) > 120 then
@@ -57,8 +58,10 @@ begin
   if not exists (select 1 from public.profiles where user_id = v_user_id) then
     raise exception 'PROFILE_NOT_FOUND';
   end if;
-  insert into public.vip_payment_requests(user_id, payment_reference)
-  values (v_user_id, coalesce(trim(p_payment_reference), ''))
+  select vip_price into v_amount from public.vip_payment_settings where id = 1;
+  if v_amount is null or v_amount <= 0 then raise exception 'VIP_PRICE_NOT_CONFIGURED'; end if;
+  insert into public.vip_payment_requests(user_id, amount, payment_reference)
+  values (v_user_id, v_amount, coalesce(trim(p_payment_reference), ''))
   returning id into v_request_id;
   return v_request_id;
 end;

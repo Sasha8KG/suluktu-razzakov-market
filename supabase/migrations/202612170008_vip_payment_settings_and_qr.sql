@@ -6,6 +6,7 @@
 create table if not exists public.vip_payment_settings (
   id smallint primary key default 1 check (id = 1),
   mbank_phone text not null default '' check (char_length(mbank_phone) <= 80),
+  vip_price numeric(12,2) not null default 1000 check (vip_price > 0),
   qr_image_url text not null default '' check (char_length(qr_image_url) <= 2048),
   updated_at timestamptz not null default now()
 );
@@ -27,6 +28,7 @@ begin
   select * into v_settings from public.vip_payment_settings where id = 1;
   return jsonb_build_object(
     'mbank_phone', coalesce(v_settings.mbank_phone, ''),
+    'vip_price', v_settings.vip_price,
     'qr_image_url', coalesce(v_settings.qr_image_url, ''),
     'updated_at', v_settings.updated_at
   );
@@ -42,7 +44,7 @@ as $$
 $$;
 
 create or replace function public.admin_update_vip_payment_settings(
-  p_mbank_phone text default '', p_qr_image_url text default ''
+  p_mbank_phone text default '', p_qr_image_url text default '', p_vip_price numeric default 1000
 )
 returns void language plpgsql security definer set search_path = public, pg_temp
 as $$
@@ -50,9 +52,11 @@ begin
   if auth.uid() is null or not public.admin_is_marketplace_admin() then raise exception 'ADMIN_REQUIRED'; end if;
   if char_length(coalesce(p_mbank_phone, '')) > 80 then raise exception 'MBANK_PHONE_TOO_LONG'; end if;
   if char_length(coalesce(p_qr_image_url, '')) > 2048 then raise exception 'QR_URL_TOO_LONG'; end if;
+  if p_vip_price is null or p_vip_price <= 0 or p_vip_price > 10000000 then raise exception 'INVALID_VIP_PRICE'; end if;
   update public.vip_payment_settings
   set mbank_phone = trim(coalesce(p_mbank_phone, '')),
       qr_image_url = trim(coalesce(p_qr_image_url, '')),
+      vip_price = p_vip_price,
       updated_at = now()
   where id = 1;
 end;
@@ -60,7 +64,7 @@ $$;
 
 revoke all on function public.get_vip_payment_settings() from public;
 revoke all on function public.admin_is_marketplace_admin() from public;
-revoke all on function public.admin_update_vip_payment_settings(text, text) from public;
+revoke all on function public.admin_update_vip_payment_settings(text, text, numeric) from public;
 grant execute on function public.get_vip_payment_settings() to authenticated;
 grant execute on function public.admin_is_marketplace_admin() to authenticated;
 grant execute on function public.admin_update_vip_payment_settings(text, text) to authenticated;
@@ -90,4 +94,4 @@ create policy "Marketplace admins can delete VIP payment QR" on storage.objects 
   using (bucket_id = 'vip-payment-qr' and public.admin_is_marketplace_admin());
 
 comment on table public.vip_payment_settings is
-  'Editable MBank and QR payment details for VIP subscriptions; updates are admin-only.';
+  'Editable MBank, QR and VIP subscription price; updates are admin-only.';

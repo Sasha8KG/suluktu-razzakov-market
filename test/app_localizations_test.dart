@@ -36,7 +36,7 @@ void main() {
 
   test('VIP payment and dispatcher labels are translated in every language', () {
     const keys = [
-      'vipSubscription', 'vipPrice', 'mbankNumber', 'paymentQr', 'signInRequired',
+      'vipSubscription', 'vipPrice', 'vipPriceLabel', 'mbankNumber', 'paymentQr', 'signInRequired',
       'paymentReference', 'sendVipRequest', 'dispatcherCabinet',
       'paymentSettings', 'saveSettings', 'selectQr', 'removeQr',
       'vipRequests', 'approve', 'reject', 'statusPending', 'statusApproved', 'statusRejected',

@@ -153,6 +153,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
   bool _isMarketplaceAdmin = false;
   String _mbankPhone = '';
   String _paymentQrUrl = '';
+  num _vipPrice = 1000;
   int _vipListingLimit = 0;
   int _vipListingUsed = 0;
   DateTime? _vipUntil;
@@ -199,6 +200,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       _isMarketplaceAdmin = false;
       _mbankPhone = '';
       _paymentQrUrl = '';
+      _vipPrice = 1000;
       _vipListingLimit = 0;
       _vipListingUsed = 0;
       _vipUntil = null;
@@ -319,6 +321,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       setState(() {
         _mbankPhone = settings['mbank_phone']?.toString() ?? '';
         _paymentQrUrl = settings['qr_image_url']?.toString() ?? '';
+        _vipPrice = (settings['vip_price'] as num?) ?? 1000;
         _isMarketplaceAdmin = isAdmin == true;
       });
     } catch (_) {
@@ -382,7 +385,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(t.text('vipPrice'),
+                Text(t.text('vipPrice').replaceAll('{price}', _vipPrice.toString()),
                     style: Theme.of(dialogContext).textTheme.titleLarge),
                 const SizedBox(height: 12),
                 if (_mbankPhone.trim().isNotEmpty) ...[
@@ -515,6 +518,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     }
 
     final phoneController = TextEditingController(text: _mbankPhone);
+    final priceController = TextEditingController(text: _vipPrice.toString());
     var qrUrl = _paymentQrUrl;
     var requests = <Map<String, dynamic>>[];
     var busy = false;
@@ -527,6 +531,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     }
     if (!mounted) {
       phoneController.dispose();
+      priceController.dispose();
       return;
     }
 
@@ -544,6 +549,12 @@ class _MarketHomePageState extends State<MarketHomePage> {
               children: [
                 Text(t.text('paymentSettings'),
                     style: Theme.of(dialogContext).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: priceController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(labelText: t.text('vipPriceLabel')),
+                ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: phoneController,
@@ -623,6 +634,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                                     params: {
                                       'p_mbank_phone': phoneController.text.trim(),
                                       'p_qr_image_url': '',
+                                      'p_vip_price': num.tryParse(priceController.text.trim()) ?? _vipPrice,
                                     },
                                   );
                                   if (mounted) setState(() => _paymentQrUrl = '');
@@ -653,12 +665,14 @@ class _MarketHomePageState extends State<MarketHomePage> {
                               params: {
                                 'p_mbank_phone': phoneController.text.trim(),
                                 'p_qr_image_url': qrUrl,
+                                'p_vip_price': num.tryParse(priceController.text.trim()) ?? _vipPrice,
                               },
                             );
                             if (mounted) {
                               setState(() {
                                 _mbankPhone = phoneController.text.trim();
                                 _paymentQrUrl = qrUrl;
+                                _vipPrice = num.tryParse(priceController.text.trim()) ?? _vipPrice;
                               });
                             }
                             setDialogState(() {
