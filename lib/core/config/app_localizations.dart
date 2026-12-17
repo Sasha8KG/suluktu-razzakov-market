@@ -67,6 +67,9 @@ class AppLocalizations {
       'copy': "Көчүрүү",
       'adminRequired': "Бул бөлүмгө кирүү үчүн аккаунтка кирип, администратор укугу керек.",
       'signInRequired': "VIP өтүнмөсүн жөнөтүү үчүн аккаунтка кириңиз.",
+      'statusPending': "Күтүүдө",
+      'statusApproved': "Бекитилди",
+      'statusRejected': "Четке кагылды",
     },
     'ru': {
       'services': 'Услуги',
@@ -122,6 +125,9 @@ class AppLocalizations {
       'copy': "Копировать",
       'adminRequired': "Для доступа войдите в аккаунт с правами администратора.",
       'signInRequired': "Войдите в аккаунт, чтобы подать заявку на VIP.",
+      'statusPending': "Ожидает проверки",
+      'statusApproved': "Одобрена",
+      'statusRejected': "Отклонена",
     },
     'uz': {
       'services': 'Xizmatlar',
@@ -177,6 +183,9 @@ class AppLocalizations {
       'copy': "Nusxalash",
       'adminRequired': "Kirish uchun administrator huquqiga ega akkauntga kiring.",
       'signInRequired': "VIP arizasini yuborish uchun akkauntga kiring.",
+      'statusPending': "Tekshirilmoqda",
+      'statusApproved': "Tasdiqlandi",
+      'statusRejected': "Rad etildi",
     },
     'tg': {
       'services': 'Хизматрасонӣ',
@@ -232,6 +241,9 @@ class AppLocalizations {
       'copy': "Нусхабардорӣ",
       'adminRequired': "Барои дастрасӣ ба ҳисоб бо ҳуқуқи маъмур ворид шавед.",
       'signInRequired': "Барои фиристодани дархости VIP ба ҳисоб ворид шавед.",
+      'statusPending': "Дар интизори санҷиш",
+      'statusApproved': "Тасдиқ шуд",
+      'statusRejected': "Рад шуд",
     },
   };
 

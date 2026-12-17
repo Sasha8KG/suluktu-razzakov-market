@@ -36,9 +36,7 @@ $$;
 create or replace function public.admin_is_marketplace_admin()
 returns boolean language sql stable security definer set search_path = public, pg_temp
 as $$
-  select auth.uid() is not null and exists (
-    select 1 from public.marketplace_admins a where a.user_id = auth.uid()
-  );
+  select auth.uid() is not null and public.admin_is_marketplace_admin();
 $$;
 
 create or replace function public.admin_update_vip_payment_settings(
@@ -47,9 +45,7 @@ create or replace function public.admin_update_vip_payment_settings(
 returns void language plpgsql security definer set search_path = public, pg_temp
 as $$
 begin
-  if auth.uid() is null or not exists (
-    select 1 from public.marketplace_admins a where a.user_id = auth.uid()
-  ) then raise exception 'ADMIN_REQUIRED'; end if;
+  if auth.uid() is null or not public.admin_is_marketplace_admin() then raise exception 'ADMIN_REQUIRED'; end if;
   if char_length(coalesce(p_mbank_phone, '')) > 80 then raise exception 'MBANK_PHONE_TOO_LONG'; end if;
   if char_length(coalesce(p_qr_image_url, '')) > 2048 then raise exception 'QR_URL_TOO_LONG'; end if;
   update public.vip_payment_settings
@@ -80,24 +76,16 @@ create policy "Public can read VIP payment QR" on storage.objects for select to 
 
 drop policy if exists "Marketplace admins can upload VIP payment QR" on storage.objects;
 create policy "Marketplace admins can upload VIP payment QR" on storage.objects for insert to authenticated
-  with check (bucket_id = 'vip-payment-qr' and exists (
-    select 1 from public.marketplace_admins a where a.user_id = auth.uid()
-  ));
+  with check (bucket_id = 'vip-payment-qr' and public.admin_is_marketplace_admin());
 
 drop policy if exists "Marketplace admins can update VIP payment QR" on storage.objects;
 create policy "Marketplace admins can update VIP payment QR" on storage.objects for update to authenticated
-  using (bucket_id = 'vip-payment-qr' and exists (
-    select 1 from public.marketplace_admins a where a.user_id = auth.uid()
-  ))
-  with check (bucket_id = 'vip-payment-qr' and exists (
-    select 1 from public.marketplace_admins a where a.user_id = auth.uid()
-  ));
+  using (bucket_id = 'vip-payment-qr' and public.admin_is_marketplace_admin())
+  with check (bucket_id = 'vip-payment-qr' and public.admin_is_marketplace_admin());
 
 drop policy if exists "Marketplace admins can delete VIP payment QR" on storage.objects;
 create policy "Marketplace admins can delete VIP payment QR" on storage.objects for delete to authenticated
-  using (bucket_id = 'vip-payment-qr' and exists (
-    select 1 from public.marketplace_admins a where a.user_id = auth.uid()
-  ));
+  using (bucket_id = 'vip-payment-qr' and public.admin_is_marketplace_admin());
 
 comment on table public.vip_payment_settings is
   'Editable MBank and QR payment details for VIP subscriptions; updates are admin-only.';

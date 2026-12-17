@@ -39,7 +39,7 @@ void main() {
       'vipSubscription', 'vipPrice', 'mbankNumber', 'paymentQr', 'signInRequired',
       'paymentReference', 'sendVipRequest', 'dispatcherCabinet',
       'paymentSettings', 'saveSettings', 'selectQr', 'removeQr',
-      'vipRequests', 'approve', 'reject',
+      'vipRequests', 'approve', 'reject', 'statusPending', 'statusApproved', 'statusRejected',
     ];
     for (final locale in AppLocalizations.supportedLocales) {
       final localizations = AppLocalizations(locale);

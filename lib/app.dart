@@ -196,6 +196,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
       _searchQuery = '';
       _searchController.clear();
       _isVipActive = false;
+      _isMarketplaceAdmin = false;
+      _mbankPhone = '';
+      _paymentQrUrl = '';
       _vipListingLimit = 0;
       _vipListingUsed = 0;
       _vipUntil = null;
@@ -693,6 +696,13 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     final shortRequester = requesterId.length > 8
                         ? requesterId.substring(0, 8)
                         : requesterId;
+                    final statusLabel = status == 'pending'
+                        ? t.text('statusPending')
+                        : status == 'approved'
+                            ? t.text('statusApproved')
+                            : status == 'rejected'
+                                ? t.text('statusRejected')
+                                : status;
                     return Card(
                       child: ListTile(
                         title: Text(t.text('requester') + ': ' + shortRequester),
@@ -763,7 +773,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                                   ),
                                 ],
                               )
-                            : Text(status),
+                            : Text(statusLabel),
                       ),
                     );
                   }),
