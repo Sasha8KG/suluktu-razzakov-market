@@ -45,9 +45,10 @@ void main() {
     await tester.tap(find.text('Сактоо'));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(find.text('Сыналгы'), 400, scrollable: find.byType(Scrollable).first);
     expect(find.text('Сыналгы'), findsOneWidget);
     final favoriteButton = find.byKey(const ValueKey('favorite_button'));
-    await tester.ensureVisible(favoriteButton);
+    await tester.scrollUntilVisible(favoriteButton, 400, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tester.tap(favoriteButton);
     await tester.pumpAndSettle();
@@ -100,7 +101,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final oldListing = find.text('Эски аталыш');
-    await tester.ensureVisible(oldListing);
+    await tester.scrollUntilVisible(oldListing, 400, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tester.tap(oldListing);
     await tester.pumpAndSettle();
