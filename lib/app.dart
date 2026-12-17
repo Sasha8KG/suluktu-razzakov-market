@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -149,6 +150,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
   StreamSubscription<AuthState>? _authSubscription;
   String _activeAccountKey = 'guest';
   bool _isVipActive = false;
+  bool _isMarketplaceAdmin = false;
+  String _mbankPhone = '';
+  String _paymentQrUrl = '';
   int _vipListingLimit = 0;
   int _vipListingUsed = 0;
   DateTime? _vipUntil;
@@ -176,6 +180,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     }
     _loadListings();
     _refreshVipStatus();
+    _refreshPaymentAndAdminState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _showFirstLoginLanguageGuide());
   }
 
@@ -197,6 +202,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     });
     await _loadListings(accountKey: accountKey);
     await _refreshVipStatus();
+    await _refreshPaymentAndAdminState();
   }
 
   Future<void> _refreshVipStatus() async {
@@ -284,6 +290,496 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'tg': {'title': 'Забонро интихоб кунед', 'body': 'Барномаро бо кадом забон истифода бурдан мехоҳед? Баъдтар низ метавонед онро иваз кунед.', 'emptyCabinet': 'Шумо ҳоло эълон нашр накардаед.'},
     };
     return words[widget.locale.languageCode]![part]!;
+  }
+
+
+  Future<void> _refreshPaymentAndAdminState() async {
+    final client = _supabaseClient;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) {
+      if (mounted) {
+        setState(() {
+          _isMarketplaceAdmin = false;
+          _mbankPhone = '';
+          _paymentQrUrl = '';
+        });
+      }
+      return;
+    }
+    try {
+      final rawSettings = await client.rpc('get_vip_payment_settings');
+      final settings = rawSettings is Map
+          ? Map<String, dynamic>.from(rawSettings)
+          : <String, dynamic>{};
+      final isAdmin = await client.rpc('admin_is_marketplace_admin');
+      if (!mounted || _accountKey != user.id) return;
+      setState(() {
+        _mbankPhone = settings['mbank_phone']?.toString() ?? '';
+        _paymentQrUrl = settings['qr_image_url']?.toString() ?? '';
+        _isMarketplaceAdmin = isAdmin == true;
+      });
+    } catch (_) {
+      // Payment settings are optional until the corresponding SQL migration is applied.
+      if (!mounted || _accountKey != user.id) return;
+      setState(() => _isMarketplaceAdmin = false);
+    }
+  }
+
+  Future<void> _showVipSubscriptionDialog() async {
+    final client = _supabaseClient;
+    final user = client?.auth.currentUser;
+    final t = AppLocalizations(widget.locale);
+    if (client == null || user == null) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(t.text('vipSubscription')),
+          content: Text(t.text('signInRequired')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(_formText('cancel')),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    await _refreshPaymentAndAdminState();
+    String requestStatus = '';
+    try {
+      final rows = await client
+          .from('vip_payment_requests')
+          .select('status')
+          .eq('user_id', user.id)
+          .order('created_at', ascending: false)
+          .limit(1);
+      if (rows.isNotEmpty) requestStatus = rows.first['status']?.toString() ?? '';
+    } catch (_) {
+      // The request table becomes available after the VIP workflow migration.
+    }
+    if (!mounted) return;
+
+    final referenceController = TextEditingController();
+    var submitting = false;
+    String? errorText;
+    final hasPaymentDetails = _mbankPhone.trim().isNotEmpty ||
+        _paymentQrUrl.trim().isNotEmpty;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          scrollable: true,
+          title: Text(t.text('vipSubscription')),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t.text('vipPrice'),
+                    style: Theme.of(dialogContext).textTheme.titleLarge),
+                const SizedBox(height: 12),
+                if (_mbankPhone.trim().isNotEmpty) ...[
+                  Text(t.text('mbankNumber'),
+                      style: Theme.of(dialogContext).textTheme.titleSmall),
+                  Row(
+                    children: [
+                      Expanded(child: SelectableText(_mbankPhone)),
+                      IconButton(
+                        tooltip: t.text('copy'),
+                        onPressed: () => Clipboard.setData(
+                          ClipboardData(text: _mbankPhone),
+                        ),
+                        icon: const Icon(Icons.copy),
+                      ),
+                    ],
+                  ),
+                ],
+                if (_paymentQrUrl.trim().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(t.text('paymentQr'),
+                      style: Theme.of(dialogContext).textTheme.titleSmall),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: Image.network(
+                      _paymentQrUrl,
+                      width: 220,
+                      height: 220,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) =>
+                          const Icon(Icons.broken_image_outlined, size: 48),
+                    ),
+                  ),
+                ],
+                if (!hasPaymentDetails)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(t.text('paymentDetailsMissing')),
+                  ),
+                const SizedBox(height: 12),
+                if (requestStatus == 'pending')
+                  Text(t.text('requestPending'),
+                      style: const TextStyle(fontWeight: FontWeight.bold))
+                else if (requestStatus == 'approved')
+                  Text(t.text('requestApproved'))
+                else if (requestStatus == 'rejected')
+                  Text(t.text('requestRejected')),
+                if (requestStatus != 'pending')
+                  TextField(
+                    controller: referenceController,
+                    maxLength: 120,
+                    decoration: InputDecoration(
+                      labelText: t.text('paymentReference'),
+                      hintText: t.text('paymentReferenceHint'),
+                    ),
+                  ),
+                if (errorText != null)
+                  Text(errorText!, style: TextStyle(
+                    color: Theme.of(dialogContext).colorScheme.error,
+                  )),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: submitting ? null : () => Navigator.pop(dialogContext),
+              child: Text(_formText('cancel')),
+            ),
+            if (requestStatus != 'pending')
+              FilledButton(
+                onPressed: submitting || !hasPaymentDetails
+                    ? null
+                    : () async {
+                        setDialogState(() {
+                          submitting = true;
+                          errorText = null;
+                        });
+                        try {
+                          await client.rpc(
+                            'request_vip_subscription',
+                            params: {
+                              'p_payment_reference': referenceController.text.trim(),
+                            },
+                          );
+                          if (dialogContext.mounted) Navigator.pop(dialogContext);
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(t.text('requestSubmitted'))),
+                            );
+                          }
+                        } catch (_) {
+                          setDialogState(() {
+                            submitting = false;
+                            errorText = t.text('requestFailed');
+                          });
+                        }
+                      },
+                child: submitting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(t.text('sendVipRequest')),
+              ),
+          ],
+        ),
+      ),
+    );
+    referenceController.dispose();
+  }
+
+  Future<List<Map<String, dynamic>>> _loadAdminVipRequests() async {
+    final raw = await _supabaseClient!.rpc('admin_list_vip_payment_requests');
+    if (raw is! List) return const [];
+    return raw.map((row) => Map<String, dynamic>.from(row as Map)).toList();
+  }
+
+  Future<void> _showDispatcherCabinet() async {
+    final client = _supabaseClient;
+    if (client == null || client.auth.currentUser == null) return;
+    await _refreshPaymentAndAdminState();
+    if (!_isMarketplaceAdmin || !mounted) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations(widget.locale).text('adminRequired'))),
+        );
+      }
+      return;
+    }
+
+    final phoneController = TextEditingController(text: _mbankPhone);
+    var qrUrl = _paymentQrUrl;
+    var requests = <Map<String, dynamic>>[];
+    var busy = false;
+    String? feedback;
+    final t = AppLocalizations(widget.locale);
+    try {
+      requests = await _loadAdminVipRequests();
+    } catch (_) {
+      feedback = t.text('requestFailed');
+    }
+    if (!mounted) {
+      phoneController.dispose();
+      return;
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          scrollable: true,
+          title: Text(t.text('dispatcherCabinet')),
+          content: SizedBox(
+            width: 620,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t.text('paymentSettings'),
+                    style: Theme.of(dialogContext).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: phoneController,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(labelText: t.text('mbankNumber')),
+                ),
+                const SizedBox(height: 12),
+                if (qrUrl.isNotEmpty)
+                  Center(
+                    child: Image.network(
+                      qrUrl,
+                      width: 180,
+                      height: 180,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) =>
+                          const Icon(Icons.broken_image_outlined, size: 42),
+                    ),
+                  )
+                else
+                  Text(t.text('qrMissing')),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              final picked = await ImagePicker().pickImage(
+                                source: ImageSource.gallery,
+                                imageQuality: 85,
+                                maxWidth: 1400,
+                              );
+                              if (picked == null) return;
+                              setDialogState(() => busy = true);
+                              try {
+                                final mime = picked.mimeType ??
+                                    (picked.name.toLowerCase().endsWith('.png')
+                                        ? 'image/png'
+                                        : picked.name.toLowerCase().endsWith('.webp')
+                                            ? 'image/webp'
+                                            : 'image/jpeg');
+                                await client.storage.from('vip-payment-qr').uploadBinary(
+                                  'current-qr',
+                                  await picked.readAsBytes(),
+                                  fileOptions: FileOptions(contentType: mime, upsert: true),
+                                );
+                                final uploadedUrl = client.storage
+                                    .from('vip-payment-qr')
+                                    .getPublicUrl('current-qr');
+                                qrUrl = uploadedUrl + '?v=' +
+                                    DateTime.now().millisecondsSinceEpoch.toString();
+                                setDialogState(() {
+                                  busy = false;
+                                  feedback = null;
+                                });
+                              } catch (_) {
+                                setDialogState(() {
+                                  busy = false;
+                                  feedback = t.text('requestFailed');
+                                });
+                              }
+                            },
+                      icon: const Icon(Icons.upload_file),
+                      label: Text(t.text('selectQr')),
+                    ),
+                    if (qrUrl.isNotEmpty)
+                      TextButton(
+                        onPressed: busy
+                            ? null
+                            : () async {
+                                setDialogState(() => busy = true);
+                                try {
+                                  await client.storage.from('vip-payment-qr').remove(['current-qr']);
+                                  qrUrl = '';
+                                  await client.rpc(
+                                    'admin_update_vip_payment_settings',
+                                    params: {
+                                      'p_mbank_phone': phoneController.text.trim(),
+                                      'p_qr_image_url': '',
+                                    },
+                                  );
+                                  if (mounted) setState(() => _paymentQrUrl = '');
+                                  setDialogState(() {
+                                    busy = false;
+                                    feedback = t.text('settingsSaved');
+                                  });
+                                } catch (_) {
+                                  setDialogState(() {
+                                    busy = false;
+                                    feedback = t.text('requestFailed');
+                                  });
+                                }
+                              },
+                        child: Text(t.text('removeQr')),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          setDialogState(() => busy = true);
+                          try {
+                            await client.rpc(
+                              'admin_update_vip_payment_settings',
+                              params: {
+                                'p_mbank_phone': phoneController.text.trim(),
+                                'p_qr_image_url': qrUrl,
+                              },
+                            );
+                            if (mounted) {
+                              setState(() {
+                                _mbankPhone = phoneController.text.trim();
+                                _paymentQrUrl = qrUrl;
+                              });
+                            }
+                            setDialogState(() {
+                              busy = false;
+                              feedback = t.text('settingsSaved');
+                            });
+                          } catch (_) {
+                            setDialogState(() {
+                              busy = false;
+                              feedback = t.text('requestFailed');
+                            });
+                          }
+                        },
+                  icon: const Icon(Icons.save_outlined),
+                  label: Text(t.text('saveSettings')),
+                ),
+                if (feedback != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(feedback!),
+                  ),
+                const Divider(height: 28),
+                Text(t.text('vipRequests'),
+                    style: Theme.of(dialogContext).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                if (requests.isEmpty)
+                  Text(t.text('noVipRequests'))
+                else
+                  ...requests.map((request) {
+                    final status = request['request_status']?.toString() ?? '';
+                    final requestId = request['request_id']?.toString() ?? '';
+                    final requesterId = request['requester_id']?.toString() ?? '';
+                    final reference = request['payment_reference']?.toString() ?? '';
+                    final created = DateTime.tryParse(request['requested_at']?.toString() ?? '');
+                    final shortRequester = requesterId.length > 8
+                        ? requesterId.substring(0, 8)
+                        : requesterId;
+                    return Card(
+                      child: ListTile(
+                        title: Text(t.text('requester') + ': ' + shortRequester),
+                        subtitle: Text([
+                          if (reference.isNotEmpty)
+                            t.text('paymentReference') + ': ' + reference,
+                          if (created != null)
+                            t.text('requestDate') + ': ' + _formatDate(created),
+                          status,
+                        ].join('\n')),
+                        isThreeLine: true,
+                        trailing: status == 'pending'
+                            ? Wrap(
+                                spacing: 2,
+                                children: [
+                                  IconButton(
+                                    tooltip: t.text('approve'),
+                                    onPressed: busy
+                                        ? null
+                                        : () async {
+                                            setDialogState(() => busy = true);
+                                            try {
+                                              await client.rpc(
+                                                'admin_approve_vip_subscription',
+                                                params: {'p_request_id': requestId},
+                                              );
+                                              requests = await _loadAdminVipRequests();
+                                              setDialogState(() {
+                                                busy = false;
+                                                feedback = t.text('requestApproved');
+                                              });
+                                            } catch (_) {
+                                              setDialogState(() {
+                                                busy = false;
+                                                feedback = t.text('requestFailed');
+                                              });
+                                            }
+                                          },
+                                    icon: const Icon(Icons.check_circle_outline),
+                                  ),
+                                  IconButton(
+                                    tooltip: t.text('reject'),
+                                    onPressed: busy
+                                        ? null
+                                        : () async {
+                                            setDialogState(() => busy = true);
+                                            try {
+                                              await client.rpc(
+                                                'admin_reject_vip_subscription',
+                                                params: {
+                                                  'p_request_id': requestId,
+                                                  'p_admin_note': '',
+                                                },
+                                              );
+                                              requests = await _loadAdminVipRequests();
+                                              setDialogState(() {
+                                                busy = false;
+                                                feedback = t.text('requestRejected');
+                                              });
+                                            } catch (_) {
+                                              setDialogState(() {
+                                                busy = false;
+                                                feedback = t.text('requestFailed');
+                                              });
+                                            }
+                                          },
+                                    icon: const Icon(Icons.cancel_outlined),
+                                  ),
+                                ],
+                              )
+                            : Text(status),
+                      ),
+                    );
+                  }),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(_formText('cancel')),
+            ),
+          ],
+        ),
+      ),
+    );
+    phoneController.dispose();
   }
 
   Future<void> _showMyListingsCabinet() async {
@@ -1449,6 +1945,17 @@ class _MarketHomePageState extends State<MarketHomePage> {
               tooltip: widget.locale.languageCode == 'ru' ? 'Выйти из аккаунта' : widget.locale.languageCode == 'uz' ? 'Hisobdan chiqish' : widget.locale.languageCode == 'tg' ? 'Баромадан' : 'Аккаунттан чыгуу',
               onPressed: _signOut,
               icon: const Icon(Icons.logout),
+            ),
+          IconButton(
+            tooltip: AppLocalizations(widget.locale).text('vipSubscription'),
+            onPressed: _showVipSubscriptionDialog,
+            icon: const Icon(Icons.workspace_premium_outlined),
+          ),
+          if (_isMarketplaceAdmin)
+            IconButton(
+              tooltip: AppLocalizations(widget.locale).text('dispatcherCabinet'),
+              onPressed: _showDispatcherCabinet,
+              icon: const Icon(Icons.admin_panel_settings_outlined),
             ),
           IconButton(
             tooltip: _formText('cabinet'),
