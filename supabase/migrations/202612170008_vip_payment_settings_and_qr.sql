@@ -35,9 +35,11 @@ $$;
 
 create or replace function public.admin_is_marketplace_admin()
 returns boolean language sql stable security definer set search_path = public, pg_temp
-as $$
-  select auth.uid() is not null and public.admin_is_marketplace_admin();
-$$;
+as $
+  select auth.uid() is not null and exists (
+    select 1 from public.marketplace_admins a where a.user_id = auth.uid()
+  );
+$;
 
 create or replace function public.admin_update_vip_payment_settings(
   p_mbank_phone text default '', p_qr_image_url text default ''

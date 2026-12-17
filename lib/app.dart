@@ -711,7 +711,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                             t.text('paymentReference') + ': ' + reference,
                           if (created != null)
                             t.text('requestDate') + ': ' + _formatDate(created),
-                          status,
+                          statusLabel,
                         ].join('\n')),
                         isThreeLine: true,
                         trailing: status == 'pending'
