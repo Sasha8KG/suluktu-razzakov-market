@@ -291,7 +291,6 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'currency': listing.currency,
       'description': listing.description,
       'category': listing.category,
-      'currency': listing.currency,
       'photo_urls': listing.photoUrls,
     };
     try {
