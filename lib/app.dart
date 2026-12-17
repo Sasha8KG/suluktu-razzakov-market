@@ -242,6 +242,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
           final rows = await client!
               .from('listings')
               .select()
+              .or('expires_at.is.null,expires_at.gt.${DateTime.now().toUtc().toIso8601String()}')
               .order('created_at', ascending: false);
           final cloudListings = (rows as List)
               .map((row) => _MarketListing.fromJson(
@@ -700,7 +701,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: priceController,
-                      keyboardType: TextInputType.number,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(labelText: _formText('price')),
                       validator: (value) {
                         final parsed = num.tryParse((value ?? '').trim().replaceAll(',', '.'));

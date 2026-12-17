@@ -63,7 +63,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Сыналгы'), findsOneWidget);
-    expect(find.textContaining('12000 сом'), findsOneWidget);
+    expect(find.textContaining('12000 KGS'), findsOneWidget);
     expect(find.byIcon(Icons.favorite), findsOneWidget);
   });
   testWidgets('favorites filter shows favorite listings', (tester) async {

@@ -4,6 +4,20 @@ alter table public.listings
   add column if not exists currency text not null default 'KGS';
 
 alter table public.listings
+  add column if not exists expires_at timestamptz;
+
+-- Give existing non-VIP listings the same 20-day lifetime.
+update public.listings l
+set expires_at = l.created_at + interval '20 days'
+where l.expires_at is null
+  and not exists (
+    select 1 from public.profiles p
+    where p.user_id = l.user_id
+      and p.is_vip = true
+      and (p.vip_until is null or p.vip_until > now())
+  );
+
+alter table public.listings
   alter column price type numeric using price::numeric;
 
 alter table public.profiles
@@ -29,6 +43,7 @@ begin
   where user_id = new.user_id;
 
   if coalesce(vip_active, false) then
+    new.expires_at := null;
     return new;
   end if;
 
@@ -46,6 +61,7 @@ begin
     set free_listing_last_published_at = now()
   where user_id = new.user_id;
 
+  new.expires_at := now() + interval '20 days';
   return new;
 end;
 $$;
