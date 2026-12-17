@@ -69,6 +69,7 @@ class _MarketListing {
     required this.price,
     required this.description,
     required this.category,
+    this.currency = 'KGS',
     this.photoUrls = const [],
   });
 
@@ -77,6 +78,7 @@ class _MarketListing {
   final String price;
   final String description;
   final String category;
+  final String currency;
   final List<String> photoUrls;
 
   Map<String, dynamic> toJson() => {
@@ -85,6 +87,7 @@ class _MarketListing {
         'price': price,
         'description': description,
         'category': category,
+        'currency': currency,
         'photo_urls': photoUrls,
       };
 
@@ -98,6 +101,7 @@ class _MarketListing {
       price: price,
       description: json['description'] as String? ?? '',
       category: category,
+      currency: json['currency'] as String? ?? 'KGS',
       photoUrls: (json['photo_urls'] as List<dynamic>? ?? const []).map((item) => item.toString()).toList(),
     );
   }
@@ -118,8 +122,9 @@ class MarketHomePage extends StatefulWidget {
 }
 
 class _MarketHomePageState extends State<MarketHomePage> {
-  static const String _storageKey = 'market_listings_v1';
-  static const String _favoritesStorageKey = 'market_favorites_v1';
+  String get _accountKey => _supabaseClient?.auth.currentUser?.id ?? 'guest';
+  String get _storageKey => 'market_listings_v1_$_accountKey';
+  String get _favoritesStorageKey => 'market_favorites_v1_$_accountKey';
 
   final TextEditingController _searchController = TextEditingController();
   final List<_MarketListing> _listings = [];
@@ -139,6 +144,82 @@ class _MarketHomePageState extends State<MarketHomePage> {
   void initState() {
     super.initState();
     _loadListings();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showFirstLoginLanguageGuide());
+  }
+
+  Future<void> _showFirstLoginLanguageGuide() async {
+    final user = _supabaseClient?.auth.currentUser;
+    if (user == null || !mounted) return;
+    final prefs = await SharedPreferences.getInstance();
+    final key = 'market_language_guide_seen_${user.id}';
+    if (prefs.getBool(key) == true || !mounted) return;
+    await showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierLabel: 'Language selection',
+      transitionDuration: const Duration(milliseconds: 450),
+      pageBuilder: (dialogContext, animation, secondaryAnimation) => AlertDialog(
+        title: Text(_guideText('title')),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(_guideText('body')),
+          const SizedBox(height: 16),
+          for (final item in const [
+            ('ky', '🇰🇬 Кыргызча'), ('ru', '🇷🇺 Русский'),
+            ('uz', '🇺🇿 O‘zbekcha'), ('tg', '🇹🇯 Тоҷикӣ'),
+          ])
+            ListTile(title: Text(item.$2), trailing: widget.locale.languageCode == item.$1 ? const Icon(Icons.check_circle) : null,
+              onTap: () async {
+                widget.onLocaleChanged(item.$1);
+                await prefs.setBool(key, true);
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+              }),
+        ]),
+      ),
+      transitionBuilder: (context, animation, secondaryAnimation, child) => FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(scale: CurvedAnimation(parent: animation, curve: Curves.easeOutBack), child: child),
+      ),
+    );
+  }
+
+  String _guideText(String part) {
+    const words = {
+      'ky': {'title': 'Тилди тандаңыз', 'body': 'Колдонмону кайсы тилде колдонгуңуз келет? Каалаган убакта өзгөртө аласыз.', 'emptyCabinet': 'Сиз азырынча жарыя берген жоксуз.'},
+      'ru': {'title': 'Выберите язык', 'body': 'На каком языке вам удобно пользоваться приложением? Позже язык можно изменить.', 'emptyCabinet': 'Вы ещё не публиковали объявления.'},
+      'uz': {'title': 'Tilni tanlang', 'body': 'Ilovadan qaysi tilda foydalanmoqchisiz? Tilni keyin ham o‘zgartirishingiz mumkin.', 'emptyCabinet': 'Siz hali e’lon joylashtirmagansiz.'},
+      'tg': {'title': 'Забонро интихоб кунед', 'body': 'Барномаро бо кадом забон истифода бурдан мехоҳед? Баъдтар низ метавонед онро иваз кунед.', 'emptyCabinet': 'Шумо ҳоло эълон нашр накардаед.'},
+    };
+    return words[widget.locale.languageCode]![part]!;
+  }
+
+  Future<void> _showMyListingsCabinet() async {
+    final client = _supabaseClient;
+    final user = client?.auth.currentUser;
+    List<_MarketListing> mine = [];
+    if (client != null && user != null) {
+      try {
+        final rows = await client.from('listings').select().eq('user_id', user.id).order('created_at', ascending: false);
+        mine = (rows as List).map((row) => _MarketListing.fromJson(Map<String, dynamic>.from(row as Map))).toList();
+      } catch (_) {
+        mine = _listings;
+      }
+    } else {
+      mine = _listings;
+    }
+    if (!mounted) return;
+    await showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text(_formText('cabinet')),
+      content: SizedBox(width: 480, child: mine.isEmpty
+        ? Text(_guideText('emptyCabinet'))
+        : ListView(shrinkWrap: true, children: mine.map((listing) => ListTile(
+            leading: const Icon(Icons.article_outlined), title: Text(listing.title),
+            subtitle: Text('${listing.price} ${listing.currency}'),
+            trailing: IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () {
+              Navigator.pop(dialogContext); _showAddListingDialog(existing: listing);
+            }), onTap: () { Navigator.pop(dialogContext); _showListingDetails(listing); },
+          )).toList())),
+      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_formText('cancel')))],
+    ));
   }
 
   Future<void> _loadListings() async {
@@ -205,9 +286,11 @@ class _MarketHomePageState extends State<MarketHomePage> {
     if (client == null || user == null) return false;
     final values = <String, dynamic>{
       'title': listing.title,
-      'price': int.parse(listing.price),
+      'price': num.parse(listing.price.replaceAll(',', '.')),
+      'currency': listing.currency,
       'description': listing.description,
       'category': listing.category,
+      'currency': listing.currency,
       'photo_urls': listing.photoUrls,
     };
     try {
@@ -321,19 +404,16 @@ class _MarketHomePageState extends State<MarketHomePage> {
   String _searchQuery = '';
 
   static const List<String> _categoryKeys = [
-    'electronics',
-    'home',
-    'clothing',
-    'transport',
-    'other',
+    'electronics', 'home', 'clothing', 'transport', 'services',
+    'food', 'realEstate', 'construction', 'beauty', 'education',
+    'agriculture', 'kids', 'sports', 'animals', 'furniture', 'other',
   ];
 
   static const List<IconData> _categoryIcons = [
-    Icons.phone_android,
-    Icons.chair_alt,
-    Icons.checkroom,
-    Icons.directions_car,
-    Icons.grid_view,
+    Icons.phone_android, Icons.chair_alt, Icons.checkroom, Icons.directions_car,
+    Icons.handyman, Icons.restaurant, Icons.home_work, Icons.construction,
+    Icons.content_cut, Icons.school, Icons.agriculture, Icons.child_care,
+    Icons.sports_soccer, Icons.pets, Icons.weekend, Icons.grid_view,
   ];
 
   @override
@@ -346,7 +426,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
     const values = {
       'ky': {
         'title': 'Аталышы',
-        'price': 'Баасы (сом)',
+        'price': 'Баасы',
+        'currency': 'Валюта',
+        'cabinet': 'Менин жарыяларым',
         'description': 'Сүрөттөмө',
         'chooseCategory': 'Категорияны тандаңыз',
         'cancel': 'Жокко чыгаруу',
@@ -366,7 +448,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
       },
       'ru': {
         'title': 'Название',
-        'price': 'Цена (сом)',
+        'price': 'Цена',
+        'currency': 'Валюта',
+        'cabinet': 'Мои объявления',
         'description': 'Описание',
         'chooseCategory': 'Выберите категорию',
         'cancel': 'Отмена',
@@ -386,7 +470,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
       },
       'uz': {
         'title': 'Nomi',
-        'price': 'Narxi (so‘m)',
+        'price': 'Narx',
+        'currency': 'Valyuta',
+        'cabinet': 'Mening e’lonlarim',
         'description': 'Tavsif',
         'chooseCategory': 'Kategoriyani tanlang',
         'cancel': 'Bekor qilish',
@@ -406,7 +492,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
       },
       'tg': {
         'title': 'Ном',
-        'price': 'Нарх (сомонӣ)',
+        'price': 'Нарх',
+        'currency': 'Асъор',
+        'cabinet': 'Эълонҳои ман',
         'description': 'Тавсиф',
         'chooseCategory': 'Категорияро интихоб кунед',
         'cancel': 'Бекор кардан',
@@ -433,21 +521,25 @@ class _MarketHomePageState extends State<MarketHomePage> {
     switch (widget.locale.languageCode) {
       case 'ru':
         return 'ПРАВИЛА ПУБЛИКАЦИИ\n'
+            '• Бесплатно: одно объявление на пользователя. Оно действует 20 дней; затем срок заканчивается, и для повторной публикации нужно создать новое объявление с нуля.\n'
             '• VIP-подписка стоит 1 000 сом. После её одобрения доступно 5 объявлений в течение 1 года.\n'
             '• Дополнительная оплата увеличивает лимит ещё на 5 объявлений за каждый оплаченный пакет.\n'
             '• Годовой срок отсчитывается с даты активации VIP.';
       case 'uz':
         return 'E’LON JOYLASH QOIDALARI\n'
+            '• Bepul: har bir foydalanuvchiga bitta e’lon. U 20 kun amal qiladi; muddat tugagach, qayta joylash uchun yangi e’lonni boshidan yarating.\n'
             '• VIP obuna narxi 1 000 som. Tasdiqlangandan so‘ng 1 yil davomida 5 ta e’lon berish mumkin.\n'
             '• Qo‘shimcha to‘lov har bir paket uchun limitni yana 5 ta e’longa oshiradi.\n'
             '• Yillik muddat VIP faollashtirilgan kundan boshlanadi.';
       case 'tg':
         return 'ҚОИДАҲОИ ҶОЙГИРКУНИИ ЭЪЛОН\n'
+            '• Ройгон: барои ҳар корбар як эълон. Он 20 рӯз амал мекунад; баъди анҷоми муҳлат барои нашри дубора эълони навро аз аввал созед.\n'
             '• Обунаи VIP 1 000 сом аст. Пас аз тасдиқ дар давоми 1 сол 5 эълон иҷозат аст.\n'
             '• Пардохти иловагӣ барои ҳар баста лимитро боз 5 эълон зиёд мекунад.\n'
             '• Муҳлати солона аз рӯзи фаъол шудани VIP ҳисоб мешавад.';
       default:
         return 'ЖАРЫЯ ЖАРЫЯЛОО ЭРЕЖЕЛЕРИ\n'
+            '• Акысыз: ар бир колдонуучуга бир жарыя. Ал 20 күн иштейт; мөөнөт бүткөндөн кийин кайра жарыялоо үчүн жаңы жарыяны башынан түзүңүз.\n'
             '• VIP жазылуусу 1 000 сом турат. Бекитилгенден кийин 1 жыл ичинде 5 жарыя берүүгө болот.\n'
             '• Кошумча төлөм ар бир пакет үчүн лимитти дагы 5 жарыяга көбөйтөт.\n'
             '• Бир жылдык мөөнөт VIP активдешкен күндөн тартып эсептелет.';
@@ -475,6 +567,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     final priceController = TextEditingController(text: existing?.price ?? '');
     final descriptionController = TextEditingController(text: existing?.description ?? '');
     String category = existing?.category ?? _categoryKeys.first;
+    String currency = existing?.currency ?? 'KGS';
     final selectedPhotos = <XFile>[];
     final retainedPhotoUrls = [...?existing?.photoUrls];
     final formKey = GlobalKey<FormState>();
@@ -610,11 +703,22 @@ class _MarketHomePageState extends State<MarketHomePage> {
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(labelText: _formText('price')),
                       validator: (value) {
-                        final parsed = int.tryParse(value?.trim() ?? '');
+                        final parsed = num.tryParse((value ?? '').trim().replaceAll(',', '.'));
                         return parsed == null || parsed <= 0
                             ? _formText('invalidPrice')
                             : null;
                       },
+                    ),
+                    const SizedBox(height: 12),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      value: currency,
+                      decoration: InputDecoration(labelText: _formText('currency')),
+                      items: const [
+                        DropdownMenuItem(value: 'KGS', child: Text('KGS — Кыргыз сом')),
+                        DropdownMenuItem(value: 'USD', child: Text('USD — US dollar')),
+                      ],
+                      onChanged: (value) { if (value != null) setDialogState(() => currency = value); },
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
@@ -664,6 +768,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                       price: priceController.text.trim(),
                       description: descriptionController.text.trim(),
                       category: category,
+                      currency: currency,
                       photoUrls: retainedPhotoUrls,
                     ),
                   );
@@ -702,6 +807,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       price: result.price,
       description: result.description,
       category: result.category,
+      currency: result.currency,
       photoUrls: [...result.photoUrls, ...uploadedPhotoUrls],
     );
     setState(() {
@@ -802,7 +908,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${listing.price} сом',
+              '${listing.price} ${listing.currency}',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -860,6 +966,11 @@ class _MarketHomePageState extends State<MarketHomePage> {
             tooltip: widget.locale.languageCode == 'ru' ? 'Выйти из аккаунта' : widget.locale.languageCode == 'uz' ? 'Hisobdan chiqish' : widget.locale.languageCode == 'tg' ? 'Баромадан' : 'Аккаунттан чыгуу',
             onPressed: _signOut,
             icon: const Icon(Icons.logout),
+          ),
+          IconButton(
+            tooltip: _formText('cabinet'),
+            onPressed: _showMyListingsCabinet,
+            icon: const Icon(Icons.folder_open_outlined),
           ),
           IconButton(
             key: const ValueKey('favorites_filter_button'),
@@ -1030,7 +1141,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                           : const CircleAvatar(child: Icon(Icons.inventory_2_outlined)),
                       title: Text(listing.title),
                       subtitle: Text(
-                        '${t.text(listing.category)} • ${listing.price} сом',
+                        '${t.text(listing.category)} • ${listing.price} ${listing.currency}',
                       ),
                       trailing: IconButton(
                         key: const ValueKey('favorite_button'),
