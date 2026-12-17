@@ -131,6 +131,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
   final Set<String> _favoriteIds = {};
   bool _isLoading = true;
   bool _favoritesOnly = false;
+  String? _lastCloudSaveError;
 
   SupabaseClient? get _supabaseClient {
     try {
@@ -293,6 +294,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'category': listing.category,
       'photo_urls': listing.photoUrls,
     };
+    _lastCloudSaveError = null;
     try {
       if (insert) {
         await client.from('listings').insert({
@@ -308,7 +310,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
             .eq('user_id', user.id);
       }
       return true;
-    } catch (_) {
+    } catch (error) {
+      _lastCloudSaveError = error.toString();
       return false;
     }
   }
@@ -320,10 +323,13 @@ class _MarketHomePageState extends State<MarketHomePage> {
     try {
       final profile = await client
           .from('profiles')
-          .select('is_vip')
+          .select('is_vip,vip_until')
           .eq('user_id', user.id)
           .maybeSingle();
-      return profile?['is_vip'] == true;
+      final vipUntilValue = profile?['vip_until'];
+      final vipUntil = vipUntilValue is String ? DateTime.tryParse(vipUntilValue) : null;
+      return profile?['is_vip'] == true &&
+          (vipUntil == null || vipUntil.isAfter(DateTime.now().toUtc()));
     } catch (_) {
       return false;
     }
@@ -809,6 +815,41 @@ class _MarketHomePageState extends State<MarketHomePage> {
       currency: result.currency,
       photoUrls: [...result.photoUrls, ...uploadedPhotoUrls],
     );
+    final hasCloudAccount = _supabaseClient?.auth.currentUser != null;
+    final cloudSaved = await _saveListingToCloud(
+      listingWithPhotos,
+      insert: existing == null,
+    );
+    if (hasCloudAccount && !cloudSaved) {
+      if (!mounted) return;
+      final language = widget.locale.languageCode;
+      final error = _lastCloudSaveError ?? '';
+      final message = error.contains('VIP_LISTING_LIMIT')
+          ? language == 'ru'
+              ? 'Лимит VIP исчерпан. Доступные объявления закончились.'
+              : language == 'uz'
+                  ? 'VIP limiti tugadi. E’lonlar soni tugagan.'
+                  : language == 'tg'
+                      ? 'Лимити VIP ба анҷом расид.'
+                      : 'VIP лимити бүттү. Жарыя берүү укугуңуз түгөндү.'
+          : error.contains('FREE_LISTING_LIMIT')
+              ? language == 'ru'
+                  ? 'Бесплатное объявление уже использовано. Следующее можно разместить через 20 дней.'
+                  : language == 'uz'
+                      ? 'Bepul e’lon ishlatildi. Keyingisini 20 kundan keyin joylashtirasiz.'
+                      : language == 'tg'
+                          ? 'Эълони ройгон истифода шуд. Эълони навро пас аз 20 рӯз гузоред.'
+                          : 'Акысыз жарыя колдонулду. Кийинкисин 20 күндөн кийин жарыялай аласыз.'
+              : language == 'ru'
+                  ? 'Не удалось опубликовать объявление на сервере. Проверьте подключение и настройки.'
+                  : language == 'uz'
+                      ? 'E’lon serverga joylanmadi. Internet va sozlamalarni tekshiring.'
+                      : language == 'tg'
+                          ? 'Эълон дар сервер нашр нашуд. Пайвастшавӣ ва танзимотро санҷед.'
+                          : 'Жарыя серверге жарыяланган жок. Интернетти жана жөндөөлөрдү текшериңиз.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      return;
+    }
     setState(() {
       if (existing == null) {
         _listings.add(listingWithPhotos);
@@ -821,10 +862,6 @@ class _MarketHomePageState extends State<MarketHomePage> {
       _searchQuery = '';
     });
     final saved = await _saveListings();
-    final cloudSaved = await _saveListingToCloud(
-      listingWithPhotos,
-      insert: existing == null,
-    );
     if (!mounted) return;
     final language = widget.locale.languageCode;
     final message = cloudSaved
