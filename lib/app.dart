@@ -781,6 +781,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
       ),
     );
 
+    // Keep dialog controllers alive until the closing route transition has finished.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     titleController.dispose();
     priceController.dispose();
     descriptionController.dispose();

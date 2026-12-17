@@ -62,6 +62,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SuluktuMarketApp());
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Сыналгы'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
 
     expect(find.text('Сыналгы'), findsOneWidget);
     expect(find.textContaining('12000 KGS'), findsOneWidget);
@@ -78,12 +84,14 @@ void main() {
     await tester.tap(find.text('Сактоо'));
     await tester.pumpAndSettle();
 
-    final favoriteButton = find.byKey(const ValueKey('favorite_button'));
     await tester.scrollUntilVisible(
-      favoriteButton,
+      find.text('Велосипед'),
       400,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
+    final favoriteButton = find.byKey(const ValueKey('favorite_button'));
+    await tester.ensureVisible(favoriteButton);
     await tester.pumpAndSettle();
     await tester.tap(favoriteButton);
     await tester.pumpAndSettle();
