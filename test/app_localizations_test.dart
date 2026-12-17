@@ -33,4 +33,21 @@ void main() {
       }
     }
   });
+
+  test('VIP payment and dispatcher labels are translated in every language', () {
+    const keys = [
+      'vipSubscription', 'vipPrice', 'mbankNumber', 'paymentQr',
+      'paymentReference', 'sendVipRequest', 'dispatcherCabinet',
+      'paymentSettings', 'saveSettings', 'selectQr', 'removeQr',
+      'vipRequests', 'approve', 'reject',
+    ];
+    for (final locale in AppLocalizations.supportedLocales) {
+      final localizations = AppLocalizations(locale);
+      for (final key in keys) {
+        expect(localizations.text(key), isNot(key),
+            reason: 'Missing $key translation for ${locale.languageCode}');
+      }
+    }
+  });
+
 }
