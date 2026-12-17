@@ -758,6 +758,11 @@ class _MarketHomePageState extends State<MarketHomePage> {
 
   bool _isDifferentListingSubject(_MarketListing original, String newTitle,
       String newDescription, String newCategory) {
+    // A published listing's category is immutable too. The server trigger
+    // enforces this rule; mirror it here so users see a clear warning before
+    // an update request is sent.
+    if (newCategory != original.category) return true;
+
     final oldSubject = _listingSubjectType(
       original.title, original.description, original.category,
     );

@@ -218,4 +218,46 @@ void main() {
     expect(find.text('Продам дом'), findsNothing);
   });
 
+
+  testWidgets('changing a listing category is blocked even when its title stays the same', (tester) async {
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Жарыя кошуу'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'Продам автомобиль Toyota',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), '500000');
+    await tester.tap(find.text('Сактоо'));
+    await tester.pumpAndSettle();
+
+    final listing = find.text('Продам автомобиль Toyota');
+    await tester.scrollUntilVisible(
+      listing, 400, scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(listing);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Өзгөртүү'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Унаа').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Жаңыртуу'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Жарыянын темасын өзгөртүүгө болбойт'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Жокко чыгаруу').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Жокко чыгаруу').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Продам автомобиль Toyota'), findsOneWidget);
+  });
+
 }
