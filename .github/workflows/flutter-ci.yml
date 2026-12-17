@@ -50,6 +50,29 @@ jobs:
       - name: Generate Android platform files
         run: flutter create --platforms=android --project-name=suluktu_razzakov_market .
 
+      - name: Ensure Maven Central is available for Gradle plugins
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/settings.gradle.kts")
+          source = path.read_text()
+          marker = "pluginManagement {"
+          if marker not in source:
+              raise SystemExit("Could not find pluginManagement in generated settings.gradle.kts")
+          start = source.index(marker)
+          repo_marker = "repositories {"
+          repo_start = source.find(repo_marker, start)
+          if repo_start < 0:
+              raise SystemExit("Could not find pluginManagement repositories block")
+          insert_at = repo_start + len(repo_marker)
+          block_end = source.find("}", insert_at)
+          block = source[insert_at:block_end]
+          if "mavenCentral()" not in block:
+              source = source[:insert_at] + "\\n        mavenCentral()" + source[insert_at:]
+          path.write_text(source)
+          print("Verified Maven Central in Gradle plugin repositories.")
+          PY
+
       - name: Set Android 16 target API for Google Play
         run: |
           python3 - <<'PY'
