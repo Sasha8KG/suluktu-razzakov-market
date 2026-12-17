@@ -476,10 +476,17 @@ class _MarketHomePageState extends State<MarketHomePage> {
                               SnackBar(content: Text(t.text('requestSubmitted'))),
                             );
                           }
-                        } catch (_) {
+                        } catch (error) {
+                          final details = error is PostgrestException
+                              ? error.message
+                              : error.toString();
+                          final alreadyPending = details.toLowerCase().contains('duplicate key') ||
+                              details.contains('vip_payment_requests_one_pending_per_user');
                           setDialogState(() {
                             submitting = false;
-                            errorText = t.text('requestFailed');
+                            errorText = alreadyPending
+                                ? t.text('requestPending')
+                                : '${t.text('requestFailed')}\n$details';
                           });
                         }
                       },
