@@ -694,56 +694,66 @@ class _MarketHomePageState extends State<MarketHomePage> {
   }
 
   String? _listingSubjectType(String title, String description, String category) {
-    final text = '$title $description'.toLowerCase();
     const subjectWords = <String, List<String>>{
       'vehicle': [
-        'автомобил', 'машин', 'унаа', 'жеңил унаа', 'жүк ташуучу', 'мотоцикл',
-        'авто', 'транспорт', 'avtomobil', 'mashina', 'mototsikl',
-        'мошин', 'нақлиёт',
+        'автомобил', 'машин', 'унаа', 'жүк ташуучу', 'мотоцикл', 'авто',
+        'транспорт', 'avtomobil', 'mashina', 'mototsikl', 'мошин', 'нақлиёт',
       ],
       'property': [
-        'үй сат', 'үй сатыл', 'үй', 'батир', 'квартира', 'участок', 'жер тилке',
-        'дом', 'недвижим', 'коттедж', 'uy', 'kvartira', 'hovli', 'yer uchastka',
-        'хона', 'замин', 'ҳавли',
+        'үй сат', 'үй сатыл', 'үй', 'батир', 'квартира', 'участок',
+        'жер тилке', 'дом', 'недвижим', 'коттедж', 'uy', 'kvartira',
+        'hovli', 'yer uchastka', 'хона', 'замин', 'ҳавли',
       ],
       'electronics': [
-        'телефон', 'смартфон', 'ноутбук', 'компьютер', 'планшет', 'телевизор',
-        'наушник', 'камера', 'холодильник', 'стиральн', 'telefon', 'noutbuk',
-        'kompyuter', 'televizor', 'компютер',
+        'телефон', 'смартфон', 'ноутбук', 'компьютер', 'планшет',
+        'телевизор', 'наушник', 'камера', 'холодильник', 'стиральн',
+        'telefon', 'noutbuk', 'kompyuter', 'televizor', 'компютер',
       ],
       'furniture': [
-        'диван', 'стол', 'стул', 'шкаф', 'кровать', 'эмерек', 'керебет',
-        'мебель', 'oshxona mebel', 'mebel', 'мебел', 'миз',
+        'диван', 'стол', 'стул', 'шкаф', 'кровать', 'эмерек',
+        'керебет', 'мебель', 'mebel', 'мебел',
       ],
       'animals': [
-        'кой', 'эчки', 'жылкы', 'мал', 'ит', 'мышык', 'корова', 'лошад',
-        'овца', 'коза', 'баран', 'щенок', 'котён', 'sigir', 'ot', 'qo‘y',
-        'echki', 'chorva', 'гов', 'асп', 'гӯсфанд', 'буз',
+        'кой', 'эчки', 'жылкы', 'мал', 'ит', 'мышык', 'корова',
+        'лошад', 'овца', 'коза', 'баран', 'щенок', 'котён', 'sigir',
+        'ot', 'qo‘y', 'echki', 'chorva', 'гӯсфанд', 'буз',
       ],
       'clothing': [
-        'кийим', 'көйнөк', 'бут кийим', 'куртка', 'шым', 'пальто', 'одежд',
-        'плать', 'обув', 'брюк', 'kiyim', 'ko‘ylak', 'oyoq kiyim', 'либос',
-        'пойафзол', 'курта',
+        'кийим', 'көйнөк', 'бут кийим', 'куртка', 'шым', 'пальто',
+        'одежд', 'плать', 'обув', 'брюк', 'kiyim', 'ko‘ylak',
+        'oyoq kiyim', 'либос', 'пойафзол', 'курта',
       ],
       'food': [
-        'тамак', 'азыкт', 'сүт', 'эт', 'нан', 'жемиш', 'жашылча', 'продукт',
-        'молоко', 'мясо', 'хлеб', 'фрукт', 'овощ', 'oziq-ovqat', 'sut',
-        'go‘sht', 'non', 'маҳсулот', 'шир', 'гӯшт',
+        'тамак', 'азыкт', 'сүт', 'эт', 'нан', 'жемиш', 'жашылча',
+        'продукт', 'молоко', 'мясо', 'хлеб', 'фрукт', 'овощ',
+        'oziq-ovqat', 'sut', 'go‘sht', 'non', 'маҳсулот', 'шир', 'гӯшт',
       ],
     };
-    for (final entry in subjectWords.entries) {
-      if (entry.value.any(text.contains)) return entry.key;
-    }
     const categoryTypes = <String, String>{
       'transport': 'vehicle',
       'realEstate': 'property',
       'electronics': 'electronics',
       'home': 'furniture',
+      'furniture': 'furniture',
       'animals': 'animals',
       'clothing': 'clothing',
       'food': 'food',
     };
-    return categoryTypes[category];
+
+    // The title is the strongest signal. Description text can mention
+    // unrelated items (for example, "exchange for a car").
+    final normalizedTitle = title.toLowerCase();
+    for (final entry in subjectWords.entries) {
+      if (entry.value.any(normalizedTitle.contains)) return entry.key;
+    }
+    final categorySubject = categoryTypes[category];
+    if (categorySubject != null) return categorySubject;
+
+    final normalizedDescription = description.toLowerCase();
+    for (final entry in subjectWords.entries) {
+      if (entry.value.any(normalizedDescription.contains)) return entry.key;
+    }
+    return null;
   }
 
   bool _isDifferentListingSubject(_MarketListing original, String newTitle,
