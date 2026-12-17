@@ -67,7 +67,7 @@ revoke all on function public.admin_is_marketplace_admin() from public;
 revoke all on function public.admin_update_vip_payment_settings(text, text, numeric) from public;
 grant execute on function public.get_vip_payment_settings() to authenticated;
 grant execute on function public.admin_is_marketplace_admin() to authenticated;
-grant execute on function public.admin_update_vip_payment_settings(text, text) to authenticated;
+grant execute on function public.admin_update_vip_payment_settings(text, text, numeric) to authenticated;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('vip-payment-qr', 'vip-payment-qr', true, 3145728,
