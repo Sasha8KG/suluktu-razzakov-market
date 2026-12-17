@@ -207,6 +207,13 @@ void main() {
       find.textContaining('Жарыянын темасын өзгөртүүгө болбойт'),
       findsOneWidget,
     );
+
+    // Dismiss the warning and editor, then verify the persisted listing
+    // still has its original title (the edited text was never saved).
+    await tester.tap(find.text('Жокко чыгаруу').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Жокко чыгаруу').last);
+    await tester.pumpAndSettle();
     expect(find.text('Продам автомобиль Toyota'), findsOneWidget);
     expect(find.text('Продам дом'), findsNothing);
   });
