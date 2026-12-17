@@ -1099,7 +1099,15 @@ class _MarketHomePageState extends State<MarketHomePage> {
                   : language == 'tg'
                       ? 'Лимити VIP ба анҷом расид.'
                       : 'VIP лимити бүттү. Жарыя берүү укугуңуз түгөндү.'
-          : error.contains('FREE_LISTING_LIMIT')
+          : error.contains('LISTING_CATEGORY_IMMUTABLE')
+              ? language == 'ru'
+                  ? 'Нельзя менять категорию опубликованного объявления. Для другого товара создайте новое объявление.'
+                  : language == 'uz'
+                      ? 'Joylangan e’lon kategoriyasini o‘zgartirib bo‘lmaydi. Boshqa mahsulot uchun yangi e’lon yarating.'
+                      : language == 'tg'
+                          ? 'Категорияи эълони нашршударо тағйир додан мумкин нест. Барои моли дигар эълони нав созед.'
+                          : 'Жарыяланган жарыянын категориясын өзгөртүүгө болбойт. Башка товар үчүн жаңы жарыя түзүңүз.'
+              : error.contains('FREE_LISTING_LIMIT')
               ? language == 'ru'
                   ? 'Бесплатное объявление уже использовано. Следующее можно разместить через 20 дней.'
                   : language == 'uz'
