@@ -79,7 +79,11 @@ void main() {
     await tester.pumpAndSettle();
 
     final favoriteButton = find.byKey(const ValueKey('favorite_button'));
-    await tester.ensureVisible(favoriteButton);
+    await tester.scrollUntilVisible(
+      favoriteButton,
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(favoriteButton);
     await tester.pumpAndSettle();

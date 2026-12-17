@@ -781,9 +781,6 @@ class _MarketHomePageState extends State<MarketHomePage> {
       ),
     );
 
-    // Wait for the dialog's reverse transition to finish before disposing
-    // controllers that may still be read by its outgoing widgets.
-    await Future<void>.delayed(const Duration(milliseconds: 300));
     titleController.dispose();
     priceController.dispose();
     descriptionController.dispose();
