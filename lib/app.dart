@@ -735,6 +735,23 @@ class _MarketHomePageState extends State<MarketHomePage> {
                         child: Text(_publishingRules),
                       ),
                     ),
+                    if (isVip) ...[
+                      Card(
+                        color: Theme.of(context).colorScheme.primaryContainer,
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Text(
+                            widget.locale.languageCode == 'ru'
+                                ? 'VIP: осталось ${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} из $_vipListingLimit объявлений.'
+                                : widget.locale.languageCode == 'uz'
+                                    ? 'VIP: $_vipListingLimit ta e’londan ${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} ta qoldi.'
+                                    : widget.locale.languageCode == 'tg'
+                                        ? 'VIP: аз $_vipListingLimit эълон ${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} боқӣ монд.'
+                                        : 'VIP: $_vipListingLimit жарыядан ${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} калды.',
+                          ),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     Align(
                       alignment: Alignment.centerLeft,
@@ -973,6 +990,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
       insert: existing == null,
     );
     if (hasCloudAccount && !cloudSaved) {
+      if ((_lastCloudSaveError ?? '').contains('VIP_LISTING_LIMIT')) {
+        await _refreshVipStatus();
+      }
       if (!mounted) return;
       final language = widget.locale.languageCode;
       final error = _lastCloudSaveError ?? '';
@@ -1014,6 +1034,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
       _searchQuery = '';
     });
     final saved = await _saveListings();
+    if (cloudSaved && existing == null) {
+      await _refreshVipStatus();
+    }
     if (!mounted) return;
     final language = widget.locale.languageCode;
     final message = cloudSaved
