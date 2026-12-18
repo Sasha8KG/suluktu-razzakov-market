@@ -11,9 +11,10 @@ void main() {
   Future<void> dismissTransientSnackbars(WidgetTester tester) async {
     final messenger = find.byType(ScaffoldMessenger);
     if (messenger.evaluate().isNotEmpty) {
-      tester.state<ScaffoldMessengerState>(messenger).hideCurrentSnackBar();
+      tester.state<ScaffoldMessengerState>(messenger).clearSnackBars();
     }
-    await tester.pump(const Duration(seconds: 1));
+    // Let the outgoing SnackBar animation and its hit-test overlay finish.
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
   }
 
@@ -69,7 +70,8 @@ void main() {
 
     expect(find.text('Сыналгы'), findsOneWidget);
     expect(find.textContaining('12000 KGS'), findsOneWidget);
-    expect(find.byIcon(Icons.favorite), findsOneWidget);
+    // A newly created listing is not automatically in the favorites list.
+    expect(find.byIcon(Icons.favorite_border), findsOneWidget);
   });
   testWidgets('favorites filter shows favorite listings', (tester) async {
     await tester.pumpWidget(const SuluktuMarketApp());
@@ -81,6 +83,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(1), '8000');
     await tester.tap(find.text('Сактоо'));
     await tester.pumpAndSettle();
+    await dismissTransientSnackbars(tester);
 
     await tester.scrollUntilVisible(
       find.text('Велосипед'),
