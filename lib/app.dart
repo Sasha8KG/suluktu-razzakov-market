@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -368,6 +369,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     if (!mounted) return;
 
     final referenceController = TextEditingController();
+    PlatformFile? receiptFile;
     var submitting = false;
     String? errorText;
     final hasPaymentDetails = _mbankPhone.trim().isNotEmpty ||
@@ -433,7 +435,24 @@ class _MarketHomePageState extends State<MarketHomePage> {
                   Text(t.text('requestApproved'))
                 else if (requestStatus == 'rejected')
                   Text(t.text('requestRejected')),
-                if (requestStatus != 'pending')
+                if (requestStatus != 'pending') ...[
+                  OutlinedButton.icon(
+                    onPressed: submitting ? null : () async {
+                      final picked = await FilePicker.platform.pickFiles(
+                        type: FileType.custom,
+                        allowedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
+                        withData: true,
+                      );
+                      if (picked != null && picked.files.isNotEmpty) {
+                        setDialogState(() => receiptFile = picked.files.single);
+                      }
+                    },
+                    icon: const Icon(Icons.attach_file),
+                    label: Text(receiptFile == null
+                        ? t.text('attachReceipt')
+                        : '${t.text('receiptSelected')}: ${receiptFile!.name}'),
+                  ),
+                  Text(t.text('receiptRequired'), style: Theme.of(dialogContext).textTheme.bodySmall),
                   TextField(
                     controller: referenceController,
                     maxLength: 120,
@@ -442,6 +461,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                       hintText: t.text('paymentReferenceHint'),
                     ),
                   ),
+                ],
                 if (errorText != null)
                   Text(errorText!, style: TextStyle(
                     color: Theme.of(dialogContext).colorScheme.error,
@@ -456,7 +476,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
             ),
             if (requestStatus != 'pending')
               FilledButton(
-                onPressed: submitting || !hasPaymentDetails
+                onPressed: submitting || !hasPaymentDetails || receiptFile == null
                     ? null
                     : () async {
                         setDialogState(() {
@@ -464,10 +484,21 @@ class _MarketHomePageState extends State<MarketHomePage> {
                           errorText = null;
                         });
                         try {
+                          final file = receiptFile!;
+                          final extension = file.extension?.toLowerCase() ?? '';
+                          final mimeType = extension == 'pdf' ? 'application/pdf' : 'image/$extension';
+                          final storagePath = '${user.id}/${DateTime.now().microsecondsSinceEpoch}.$extension';
+                          if (file.bytes == null) throw Exception('RECEIPT_FILE_READ_FAILED');
+                          await client.storage.from('vip-payment-receipts').uploadBinary(
+                            storagePath,
+                            file.bytes!,
+                            fileOptions: FileOptions(contentType: mimeType, upsert: false),
+                          );
                           await client.rpc(
                             'request_vip_subscription',
                             params: {
                               'p_payment_reference': referenceController.text.trim(),
+                              'p_receipt_path': storagePath,
                             },
                           );
                           if (dialogContext.mounted) Navigator.pop(dialogContext);
@@ -749,6 +780,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     final requestId = request['request_id']?.toString() ?? '';
                     final requesterId = request['requester_id']?.toString() ?? '';\n                    final requesterName = request['requester_name']?.toString().trim() ?? '';\n                    final requesterEmail = request['requester_email']?.toString().trim() ?? '';
                     final reference = request['payment_reference']?.toString() ?? '';
+                    final requesterPhone = request['requester_phone']?.toString().trim() ?? '';
+                    final receiptPath = request['receipt_path']?.toString().trim() ?? '';
                     final created = DateTime.tryParse(request['requested_at']?.toString() ?? '');
                     final shortRequester = requesterId.length > 8
                         ? requesterId.substring(0, 8)
@@ -762,12 +795,28 @@ class _MarketHomePageState extends State<MarketHomePage> {
                                 : status;
                     return Card(
                       child: ListTile(
-                        title: Text(requesterName.isNotEmpty && requesterName != requesterEmail\n                            ? requesterName\n                            : requesterEmail.isNotEmpty\n                                ? requesterEmail\n                                : t.text('unknownUser')),\n                        leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-                        subtitle: Text([
+                        leading: receiptPath.isEmpty
+                            ? const CircleAvatar(child: Icon(Icons.person_outline))
+                            : IconButton(
+                                tooltip: t.text('openReceipt'),
+                                icon: const Icon(Icons.receipt_long_outlined),
+                                onPressed: () async {
+                                  try {
+                                    final url = await client.storage.from('vip-payment-receipts').createSignedUrl(receiptPath, 300);
+                                    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                                  } catch (error) {
+                                    if (dialogContext.mounted) setDialogState(() => feedback = '${t.text('requestFailed')}\n$error');
+                                  }
+                                },
+                              ),
+                        title: Text(requesterName.isNotEmpty && requesterName != requesterEmail\n                            ? requesterName\n                            : requesterEmail.isNotEmpty\n                                ? requesterEmail\n                                : t.text('unknownUser')),\n                        subtitle: Text([
                           if (reference.isNotEmpty)
                             t.text('paymentReference') + ': ' + reference,
+                          if (requesterEmail.isNotEmpty) t.text('email') + ': ' + requesterEmail,
+                          if (requesterPhone.isNotEmpty) t.text('phone') + ': ' + requesterPhone,
                           if (created != null)
                             t.text('requestDate') + ': ' + _formatDate(created),\n                          if (requesterId.isNotEmpty)\n                            t.text('accountId') + ': ' + shortRequester,
+                          if (receiptPath.isNotEmpty) t.text('receiptAvailable'),
                           statusLabel,
                         ].join('\n')),
                         isThreeLine: true,

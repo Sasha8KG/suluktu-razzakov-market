@@ -13,6 +13,8 @@ class AuthPage extends StatefulWidget {
 class _AuthPageState extends State<AuthPage> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
+  final _fullName = TextEditingController();
+  final _phone = TextEditingController();
   final _password = TextEditingController();
   final _code = TextEditingController();
   final _newPassword = TextEditingController();
@@ -45,6 +47,8 @@ class _AuthPageState extends State<AuthPage> {
   @override
   void dispose() {
     _email.dispose();
+    _fullName.dispose();
+    _phone.dispose();
     _password.dispose();
     _code.dispose();
     _newPassword.dispose();
@@ -64,6 +68,10 @@ class _AuthPageState extends State<AuthPage> {
         final response = await auth.signUp(
           email: _email.text.trim(),
           password: _password.text,
+          data: {
+            'full_name': _fullName.text.trim(),
+            'phone': _phone.text.trim(),
+          },
         );
         if (!mounted) return;
         if (response.session == null) {
@@ -388,6 +396,36 @@ class _AuthPageState extends State<AuthPage> {
           const SizedBox(height: 8),
           Text(title, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 24),
+          if (_register) ...[
+            TextFormField(
+              controller: _fullName,
+              textCapitalization: TextCapitalization.words,
+              autofillHints: const [AutofillHints.name],
+              decoration: InputDecoration(
+                labelText: _tr('Аты-жөнү','Имя и фамилия','Ism-familiya','Ному насаб'),
+                prefixIcon: const Icon(Icons.person_outline),
+                border: const OutlineInputBorder(),
+              ),
+              validator: (value) => _register && (value?.trim().length ?? 0) < 2
+                  ? _tr('Атыңызды жазыңыз','Введите имя','Ismingizni kiriting','Номро ворид кунед')
+                  : null,
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              autofillHints: const [AutofillHints.telephoneNumber],
+              decoration: InputDecoration(
+                labelText: _tr('Телефон номери','Номер телефона','Telefon raqami','Рақами телефон'),
+                prefixIcon: const Icon(Icons.phone_outlined),
+                border: const OutlineInputBorder(),
+              ),
+              validator: (value) => _register && (value?.trim().length ?? 0) < 7
+                  ? _tr('Телефон номерин туура жазыңыз','Введите номер телефона','Telefon raqamini kiriting','Рақами телефонро ворид кунед')
+                  : null,
+            ),
+            const SizedBox(height: 14),
+          ],
           TextFormField(
             controller: _email,
             keyboardType: TextInputType.emailAddress,
