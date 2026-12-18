@@ -542,6 +542,20 @@ class _MarketHomePageState extends State<MarketHomePage> {
     return raw.map((row) => Map<String, dynamic>.from(row as Map)).toList();
   }
 
+  Widget _adminInfoRow(IconData icon, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18),
+          const SizedBox(width: 8),
+          Expanded(child: SelectableText(value)),
+        ],
+      ),
+    );
+  }
+
   Future<void> _showDispatcherCabinet() async {
     final client = _supabaseClient;
     if (client == null || client.auth.currentUser == null) return;
@@ -796,45 +810,87 @@ class _MarketHomePageState extends State<MarketHomePage> {
                                 ? t.text('statusRejected')
                                 : status;
                     return Card(
-                      child: ListTile(
-                        leading: receiptPath.isEmpty
-                            ? const CircleAvatar(child: Icon(Icons.person_outline))
-                            : IconButton(
-                                tooltip: t.text('openReceipt'),
-                                icon: const Icon(Icons.receipt_long_outlined),
-                                onPressed: () async {
-                                  try {
-                                    final url = await client.storage.from('vip-payment-receipts').createSignedUrl(receiptPath, 300);
-                                    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-                                  } catch (error) {
-                                    if (dialogContext.mounted) setDialogState(() => feedback = t.text('requestFailed') + '\n' + error.toString());
-                                  }
-                                },
-                              ),
-                        title: Text(requesterName.isNotEmpty && requesterName != requesterEmail
-                            ? requesterName
-                            : requesterEmail.isNotEmpty
-                                ? requesterEmail
-                                : t.text('unknownUser')),
-                        subtitle: Text([
-                          if (reference.isNotEmpty)
-                            t.text('paymentReference') + ': ' + reference,
-                          if (requesterEmail.isNotEmpty) t.text('email') + ': ' + requesterEmail,
-                          if (requesterPhone.isNotEmpty) t.text('phone') + ': ' + requesterPhone,
-                          if (created != null)
-                            t.text('requestDate') + ': ' + _formatDate(created),
-                          if (requesterId.isNotEmpty)
-                            t.text('accountId') + ': ' + shortRequester,
-                          if (receiptPath.isNotEmpty) t.text('receiptAvailable'),
-                          statusLabel,
-                        ].join('\n')),
-                        isThreeLine: true,
-                        trailing: status == 'pending'
-                            ? Wrap(
-                                spacing: 2,
-                                children: [
-                                  IconButton(
-                                    tooltip: t.text('approve'),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                CircleAvatar(
+                                  child: Icon(receiptPath.isEmpty
+                                      ? Icons.person_outline
+                                      : Icons.receipt_long_outlined),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        requesterName.isNotEmpty && requesterName != requesterEmail
+                                            ? requesterName
+                                            : requesterEmail.isNotEmpty
+                                                ? requesterEmail
+                                                : t.text('unknownUser'),
+                                        style: Theme.of(dialogContext).textTheme.titleMedium,
+                                      ),
+                                      if (requesterEmail.isNotEmpty)
+                                        SelectableText(requesterEmail),
+                                      if (requesterPhone.isNotEmpty)
+                                        SelectableText(requesterPhone),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Chip(label: Text(statusLabel)),
+                              ],
+                            ),
+                            const Divider(height: 22),
+                            if (reference.isNotEmpty)
+                              _adminInfoRow(Icons.confirmation_number_outlined,
+                                  t.text('paymentReference') + ': ' + reference),
+                            if (created != null)
+                              _adminInfoRow(Icons.calendar_today_outlined,
+                                  t.text('requestDate') + ': ' + _formatDate(created)),
+                            if (requesterId.isNotEmpty)
+                              _adminInfoRow(Icons.fingerprint,
+                                  t.text('accountId') + ': ' + shortRequester),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                if (receiptPath.isNotEmpty)
+                                  OutlinedButton.icon(
+                                    onPressed: busy
+                                        ? null
+                                        : () async {
+                                            try {
+                                              final url = await client.storage
+                                                  .from('vip-payment-receipts')
+                                                  .createSignedUrl(receiptPath, 300);
+                                              await launchUrl(Uri.parse(url),
+                                                  mode: LaunchMode.externalApplication);
+                                            } catch (error) {
+                                              if (dialogContext.mounted) {
+                                                setDialogState(() => feedback =
+                                                    t.text('requestFailed') + '\n' + error.toString());
+                                              }
+                                            }
+                                          },
+                                    icon: const Icon(Icons.open_in_new),
+                                    label: Text(t.text('openReceipt')),
+                                  )
+                                else
+                                  Chip(
+                                    avatar: const Icon(Icons.info_outline, size: 18),
+                                    label: Text(t.text('receiptUnavailable')),
+                                  ),
+                                if (status == 'pending') ...[
+                                  FilledButton.icon(
                                     onPressed: busy
                                         ? null
                                         : () async {
@@ -849,17 +905,17 @@ class _MarketHomePageState extends State<MarketHomePage> {
                                                 busy = false;
                                                 feedback = t.text('requestApproved');
                                               });
-                                            } catch (_) {
+                                            } catch (error) {
                                               setDialogState(() {
                                                 busy = false;
-                                                feedback = t.text('requestFailed');
+                                                feedback = '${t.text('requestFailed')}\n$error';
                                               });
                                             }
                                           },
                                     icon: const Icon(Icons.check_circle_outline),
+                                    label: Text(t.text('approve')),
                                   ),
-                                  IconButton(
-                                    tooltip: t.text('reject'),
+                                  OutlinedButton.icon(
                                     onPressed: busy
                                         ? null
                                         : () async {
@@ -877,18 +933,21 @@ class _MarketHomePageState extends State<MarketHomePage> {
                                                 busy = false;
                                                 feedback = t.text('requestRejected');
                                               });
-                                            } catch (_) {
+                                            } catch (error) {
                                               setDialogState(() {
                                                 busy = false;
-                                                feedback = t.text('requestFailed');
+                                                feedback = '${t.text('requestFailed')}\n$error';
                                               });
                                             }
                                           },
                                     icon: const Icon(Icons.cancel_outlined),
+                                    label: Text(t.text('reject')),
                                   ),
                                 ],
-                              )
-                            : Text(statusLabel),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   }),
