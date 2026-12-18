@@ -1187,10 +1187,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
 
   Future<void> _refreshMarketplace() async {
     if (!mounted || _isLoading) return;
-    setState(() {
-      _isLoading = true;
-      _listings.clear();
-    });
+    // Keep the current feed visible while refreshing; replace it only after
+    // the cloud response arrives so a weak connection does not blank the page.
+    setState(() => _isLoading = true);
     await _loadListings();
     await _refreshVipStatus();
     await _refreshPaymentAndAdminState();
@@ -1922,7 +1921,12 @@ class _MarketHomePageState extends State<MarketHomePage> {
                           ? null
                           : () async {
                               final remaining = photoLimit - retainedPhotoUrls.length - selectedPhotos.length;
-                              final picked = await ImagePicker().pickMultiImage(limit: remaining, imageQuality: 85);
+                              final picked = await ImagePicker().pickMultiImage(
+                                limit: remaining,
+                                imageQuality: 75,
+                                maxWidth: 1600,
+                                maxHeight: 1600,
+                              );
                               if (picked.isNotEmpty) {
                                 setDialogState(() {
                                   selectedPhotos.addAll(picked.take(remaining));
@@ -1941,6 +1945,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: titleController,
+                      maxLength: 100,
+                      textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(labelText: _formText('title')),
                       validator: (value) => value == null || value.trim().isEmpty
                           ? _formText('required')
@@ -1949,6 +1955,10 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: priceController,
+                      maxLength: 15,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                      ],
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(labelText: _formText('price')),
                       validator: (value) {
@@ -1990,6 +2000,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: sellerPhoneController,
+                      maxLength: 30,
                       keyboardType: TextInputType.phone,
                       decoration: InputDecoration(
                         labelText: _formText('sellerPhone'),
@@ -2006,7 +2017,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: descriptionController,
-                      maxLines: 3,
+                      maxLength: 2000,
+                      maxLines: 4,
                       decoration: InputDecoration(
                         labelText: _formText('description'),
                         alignLabelWithHint: true,
@@ -2282,6 +2294,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
   void _showPhotoViewer(List<String> photos, int initialIndex) {
     if (photos.isEmpty) return;
     var currentIndex = initialIndex;
+    final pageController = PageController(initialPage: initialIndex);
     showDialog<void>(
       context: context,
       builder: (viewerContext) => StatefulBuilder(
@@ -2294,7 +2307,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
             child: Stack(
               children: [
                 PageView.builder(
-                  controller: PageController(initialPage: initialIndex),
+                  controller: pageController,
                   itemCount: photos.length,
                   onPageChanged: (index) =>
                       setViewerState(() => currentIndex = index),
@@ -2358,7 +2371,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
           ),
         ),
       ),
-    );
+    ).then((_) => pageController.dispose());
   }
 
   void _showListingDetails(_MarketListing listing) {
@@ -2767,13 +2780,34 @@ class _MarketHomePageState extends State<MarketHomePage> {
                   return ChoiceChip(
                     selected: selected,
                     avatar: Icon(_categoryIcons[index], size: 18),
-                    label: Text(t.text(key)),
+                    label: Text('${t.text(key)} (${_listings.where((item) => item.category == key).length})'),
                     onSelected: (_) => setState(() {
                       _selectedCategory = selected ? null : key;
                     }),
                   );
                 }),
               ),
+              if (_selectedCategory != null || _favoritesOnly) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    if (_selectedCategory != null)
+                      InputChip(
+                        avatar: const Icon(Icons.category_outlined, size: 18),
+                        label: Text(t.text(_selectedCategory!)),
+                        onDeleted: () => setState(() => _selectedCategory = null),
+                      ),
+                    if (_favoritesOnly)
+                      InputChip(
+                        avatar: const Icon(Icons.favorite, size: 18),
+                        label: Text(_formText('favorites')),
+                        onDeleted: () => setState(() => _favoritesOnly = false),
+                      ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 32),
               Row(
                 children: [
