@@ -8,6 +8,15 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  Future<void> dismissTransientSnackbars(WidgetTester tester) async {
+    final messenger = find.byType(ScaffoldMessenger);
+    if (messenger.evaluate().isNotEmpty) {
+      tester.state<ScaffoldMessengerState>(messenger).hideCurrentSnackBar();
+    }
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('marketplace opens in Kyrgyz by default', (tester) async {
     await tester.pumpWidget(const SuluktuMarketApp());
     await tester.pumpAndSettle();
@@ -47,19 +56,6 @@ void main() {
 
     await tester.scrollUntilVisible(find.text('Сыналгы'), 400, scrollable: find.byType(Scrollable).first);
     expect(find.text('Сыналгы'), findsOneWidget);
-    final favoriteButton = find.byKey(const ValueKey('favorite_button'));
-    await tester.scrollUntilVisible(favoriteButton, 400, scrollable: find.byType(Scrollable).first);
-    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).hideCurrentSnackBar();
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(favoriteButton);
-    await tester.tap(favoriteButton);
-    await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.favorite), findsOneWidget);
-
-    // Let the confirmation banner finish its entrance animation before
-    // simulating the app being closed and reopened.
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SuluktuMarketApp());
@@ -91,18 +87,23 @@ void main() {
       400,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.pumpAndSettle();
+    await dismissTransientSnackbars(tester);
     final favoriteButton = find.byKey(const ValueKey('favorite_button'));
     await tester.ensureVisible(favoriteButton);
     await tester.pumpAndSettle();
+    expect(tester.widget<IconButton>(favoriteButton).onPressed, isNotNull);
     await tester.tap(favoriteButton);
     await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.favorite), findsOneWidget);
 
-    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).hideCurrentSnackBar();
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('favorites_filter_button')));
+    await dismissTransientSnackbars(tester);
+    final favoritesFilter = find.byKey(const ValueKey('favorites_filter_button'));
+    await tester.ensureVisible(favoritesFilter);
+    expect(tester.widget<IconButton>(favoritesFilter).onPressed, isNotNull);
+    await tester.tap(favoritesFilter);
     await tester.pumpAndSettle();
     expect(find.text('Велосипед'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite), findsOneWidget);
   });
 
   testWidgets('listing can be edited and deleted with confirmation', (tester) async {
