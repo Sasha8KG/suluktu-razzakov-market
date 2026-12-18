@@ -779,7 +779,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     final status = request['request_status']?.toString() ?? '';
                     final requestId = request['request_id']?.toString() ?? '';
                     final requesterId = request['requester_id']?.toString() ?? '';
-                    final requesterName = request['requester_name']?.toString().trim() ?? '';\n                    final requesterEmail = request['requester_email']?.toString().trim() ?? '';
+                    final requesterName = request['requester_name']?.toString().trim() ?? '';
+                    final requesterEmail = request['requester_email']?.toString().trim() ?? '';
                     final reference = request['payment_reference']?.toString() ?? '';
                     final requesterPhone = request['requester_phone']?.toString().trim() ?? '';
                     final receiptPath = request['receipt_path']?.toString().trim() ?? '';
@@ -811,14 +812,18 @@ class _MarketHomePageState extends State<MarketHomePage> {
                                 },
                               ),
                         title: Text(requesterName.isNotEmpty && requesterName != requesterEmail
-                            ? requesterName\n                            : requesterEmail.isNotEmpty\n                                ? requesterEmail\n                                : t.text('unknownUser')),\n                        subtitle: Text([
+                            ? requesterName
+                            : requesterEmail.isNotEmpty
+                                ? requesterEmail
+                                : t.text('unknownUser')),\n                        subtitle: Text([
                           if (reference.isNotEmpty)
                             t.text('paymentReference') + ': ' + reference,
                           if (requesterEmail.isNotEmpty) t.text('email') + ': ' + requesterEmail,
                           if (requesterPhone.isNotEmpty) t.text('phone') + ': ' + requesterPhone,
                           if (created != null)
                             t.text('requestDate') + ': ' + _formatDate(created),
-                          if (requesterId.isNotEmpty)\n                            t.text('accountId') + ': ' + shortRequester,
+                          if (requesterId.isNotEmpty)
+                            t.text('accountId') + ': ' + shortRequester,
                           if (receiptPath.isNotEmpty) t.text('receiptAvailable'),
                           statusLabel,
                         ].join('\n')),
