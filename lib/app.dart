@@ -2248,44 +2248,80 @@ class _MarketHomePageState extends State<MarketHomePage> {
 
   void _showPhotoViewer(List<String> photos, int initialIndex) {
     if (photos.isEmpty) return;
+    var currentIndex = initialIndex;
     showDialog<void>(
       context: context,
-      builder: (viewerContext) => Dialog(
-        backgroundColor: Colors.black,
-        insetPadding: const EdgeInsets.all(8),
-        child: SizedBox(
-          width: 900,
-          height: 650,
-          child: Stack(
-            children: [
-              PageView.builder(
-                controller: PageController(initialPage: initialIndex),
-                itemCount: photos.length,
-                itemBuilder: (context, index) => Center(
-                  child: InteractiveViewer(
-                    minScale: 0.8,
-                    maxScale: 4,
-                    child: Image.network(
-                      photos[index],
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Icon(
-                        Icons.broken_image_outlined,
-                        color: Colors.white,
-                        size: 64,
+      builder: (viewerContext) => StatefulBuilder(
+        builder: (viewerContext, setViewerState) => Dialog(
+          backgroundColor: Colors.black,
+          insetPadding: const EdgeInsets.all(8),
+          child: SizedBox(
+            width: 900,
+            height: 650,
+            child: Stack(
+              children: [
+                PageView.builder(
+                  controller: PageController(initialPage: initialIndex),
+                  itemCount: photos.length,
+                  onPageChanged: (index) =>
+                      setViewerState(() => currentIndex = index),
+                  itemBuilder: (context, index) => Center(
+                    child: InteractiveViewer(
+                      minScale: 0.8,
+                      maxScale: 4,
+                      child: Image.network(
+                        photos[index],
+                        fit: BoxFit.contain,
+                        loadingBuilder: (context, child, progress) =>
+                            progress == null
+                                ? child
+                                : const CircularProgressIndicator(
+                                    color: Colors.white,
+                                  ),
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.broken_image_outlined,
+                          color: Colors.white,
+                          size: 64,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              Positioned(
-                top: 8,
-                right: 8,
-                child: IconButton.filledTonal(
-                  onPressed: () => Navigator.pop(viewerContext),
-                  icon: const Icon(Icons.close),
+                if (photos.length > 1)
+                  Positioned(
+                    bottom: 16,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black54,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          '${currentIndex + 1}/${photos.length}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: IconButton.filledTonal(
+                    onPressed: () => Navigator.pop(viewerContext),
+                    icon: const Icon(Icons.close),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -2783,7 +2819,11 @@ class _MarketHomePageState extends State<MarketHomePage> {
                           : const CircleAvatar(child: Icon(Icons.inventory_2_outlined)),
                       title: Text(listing.title),
                       subtitle: Text(
-                        '${t.text(listing.category)} • ${listing.price} ${listing.currency}',
+                        listing.createdAt == null
+                            ? '${t.text(listing.category)} • ${listing.price} ${listing.currency}'
+                            : '${t.text(listing.category)} • ${listing.price} ${listing.currency}\\n${_formText('publishedAt')}: ${_formatDate(listing.createdAt!)}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
                       trailing: IconButton(
                         key: const ValueKey('favorite_button'),
