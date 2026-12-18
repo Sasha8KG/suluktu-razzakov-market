@@ -994,8 +994,40 @@ class _MarketHomePageState extends State<MarketHomePage> {
           width: 560,
           child: mine.isEmpty
               ? Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 18),
-                  child: Text(_guideText('emptyCabinet')),
+                  padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.inventory_2_outlined,
+                        size: 54,
+                        color: Theme.of(dialogContext).colorScheme.primary,
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        _guideText('emptyCabinet'),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(dialogContext).textTheme.bodyLarge,
+                      ),
+                      const SizedBox(height: 18),
+                      FilledButton.icon(
+                        onPressed: () {
+                          Navigator.pop(dialogContext);
+                          _showAddListingDialog();
+                        },
+                        icon: const Icon(Icons.add),
+                        label: Text(
+                          widget.locale.languageCode == 'ru'
+                              ? 'Создать первое объявление'
+                              : widget.locale.languageCode == 'uz'
+                                  ? 'Birinchi e’lonni joylashtirish'
+                                  : widget.locale.languageCode == 'tg'
+                                      ? 'Эълони аввалро ҷойгир кунед'
+                                      : 'Биринчи жарыяны жайгаштыруу',
+                        ),
+                      ),
+                    ],
+                  ),
                 )
               : ListView.separated(
                   shrinkWrap: true,
