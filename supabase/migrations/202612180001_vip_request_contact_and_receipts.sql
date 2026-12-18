@@ -4,6 +4,9 @@ begin;
 alter table public.vip_payment_requests
   add column if not exists receipt_path text;
 
+-- Remove the previous one-argument RPC to avoid overload ambiguity.
+drop function if exists public.request_vip_subscription(text);
+
 create or replace function public.request_vip_subscription(
   p_payment_reference text default '',
   p_receipt_path text default ''
@@ -37,7 +40,10 @@ begin
 end;
 $$;
 
-create or replace function public.admin_list_vip_payment_requests()
+-- PostgreSQL cannot change a function's RETURNS TABLE shape with CREATE OR REPLACE.
+drop function if exists public.admin_list_vip_payment_requests();
+
+create function public.admin_list_vip_payment_requests()
 returns table (
   request_id uuid, requester_id uuid, payment_reference text,
   request_status text, requested_at timestamptz, reviewed_at timestamptz,
