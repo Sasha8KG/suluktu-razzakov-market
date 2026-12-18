@@ -1603,6 +1603,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'deleted': 'Жарыя өчүрүлдү',
       'favorites': 'Тандалгандар',
       'noFavorites': 'Тандалган жарыялар азырынча жок.',
+        'noFavoriteMatches': 'Тандалган жарыялар учурдагы издөө же чыпкаларга туура келбейт.',
       'sellerPhone': 'Сатуучунун телефону', 'invalidPhone': 'Телефон номерин туура жазыңыз', 'sellerContact': 'Сатуучу менен байланышуу', 'noSellerPhone': 'Сатуучу телефон номерин көрсөткөн эмес.', 'copyPhone': 'Номерди көчүрүү', 'phoneCopied': 'Телефон номери көчүрүлдү', 'callSeller': 'Чалуу', 'publishedAt': 'Жарыяланган күнү', 'tapPhoto': 'Сүрөттү чоңойтуу үчүн басыңыз', 'noDescription': 'Сүрөттөмө берилген эмес.', 'contactOpenError': 'Байланыш колдонмосун ачуу мүмкүн болгон жок.', 'listingSubjectChanged': 'Жарыянын темасын өзгөртүүгө болбойт. Башка товарды сатуу үчүн жаңы жарыя түзүңүз.'
       },
       'ru': {
@@ -1626,6 +1627,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'deleted': 'Объявление удалено',
       'favorites': 'Избранное',
       'noFavorites': 'В избранном пока нет объявлений.',
+        'noFavoriteMatches': 'Избранные объявления не подходят под текущий поиск или фильтры.',
       'sellerPhone': 'Телефон продавца', 'invalidPhone': 'Введите корректный номер телефона', 'sellerContact': 'Связаться с продавцом', 'noSellerPhone': 'Продавец не указал номер телефона.', 'copyPhone': 'Копировать номер', 'phoneCopied': 'Номер телефона скопирован', 'callSeller': 'Позвонить', 'publishedAt': 'Дата публикации', 'tapPhoto': 'Нажмите на фото, чтобы увеличить', 'noDescription': 'Описание не указано.', 'contactOpenError': 'Не удалось открыть приложение для связи.', 'listingSubjectChanged': 'Нельзя менять предмет продажи в уже опубликованном объявлении. Для другого товара или недвижимости создайте новое объявление.'
       },
       'uz': {
@@ -1649,6 +1651,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'deleted': 'E’lon o‘chirildi',
       'favorites': 'Saralanganlar',
       'noFavorites': 'Hozircha saralangan e’lonlar yo‘q.',
+        'noFavoriteMatches': 'Saralangan e’lonlar joriy qidiruv yoki filtrlarga mos kelmadi.',
       'sellerPhone': 'Sotuvchining telefoni', 'invalidPhone': 'Telefon raqamini to‘g‘ri kiriting', 'sellerContact': 'Sotuvchi bilan bog‘lanish', 'noSellerPhone': 'Sotuvchi telefon raqamini ko‘rsatmagan.', 'copyPhone': 'Raqamni nusxalash', 'phoneCopied': 'Telefon raqami nusxalandi', 'callSeller': 'Qo‘ng‘iroq qilish', 'publishedAt': 'E’lon sanasi', 'tapPhoto': 'Kattalashtirish uchun rasmni bosing', 'noDescription': 'Tavsif kiritilmagan.', 'contactOpenError': 'Aloqa ilovasini ochib bo‘lmadi.', 'listingSubjectChanged': 'Joylangan e’londagi sotilayotgan mahsulotni o‘zgartirib bo‘lmaydi. Boshqa mahsulot yoki uy-joy uchun yangi e’lon yarating.'
       },
       'tg': {
@@ -1672,6 +1675,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'deleted': 'Эълон нест карда шуд',
       'favorites': 'Маҳбубҳо',
       'noFavorites': 'Ҳоло эълони маҳбуб нест.',
+        'noFavoriteMatches': 'Эълонҳои маҳбуб ба ҷустуҷӯ ё филтрҳои ҷорӣ мувофиқат намекунанд.',
       'sellerPhone': 'Телефони фурӯшанда', 'invalidPhone': 'Рақами телефонро дуруст ворид кунед', 'sellerContact': 'Тамос бо фурӯшанда', 'noSellerPhone': 'Фурӯшанда рақами телефонро нишон надодааст.', 'copyPhone': 'Нусхабардории рақам', 'phoneCopied': 'Рақами телефон нусхабардорӣ шуд', 'callSeller': 'Занг задан', 'publishedAt': 'Санаи нашр', 'tapPhoto': 'Барои калон кардан ба сурат пахш кунед', 'noDescription': 'Тавсиф нишон дода нашудааст.', 'contactOpenError': 'Кушодани барномаи тамос имкон нашуд.', 'listingSubjectChanged': 'Мавзӯи фурӯшро дар эълони нашршуда иваз кардан мумкин нест. Барои моли дигар ё амволи ғайриманқул эълони нав созед.'
       },
     };
@@ -1723,8 +1727,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
         AppLocalizations(widget.locale).text(listing.category),
       ].join(' ').toLowerCase();
       // Match phone numbers even when users omit spaces, +, or punctuation.
-      final normalizedQuery = query.replaceAll(RegExp(r'\\D'), '');
-      final normalizedPhone = listing.sellerPhone.replaceAll(RegExp(r'\\D'), '');
+      final normalizedQuery = query.replaceAll(RegExp(r'\D'), '');
+      final normalizedPhone = listing.sellerPhone.replaceAll(RegExp(r'\D'), '');
       final matchesPhone = normalizedQuery.length >= 3 &&
           normalizedPhone.contains(normalizedQuery);
       final matchesSearch = query.isEmpty ||
@@ -2733,6 +2737,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     const SizedBox(height: 20),
                     TextField(
                       controller: _searchController,
+                      textInputAction: TextInputAction.search,
                       onChanged: (value) => setState(() => _searchQuery = value),
                       decoration: InputDecoration(
                         hintText: t.text('search'),
@@ -2843,7 +2848,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                   );
                 }),
               ),
-              if (_selectedCategory != null || _favoritesOnly) ...[
+              if (_selectedCategory != null || _favoritesOnly || _searchQuery.trim().isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
@@ -2861,6 +2866,33 @@ class _MarketHomePageState extends State<MarketHomePage> {
                         label: Text(_formText('favorites')),
                         onDeleted: () => setState(() => _favoritesOnly = false),
                       ),
+                    if (_searchQuery.trim().isNotEmpty)
+                      InputChip(
+                        avatar: const Icon(Icons.search, size: 18),
+                        label: Text(_searchQuery.trim(), overflow: TextOverflow.ellipsis),
+                        onDeleted: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
+                        },
+                      ),
+                    TextButton.icon(
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() {
+                          _searchQuery = '';
+                          _selectedCategory = null;
+                          _favoritesOnly = false;
+                        });
+                      },
+                      icon: const Icon(Icons.filter_alt_off, size: 18),
+                      label: Text(widget.locale.languageCode == 'ru'
+                          ? 'Сбросить всё'
+                          : widget.locale.languageCode == 'uz'
+                              ? 'Hammasini tozalash'
+                              : widget.locale.languageCode == 'tg'
+                                  ? 'Ҳамаро пок кардан'
+                                  : 'Баарын тазалоо'),
+                    ),
                   ],
                 ),
               ],
@@ -2915,8 +2947,10 @@ class _MarketHomePageState extends State<MarketHomePage> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          _favoritesOnly && _favoriteIds.isEmpty
-                              ? _formText('noFavorites')
+                          _favoritesOnly
+                              ? (_favoriteIds.isEmpty
+                                  ? _formText('noFavorites')
+                                  : _formText('noFavoriteMatches'))
                               : _listings.isEmpty
                                   ? t.text('empty')
                                   : _formText('noResults'),

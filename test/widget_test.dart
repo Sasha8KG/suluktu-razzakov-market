@@ -49,7 +49,9 @@ void main() {
     expect(find.text('Сыналгы'), findsOneWidget);
     final favoriteButton = find.byKey(const ValueKey('favorite_button'));
     await tester.scrollUntilVisible(favoriteButton, 400, scrollable: find.byType(Scrollable).first);
+    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).hideCurrentSnackBar();
     await tester.pumpAndSettle();
+    await tester.ensureVisible(favoriteButton);
     await tester.tap(favoriteButton);
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.favorite), findsOneWidget);
@@ -96,6 +98,8 @@ void main() {
     await tester.tap(favoriteButton);
     await tester.pumpAndSettle();
 
+    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).hideCurrentSnackBar();
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('favorites_filter_button')));
     await tester.pumpAndSettle();
     expect(find.text('Велосипед'), findsOneWidget);
