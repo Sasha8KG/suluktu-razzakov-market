@@ -986,19 +986,131 @@ class _MarketHomePageState extends State<MarketHomePage> {
       mine = _listings;
     }
     if (!mounted) return;
-    await showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
-      title: Text(_formText('cabinet')),
-      content: SizedBox(width: 480, child: mine.isEmpty
-        ? Text(_guideText('emptyCabinet'))
-        : ListView(shrinkWrap: true, children: mine.map((listing) => ListTile(
-            leading: const Icon(Icons.article_outlined), title: Text(listing.title),
-            subtitle: Text('${listing.price} ${listing.currency}'),
-            trailing: IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () {
-              Navigator.pop(dialogContext); _showAddListingDialog(existing: listing);
-            }), onTap: () { Navigator.pop(dialogContext); _showListingDetails(listing); },
-          )).toList())),
-      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_formText('cancel')))],
-    ));
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_formText('cabinet')),
+        content: SizedBox(
+          width: 560,
+          child: mine.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  child: Text(_guideText('emptyCabinet')),
+                )
+              : ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: mine.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final listing = mine[index];
+                    return Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: listing.photoUrls.isNotEmpty
+                                      ? Image.network(
+                                          listing.photoUrls.first,
+                                          width: 76,
+                                          height: 76,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => Container(
+                                            width: 76,
+                                            height: 76,
+                                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                            child: const Icon(Icons.broken_image_outlined),
+                                          ),
+                                        )
+                                      : Container(
+                                          width: 76,
+                                          height: 76,
+                                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                          child: const Icon(Icons.inventory_2_outlined, size: 30),
+                                        ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        listing.title,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context).textTheme.titleMedium,
+                                      ),
+                                      const SizedBox(height: 5),
+                                      Text(
+                                        '${listing.price} ${listing.currency}',
+                                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color: Theme.of(context).colorScheme.primary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(AppLocalizations(widget.locale).text(listing.category)),
+                                      if (listing.createdAt != null)
+                                        Text(
+                                          '${_formText('publishedAt')}: ${_formatDate(listing.createdAt!)}',
+                                          style: Theme.of(context).textTheme.bodySmall,
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              alignment: WrapAlignment.end,
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: () {
+                                    Navigator.pop(dialogContext);
+                                    _showListingDetails(listing);
+                                  },
+                                  icon: const Icon(Icons.visibility_outlined),
+                                  label: Text(widget.locale.languageCode == 'ru'
+                                      ? 'Просмотреть'
+                                      : widget.locale.languageCode == 'uz'
+                                          ? 'Ko‘rish'
+                                          : widget.locale.languageCode == 'tg'
+                                              ? 'Дидан'
+                                              : 'Көрүү'),
+                                ),
+                                FilledButton.tonalIcon(
+                                  onPressed: () {
+                                    Navigator.pop(dialogContext);
+                                    _showAddListingDialog(existing: listing);
+                                  },
+                                  icon: const Icon(Icons.edit_outlined),
+                                  label: Text(_formText('edit')),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(_formText('cancel')),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _loadListings({String? accountKey}) async {
