@@ -665,6 +665,15 @@ class _MarketHomePageState extends State<MarketHomePage> {
                   onPressed: busy
                       ? null
                       : () async {
+                          final parsedVipPrice = num.tryParse(priceController.text.trim());
+                          if (parsedVipPrice == null ||
+                              parsedVipPrice <= 0 ||
+                              parsedVipPrice > 10000000) {
+                            setDialogState(() {
+                              feedback = t.text('invalidVipPrice');
+                            });
+                            return;
+                          }
                           setDialogState(() => busy = true);
                           try {
                             await client.rpc(
@@ -672,14 +681,14 @@ class _MarketHomePageState extends State<MarketHomePage> {
                               params: {
                                 'p_mbank_phone': phoneController.text.trim(),
                                 'p_qr_image_url': qrUrl,
-                                'p_vip_price': num.tryParse(priceController.text.trim()) ?? _vipPrice,
+                                'p_vip_price': parsedVipPrice,
                               },
                             );
                             if (mounted) {
                               setState(() {
                                 _mbankPhone = phoneController.text.trim();
                                 _paymentQrUrl = qrUrl;
-                                _vipPrice = num.tryParse(priceController.text.trim()) ?? _vipPrice;
+                                _vipPrice = parsedVipPrice;
                               });
                             }
                             setDialogState(() {
@@ -702,8 +711,35 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     child: Text(feedback!),
                   ),
                 const Divider(height: 28),
-                Text(t.text('vipRequests'),
-                    style: Theme.of(dialogContext).textTheme.titleMedium),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(t.text('vipRequests'),
+                          style: Theme.of(dialogContext).textTheme.titleMedium),
+                    ),
+                    IconButton(
+                      tooltip: t.text('refreshRequests'),
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              setDialogState(() => busy = true);
+                              try {
+                                requests = await _loadAdminVipRequests();
+                                setDialogState(() {
+                                  busy = false;
+                                  feedback = null;
+                                });
+                              } catch (error) {
+                                setDialogState(() {
+                                  busy = false;
+                                  feedback = '${t.text('requestFailed')}\n$error';
+                                });
+                              }
+                            },
+                      icon: const Icon(Icons.refresh),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 8),
                 if (requests.isEmpty)
                   Text(t.text('noVipRequests'))
