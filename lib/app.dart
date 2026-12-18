@@ -2603,6 +2603,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
             key: const ValueKey('favorites_filter_button'),
             tooltip: _formText('favorites'),
             onPressed: () => setState(() => _favoritesOnly = !_favoritesOnly),
+            color: _favoritesOnly ? Theme.of(context).colorScheme.primary : null,
             icon: Icon(_favoritesOnly ? Icons.favorite : Icons.favorite_border),
           ),
           PopupMenuButton<String>(
@@ -2774,9 +2775,32 @@ class _MarketHomePageState extends State<MarketHomePage> {
                 }),
               ),
               const SizedBox(height: 32),
-              Text(
-                t.text('latest'),
-                style: Theme.of(context).textTheme.titleLarge,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      t.text('latest'),
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      widget.locale.languageCode == 'ru'
+                          ? 'Найдено: ${visibleListings.length}'
+                          : widget.locale.languageCode == 'uz'
+                              ? 'Topildi: ${visibleListings.length}'
+                              : widget.locale.languageCode == 'tg'
+                                  ? 'Ёфт шуд: ${visibleListings.length}'
+                                  : 'Табылды: ${visibleListings.length}',
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 8),
               if (_isLoading)
