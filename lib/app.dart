@@ -1639,15 +1639,32 @@ class _MarketHomePageState extends State<MarketHomePage> {
 
   List<_MarketListing> get _visibleListings {
     final query = _searchQuery.trim().toLowerCase();
-    return _listings.where((listing) {
+    final filtered = _listings.where((listing) {
       final matchesCategory = _selectedCategory == null ||
           listing.category == _selectedCategory;
-      final matchesSearch = query.isEmpty ||
-          listing.title.toLowerCase().contains(query) ||
-          listing.description.toLowerCase().contains(query);
+      final searchableText = [
+        listing.title,
+        listing.description,
+        listing.price,
+        listing.currency,
+        listing.sellerPhone,
+        listing.category,
+        AppLocalizations(widget.locale).text(listing.category),
+      ].join(' ').toLowerCase();
+      final matchesSearch = query.isEmpty || searchableText.contains(query);
       final matchesFavorite = !_favoritesOnly || _favoriteIds.contains(listing.id);
       return matchesCategory && matchesSearch && matchesFavorite;
-    }).toList().reversed.toList();
+    }).toList();
+    // The home section is labelled "Latest": always show newest publications first.
+    filtered.sort((a, b) {
+      final aDate = a.createdAt;
+      final bDate = b.createdAt;
+      if (aDate == null && bDate == null) return 0;
+      if (aDate == null) return 1;
+      if (bDate == null) return -1;
+      return bDate.compareTo(aDate);
+    });
+    return filtered;
   }
 
   String? _listingSubjectType(String title, String description, String category) {
@@ -2191,14 +2208,30 @@ class _MarketHomePageState extends State<MarketHomePage> {
 
   Future<void> _openSellerContact(String phone, {required bool whatsapp}) async {
     final digits = phone.replaceAll(RegExp(r'\D'), '');
+    if (phone.trim().isEmpty || (whatsapp && digits.isEmpty)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_formText('noSellerPhone'))),
+        );
+      }
+      return;
+    }
     final uri = whatsapp
         ? Uri.parse('https://wa.me/$digits')
         : Uri(scheme: 'tel', path: phone.trim());
-    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_formText('contactOpenError'))),
-      );
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_formText('contactOpenError'))),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_formText('contactOpenError'))),
+        );
+      }
     }
   }
 
@@ -2646,7 +2679,15 @@ class _MarketHomePageState extends State<MarketHomePage> {
                       leading: listing.photoUrls.isNotEmpty
                           ? ClipRRect(
                               borderRadius: BorderRadius.circular(8),
-                              child: Image.network(listing.photoUrls.first, width: 52, height: 52, fit: BoxFit.cover),
+                              child: Image.network(
+                                listing.photoUrls.first,
+                                width: 52,
+                                height: 52,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const CircleAvatar(
+                                  child: Icon(Icons.broken_image_outlined),
+                                ),
+                              ),
                             )
                           : const CircleAvatar(child: Icon(Icons.inventory_2_outlined)),
                       title: Text(listing.title),
