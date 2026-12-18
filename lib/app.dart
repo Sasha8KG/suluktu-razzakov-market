@@ -1082,6 +1082,17 @@ class _MarketHomePageState extends State<MarketHomePage> {
                                           width: 76,
                                           height: 76,
                                           fit: BoxFit.cover,
+                                          loadingBuilder: (context, child, progress) =>
+                                              progress == null
+                                                  ? child
+                                                  : Container(
+                                                      width: 76,
+                                                      height: 76,
+                                                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                                      child: const Center(
+                                                        child: CircularProgressIndicator(strokeWidth: 2),
+                                                      ),
+                                                    ),
                                           errorBuilder: (_, __, ___) => Container(
                                             width: 76,
                                             height: 76,
@@ -1851,7 +1862,29 @@ class _MarketHomePageState extends State<MarketHomePage> {
                           children: [
                             ClipRRect(
                               borderRadius: BorderRadius.circular(8),
-                              child: Image.network(url, width: 76, height: 76, fit: BoxFit.cover),
+                              child: Image.network(
+                                url,
+                                width: 76,
+                                height: 76,
+                                fit: BoxFit.cover,
+                                loadingBuilder: (context, child, progress) =>
+                                    progress == null
+                                        ? child
+                                        : Container(
+                                            width: 76,
+                                            height: 76,
+                                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                            child: const Center(
+                                              child: CircularProgressIndicator(strokeWidth: 2),
+                                            ),
+                                          ),
+                                errorBuilder: (_, __, ___) => Container(
+                                  width: 76,
+                                  height: 76,
+                                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  child: const Icon(Icons.broken_image_outlined),
+                                ),
+                              ),
                             ),
                             Positioned(
                               right: 0,
@@ -2811,6 +2844,16 @@ class _MarketHomePageState extends State<MarketHomePage> {
                                 width: 52,
                                 height: 52,
                                 fit: BoxFit.cover,
+                                loadingBuilder: (context, child, progress) =>
+                                    progress == null
+                                        ? child
+                                        : const SizedBox(
+                                            width: 52,
+                                            height: 52,
+                                            child: Center(
+                                              child: CircularProgressIndicator(strokeWidth: 2),
+                                            ),
+                                          ),
                                 errorBuilder: (_, __, ___) => const CircleAvatar(
                                   child: Icon(Icons.broken_image_outlined),
                                 ),
