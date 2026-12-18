@@ -1123,6 +1123,110 @@ class _MarketHomePageState extends State<MarketHomePage> {
   }
 
 
+  Future<void> _showProfileDialog() async {
+    final client = _supabaseClient;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) return;
+    final metadata = user.userMetadata ?? const <String, dynamic>{};
+    final nameController = TextEditingController(
+      text: metadata['full_name']?.toString() ?? metadata['name']?.toString() ?? '',
+    );
+    final phoneController = TextEditingController(
+      text: metadata['phone']?.toString() ?? user.phone ?? '',
+    );
+    final lang = widget.locale.languageCode;
+    final title = lang == 'ru' ? 'Мой профиль' : lang == 'uz' ? 'Mening profilim' : lang == 'tg' ? 'Профили ман' : 'Менин профилим';
+    final nameLabel = lang == 'ru' ? 'Имя и фамилия' : lang == 'uz' ? 'Ism va familiya' : lang == 'tg' ? 'Ном ва насаб' : 'Аты-жөнү';
+    final phoneLabel = lang == 'ru' ? 'Номер телефона' : lang == 'uz' ? 'Telefon raqami' : lang == 'tg' ? 'Рақами телефон' : 'Телефон номери';
+    final emailLabel = lang == 'ru' ? 'Электронная почта' : lang == 'uz' ? 'Elektron pochta' : lang == 'tg' ? 'Почтаи электронӣ' : 'Электрондук почта';
+    final saveLabel = lang == 'ru' ? 'Сохранить' : lang == 'uz' ? 'Saqlash' : lang == 'tg' ? 'Захира кардан' : 'Сактоо';
+    final cancelLabel = lang == 'ru' ? 'Отмена' : lang == 'uz' ? 'Bekor qilish' : lang == 'tg' ? 'Бекор кардан' : 'Жокко чыгаруу';
+    final success = lang == 'ru' ? 'Данные профиля сохранены.' : lang == 'uz' ? 'Profil ma’lumotlari saqlandi.' : lang == 'tg' ? 'Маълумоти профил захира шуд.' : 'Профил маалыматы сакталды.';
+    final error = lang == 'ru' ? 'Не удалось сохранить профиль: ' : lang == 'uz' ? 'Profilni saqlab bo‘lmadi: ' : lang == 'tg' ? 'Профилро захира карда нашуд: ' : 'Профилди сактоо мүмкүн болгон жок: ';
+    var busy = false;
+    String? feedback;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(title),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameController,
+                  textCapitalization: TextCapitalization.words,
+                  maxLength: 100,
+                  decoration: InputDecoration(labelText: nameLabel),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: phoneController,
+                  keyboardType: TextInputType.phone,
+                  maxLength: 30,
+                  decoration: InputDecoration(labelText: phoneLabel),
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('$emailLabel: ${user.email ?? ''}'),
+                ),
+                if (feedback != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text(feedback!, style: TextStyle(
+                      color: feedback == success
+                          ? Theme.of(dialogContext).colorScheme.primary
+                          : Theme.of(dialogContext).colorScheme.error,
+                    )),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.pop(dialogContext),
+              child: Text(cancelLabel),
+            ),
+            FilledButton(
+              onPressed: busy ? null : () async {
+                final fullName = nameController.text.trim();
+                final phone = phoneController.text.trim();
+                if (fullName.isEmpty || phone.isEmpty) {
+                  setDialogState(() => feedback = lang == 'ru'
+                      ? 'Заполните имя и номер телефона.'
+                      : lang == 'uz' ? 'Ism va telefon raqamini kiriting.'
+                      : lang == 'tg' ? 'Ном ва рақами телефонро пур кунед.'
+                      : 'Аты-жөнүңүздү жана телефон номериңизди жазыңыз.');
+                  return;
+                }
+                setDialogState(() { busy = true; feedback = null; });
+                try {
+                  await client.auth.updateUser(UserAttributes(data: {
+                    'full_name': fullName,
+                    'phone': phone,
+                  }));
+                  if (!dialogContext.mounted) return;
+                  setDialogState(() { busy = false; feedback = success; });
+                } catch (e) {
+                  if (!dialogContext.mounted) return;
+                  setDialogState(() { busy = false; feedback = error + e.toString(); });
+                }
+              },
+              child: busy
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Text(saveLabel),
+            ),
+          ],
+        ),
+      ),
+    );
+    nameController.dispose();
+    phoneController.dispose();
+  }
+
   Future<void> _signOut() async {
     final lang = widget.locale.languageCode;
     final confirmed = await showDialog<bool>(
@@ -2065,12 +2169,18 @@ class _MarketHomePageState extends State<MarketHomePage> {
           child: Text('МАРКЕТ KG'),
         ),
         actions: [
-          if (_supabaseClient?.auth.currentUser != null)
+          if (_supabaseClient?.auth.currentUser != null) ...[
+            IconButton(
+              tooltip: widget.locale.languageCode == 'ru' ? 'Мой профиль' : widget.locale.languageCode == 'uz' ? 'Mening profilim' : widget.locale.languageCode == 'tg' ? 'Профили ман' : 'Менин профилим',
+              onPressed: _showProfileDialog,
+              icon: const Icon(Icons.account_circle_outlined),
+            ),
             IconButton(
               tooltip: widget.locale.languageCode == 'ru' ? 'Выйти из аккаунта' : widget.locale.languageCode == 'uz' ? 'Hisobdan chiqish' : widget.locale.languageCode == 'tg' ? 'Баромадан' : 'Аккаунттан чыгуу',
               onPressed: _signOut,
               icon: const Icon(Icons.logout),
             ),
+          ],
           IconButton(
             tooltip: AppLocalizations(widget.locale).text('vipSubscription'),
             onPressed: _showVipSubscriptionDialog,
