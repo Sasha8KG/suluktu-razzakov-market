@@ -2293,6 +2293,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
   }
 
   void _showListingDetails(_MarketListing listing) {
+    var currentPhotoIndex = 0;
     final currentUserId = _supabaseClient?.auth.currentUser?.id;
     final isOwner = listing.sellerId != null
         ? listing.sellerId == currentUserId
@@ -2336,27 +2337,54 @@ class _MarketHomePageState extends State<MarketHomePage> {
               ],
               if (listing.photoUrls.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                SizedBox(
-                  height: 210,
-                  child: PageView.builder(
-                    itemCount: listing.photoUrls.length,
-                    itemBuilder: (context, index) => GestureDetector(
-                      onTap: () => _showPhotoViewer(listing.photoUrls, index),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.network(
-                          listing.photoUrls[index],
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const Center(
-                            child: Icon(Icons.broken_image_outlined, size: 48),
+                StatefulBuilder(
+                  builder: (galleryContext, setGalleryState) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        height: 210,
+                        child: PageView.builder(
+                          itemCount: listing.photoUrls.length,
+                          onPageChanged: (index) =>
+                              setGalleryState(() => currentPhotoIndex = index),
+                          itemBuilder: (context, index) => GestureDetector(
+                            onTap: () => _showPhotoViewer(listing.photoUrls, index),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: Image.network(
+                                listing.photoUrls[index],
+                                fit: BoxFit.cover,
+                                loadingBuilder: (context, child, progress) =>
+                                    progress == null
+                                        ? child
+                                        : const Center(
+                                            child: CircularProgressIndicator(),
+                                          ),
+                                errorBuilder: (_, __, ___) => const Center(
+                                  child: Icon(Icons.broken_image_outlined, size: 48),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '${currentPhotoIndex + 1}/${listing.photoUrls.length}',
+                            style: Theme.of(dialogContext).textTheme.labelMedium,
+                          ),
+                          Text(
+                            _formText('tapPhoto'),
+                            style: Theme.of(dialogContext).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(_formText('tapPhoto'), style: Theme.of(dialogContext).textTheme.bodySmall),
               ],
               const SizedBox(height: 16),
               Text(_formText('description'), style: Theme.of(dialogContext).textTheme.titleMedium),
