@@ -14,6 +14,8 @@ class AppLocalizations {
 
   static const Map<String, Map<String, String>> _values = {
     'ky': {
+      'unknownUser': 'Белгисиз колдонуучу',
+      'accountId': 'Аккаунт ID',
       'services': 'Кызматтар',
       'food': 'Тамак-аш',
       'realEstate': 'Кыймылсыз мүлк',
@@ -75,6 +77,8 @@ class AppLocalizations {
       'statusRejected': "Четке кагылды",
     },
     'ru': {
+      'unknownUser': 'Неизвестный пользователь',
+      'accountId': 'ID аккаунта',
       'services': 'Услуги',
       'food': 'Продукты и еда',
       'realEstate': 'Недвижимость',
@@ -136,6 +140,8 @@ class AppLocalizations {
       'statusRejected': "Отклонена",
     },
     'uz': {
+      'unknownUser': 'Noma’lum foydalanuvchi',
+      'accountId': 'Hisob ID',
       'services': 'Xizmatlar',
       'food': 'Oziq-ovqat',
       'realEstate': 'Ko‘chmas mulk',
@@ -197,6 +203,8 @@ class AppLocalizations {
       'statusRejected': "Rad etildi",
     },
     'tg': {
+      'unknownUser': 'Корбари номаълум',
+      'accountId': 'ID-и ҳисоб',
       'services': 'Хизматрасонӣ',
       'food': 'Маҳсулоти хӯрокворӣ',
       'realEstate': 'Амволи ғайриманқул',

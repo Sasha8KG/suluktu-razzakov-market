@@ -747,7 +747,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                   ...requests.map((request) {
                     final status = request['request_status']?.toString() ?? '';
                     final requestId = request['request_id']?.toString() ?? '';
-                    final requesterId = request['requester_id']?.toString() ?? '';
+                    final requesterId = request['requester_id']?.toString() ?? '';\n                    final requesterName = request['requester_name']?.toString().trim() ?? '';\n                    final requesterEmail = request['requester_email']?.toString().trim() ?? '';
                     final reference = request['payment_reference']?.toString() ?? '';
                     final created = DateTime.tryParse(request['requested_at']?.toString() ?? '');
                     final shortRequester = requesterId.length > 8
@@ -762,12 +762,12 @@ class _MarketHomePageState extends State<MarketHomePage> {
                                 : status;
                     return Card(
                       child: ListTile(
-                        title: Text(t.text('requester') + ': ' + shortRequester),
+                        title: Text(requesterName.isNotEmpty && requesterName != requesterEmail\n                            ? requesterName\n                            : requesterEmail.isNotEmpty\n                                ? requesterEmail\n                                : t.text('unknownUser')),\n                        leading: const CircleAvatar(child: Icon(Icons.person_outline)),
                         subtitle: Text([
                           if (reference.isNotEmpty)
                             t.text('paymentReference') + ': ' + reference,
                           if (created != null)
-                            t.text('requestDate') + ': ' + _formatDate(created),
+                            t.text('requestDate') + ': ' + _formatDate(created),\n                          if (requesterId.isNotEmpty)\n                            t.text('accountId') + ': ' + shortRequester,
                           statusLabel,
                         ].join('\n')),
                         isThreeLine: true,
