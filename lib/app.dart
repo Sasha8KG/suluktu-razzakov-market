@@ -815,7 +815,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
                             ? requesterName
                             : requesterEmail.isNotEmpty
                                 ? requesterEmail
-                                : t.text('unknownUser')),\n                        subtitle: Text([
+                                : t.text('unknownUser')),
+                        subtitle: Text([
                           if (reference.isNotEmpty)
                             t.text('paymentReference') + ': ' + reference,
                           if (requesterEmail.isNotEmpty) t.text('email') + ': ' + requesterEmail,
