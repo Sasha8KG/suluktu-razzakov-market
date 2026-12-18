@@ -486,7 +486,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                         try {
                           final file = receiptFile!;
                           final extension = file.extension?.toLowerCase() ?? '';
-                          final mimeType = extension == 'pdf' ? 'application/pdf' : 'image/$extension';
+                          final mimeType = extension == 'pdf' ? 'application/pdf' : (extension == 'jpg' || extension == 'jpeg') ? 'image/jpeg' : 'image/$extension';
                           final storagePath = '${user.id}/${DateTime.now().microsecondsSinceEpoch}.$extension';
                           if (file.bytes == null) throw Exception('RECEIPT_FILE_READ_FAILED');
                           await client.storage.from('vip-payment-receipts').uploadBinary(
@@ -778,7 +778,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
                   ...requests.map((request) {
                     final status = request['request_status']?.toString() ?? '';
                     final requestId = request['request_id']?.toString() ?? '';
-                    final requesterId = request['requester_id']?.toString() ?? '';\n                    final requesterName = request['requester_name']?.toString().trim() ?? '';\n                    final requesterEmail = request['requester_email']?.toString().trim() ?? '';
+                    final requesterId = request['requester_id']?.toString() ?? '';
+                    final requesterName = request['requester_name']?.toString().trim() ?? '';\n                    final requesterEmail = request['requester_email']?.toString().trim() ?? '';
                     final reference = request['payment_reference']?.toString() ?? '';
                     final requesterPhone = request['requester_phone']?.toString().trim() ?? '';
                     final receiptPath = request['receipt_path']?.toString().trim() ?? '';
@@ -809,13 +810,15 @@ class _MarketHomePageState extends State<MarketHomePage> {
                                   }
                                 },
                               ),
-                        title: Text(requesterName.isNotEmpty && requesterName != requesterEmail\n                            ? requesterName\n                            : requesterEmail.isNotEmpty\n                                ? requesterEmail\n                                : t.text('unknownUser')),\n                        subtitle: Text([
+                        title: Text(requesterName.isNotEmpty && requesterName != requesterEmail
+                            ? requesterName\n                            : requesterEmail.isNotEmpty\n                                ? requesterEmail\n                                : t.text('unknownUser')),\n                        subtitle: Text([
                           if (reference.isNotEmpty)
                             t.text('paymentReference') + ': ' + reference,
                           if (requesterEmail.isNotEmpty) t.text('email') + ': ' + requesterEmail,
                           if (requesterPhone.isNotEmpty) t.text('phone') + ': ' + requesterPhone,
                           if (created != null)
-                            t.text('requestDate') + ': ' + _formatDate(created),\n                          if (requesterId.isNotEmpty)\n                            t.text('accountId') + ': ' + shortRequester,
+                            t.text('requestDate') + ': ' + _formatDate(created),
+                          if (requesterId.isNotEmpty)\n                            t.text('accountId') + ': ' + shortRequester,
                           if (receiptPath.isNotEmpty) t.text('receiptAvailable'),
                           statusLabel,
                         ].join('\n')),
