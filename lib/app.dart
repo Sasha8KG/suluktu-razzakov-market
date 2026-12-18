@@ -807,7 +807,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                                     final url = await client.storage.from('vip-payment-receipts').createSignedUrl(receiptPath, 300);
                                     await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
                                   } catch (error) {
-                                    if (dialogContext.mounted) setDialogState(() => feedback = '${t.text('requestFailed')}\n$error');
+                                    if (dialogContext.mounted) setDialogState(() => feedback = t.text('requestFailed') + '\n' + error.toString());
                                   }
                                 },
                               ),
