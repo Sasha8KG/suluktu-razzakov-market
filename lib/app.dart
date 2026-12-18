@@ -1174,6 +1174,17 @@ class _MarketHomePageState extends State<MarketHomePage> {
     );
   }
 
+  Future<void> _refreshMarketplace() async {
+    if (!mounted || _isLoading) return;
+    setState(() {
+      _isLoading = true;
+      _listings.clear();
+    });
+    await _loadListings();
+    await _refreshVipStatus();
+    await _refreshPaymentAndAdminState();
+  }
+
   Future<void> _loadListings({String? accountKey}) async {
     final requestedAccountKey = accountKey ?? _accountKey;
     final listingsKey = 'market_listings_v1_$requestedAccountKey';
@@ -2458,6 +2469,17 @@ class _MarketHomePageState extends State<MarketHomePage> {
               icon: const Icon(Icons.admin_panel_settings_outlined),
             ),
           IconButton(
+            tooltip: widget.locale.languageCode == 'ru'
+                ? 'Обновить объявления'
+                : widget.locale.languageCode == 'uz'
+                    ? 'E’lonlarni yangilash'
+                    : widget.locale.languageCode == 'tg'
+                        ? 'Нав кардани эълонҳо'
+                        : 'Жарыяларды жаңыртуу',
+            onPressed: _isLoading ? null : _refreshMarketplace,
+            icon: const Icon(Icons.refresh),
+          ),
+          IconButton(
             tooltip: _formText('cabinet'),
             onPressed: _showMyListingsCabinet,
             icon: const Icon(Icons.folder_open_outlined),
@@ -2668,6 +2690,29 @@ class _MarketHomePageState extends State<MarketHomePage> {
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.bodyLarge,
                         ),
+                        if (_listings.isNotEmpty && visibleListings.isEmpty) ...[
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {
+                                _searchQuery = '';
+                                _selectedCategory = null;
+                                _favoritesOnly = false;
+                              });
+                            },
+                            icon: const Icon(Icons.filter_alt_off),
+                            label: Text(
+                              widget.locale.languageCode == 'ru'
+                                  ? 'Сбросить поиск и фильтры'
+                                  : widget.locale.languageCode == 'uz'
+                                      ? 'Qidiruv va filtrlarni tozalash'
+                                      : widget.locale.languageCode == 'tg'
+                                          ? 'Пок кардани ҷустуҷӯ ва филтрҳо'
+                                          : 'Издөөнү жана чыпкаларды тазалоо',
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
