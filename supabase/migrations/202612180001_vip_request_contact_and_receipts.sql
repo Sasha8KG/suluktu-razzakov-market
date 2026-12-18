@@ -70,7 +70,6 @@ begin
 end;
 $$;
 
-revoke all on function public.request_vip_subscription(text) from public;
 revoke all on function public.request_vip_subscription(text, text) from public;
 grant execute on function public.request_vip_subscription(text, text) to authenticated;
 revoke all on function public.admin_list_vip_payment_requests() from public;
