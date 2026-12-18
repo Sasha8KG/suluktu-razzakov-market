@@ -1496,10 +1496,60 @@ class _MarketHomePageState extends State<MarketHomePage> {
   }
 
   void _toggleFavorite(_MarketListing listing) {
+    final wasFavorite = _favoriteIds.contains(listing.id);
     setState(() {
-      if (!_favoriteIds.add(listing.id)) _favoriteIds.remove(listing.id);
+      if (wasFavorite) {
+        _favoriteIds.remove(listing.id);
+      } else {
+        _favoriteIds.add(listing.id);
+      }
     });
     _saveFavorites();
+    final language = widget.locale.languageCode;
+    final message = wasFavorite
+        ? language == 'ru'
+            ? 'Удалено из избранного'
+            : language == 'uz'
+                ? 'Saralanganlardan olib tashlandi'
+                : language == 'tg'
+                    ? 'Аз маҳбубҳо хориҷ шуд'
+                    : 'Тандалгандардан алынды'
+        : language == 'ru'
+            ? 'Добавлено в избранное'
+            : language == 'uz'
+                ? 'Saralanganlarga qo‘shildi'
+                : language == 'tg'
+                    ? 'Ба маҳбубҳо илова шуд'
+                    : 'Тандалгандарга кошулду';
+    final undoLabel = language == 'ru'
+        ? 'Отменить'
+        : language == 'uz'
+            ? 'Bekor qilish'
+            : language == 'tg'
+                ? 'Бекор кардан'
+                : 'Артка кайтаруу';
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          duration: const Duration(seconds: 4),
+          action: SnackBarAction(
+            label: undoLabel,
+            onPressed: () {
+              if (!mounted) return;
+              setState(() {
+                if (wasFavorite) {
+                  _favoriteIds.add(listing.id);
+                } else {
+                  _favoriteIds.remove(listing.id);
+                }
+              });
+              _saveFavorites();
+            },
+          ),
+        ),
+      );
   }
 
   String? _selectedCategory;
@@ -1672,7 +1722,13 @@ class _MarketHomePageState extends State<MarketHomePage> {
         listing.category,
         AppLocalizations(widget.locale).text(listing.category),
       ].join(' ').toLowerCase();
-      final matchesSearch = query.isEmpty || searchableText.contains(query);
+      // Match phone numbers even when users omit spaces, +, or punctuation.
+      final normalizedQuery = query.replaceAll(RegExp(r'\\D'), '');
+      final normalizedPhone = listing.sellerPhone.replaceAll(RegExp(r'\\D'), '');
+      final matchesPhone = normalizedQuery.length >= 3 &&
+          normalizedPhone.contains(normalizedQuery);
+      final matchesSearch = query.isEmpty ||
+          searchableText.contains(query) || matchesPhone;
       final matchesFavorite = !_favoritesOnly || _favoriteIds.contains(listing.id);
       return matchesCategory && matchesSearch && matchesFavorite;
     }).toList();
@@ -2837,7 +2893,11 @@ class _MarketHomePageState extends State<MarketHomePage> {
                 ],
               ),
               const SizedBox(height: 8),
-              if (_isLoading)
+              if (_isLoading && _listings.isNotEmpty) ...[
+                const LinearProgressIndicator(minHeight: 2),
+                const SizedBox(height: 8),
+              ],
+              if (_isLoading && _listings.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(24),
                   child: Center(child: CircularProgressIndicator()),
@@ -2893,7 +2953,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
               else
                 ...visibleListings.map(
                   (listing) => Card(
+                    clipBehavior: Clip.antiAlias,
                     child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                       leading: listing.photoUrls.isNotEmpty
                           ? ClipRRect(
                               borderRadius: BorderRadius.circular(8),
@@ -2901,6 +2963,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
                                 listing.photoUrls.first,
                                 width: 52,
                                 height: 52,
+                                cacheWidth: 180,
+                                cacheHeight: 180,
                                 fit: BoxFit.cover,
                                 loadingBuilder: (context, child, progress) =>
                                     progress == null
@@ -2918,7 +2982,11 @@ class _MarketHomePageState extends State<MarketHomePage> {
                               ),
                             )
                           : const CircleAvatar(child: Icon(Icons.inventory_2_outlined)),
-                      title: Text(listing.title),
+                      title: Text(
+                        listing.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       subtitle: Text(
                         listing.createdAt == null
                             ? '${t.text(listing.category)} • ${listing.price} ${listing.currency}'
