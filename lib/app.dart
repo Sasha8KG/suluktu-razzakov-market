@@ -970,6 +970,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     final client = _supabaseClient;
     final user = client?.auth.currentUser;
     List<_MarketListing> mine = [];
+    var loadFailed = false;
     if (client != null && user != null) {
       try {
         final rows = await client
@@ -980,7 +981,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
             .order('created_at', ascending: false);
         mine = (rows as List).map((row) => _MarketListing.fromJson(Map<String, dynamic>.from(row as Map))).toList();
       } catch (_) {
-        mine = _listings;
+        // Never show locally cached listings as if they belonged to this account.
+        mine = [];
+        loadFailed = true;
       }
     } else {
       mine = _listings;
@@ -1005,27 +1008,53 @@ class _MarketHomePageState extends State<MarketHomePage> {
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        _guideText('emptyCabinet'),
+                        loadFailed
+                            ? (widget.locale.languageCode == 'ru'
+                                ? 'Не удалось загрузить ваши объявления. Проверьте интернет и попробуйте ещё раз.'
+                                : widget.locale.languageCode == 'uz'
+                                    ? 'E’lonlaringizni yuklab bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.'
+                                    : widget.locale.languageCode == 'tg'
+                                        ? 'Боргирии эълонҳои шумо имкон нашуд. Интернетро санҷида, дубора кӯшиш кунед.'
+                                        : 'Жарыяларыңызды жүктөө мүмкүн болгон жок. Интернетти текшерип, кайра аракет кылыңыз.')
+                            : _guideText('emptyCabinet'),
                         textAlign: TextAlign.center,
                         style: Theme.of(dialogContext).textTheme.bodyLarge,
                       ),
                       const SizedBox(height: 18),
-                      FilledButton.icon(
-                        onPressed: () {
-                          Navigator.pop(dialogContext);
-                          _showAddListingDialog();
-                        },
-                        icon: const Icon(Icons.add),
-                        label: Text(
-                          widget.locale.languageCode == 'ru'
-                              ? 'Создать первое объявление'
-                              : widget.locale.languageCode == 'uz'
-                                  ? 'Birinchi e’lonni joylashtirish'
-                                  : widget.locale.languageCode == 'tg'
-                                      ? 'Эълони аввалро ҷойгир кунед'
-                                      : 'Биринчи жарыяны жайгаштыруу',
+                      if (loadFailed)
+                        FilledButton.icon(
+                          onPressed: () {
+                            Navigator.pop(dialogContext);
+                            _showMyListingsCabinet();
+                          },
+                          icon: const Icon(Icons.refresh),
+                          label: Text(
+                            widget.locale.languageCode == 'ru'
+                                ? 'Повторить загрузку'
+                                : widget.locale.languageCode == 'uz'
+                                    ? 'Qayta yuklash'
+                                    : widget.locale.languageCode == 'tg'
+                                        ? 'Аз нав боргирӣ кардан'
+                                        : 'Кайра жүктөө',
+                          ),
+                        )
+                      else
+                        FilledButton.icon(
+                          onPressed: () {
+                            Navigator.pop(dialogContext);
+                            _showAddListingDialog();
+                          },
+                          icon: const Icon(Icons.add),
+                          label: Text(
+                            widget.locale.languageCode == 'ru'
+                                ? 'Создать первое объявление'
+                                : widget.locale.languageCode == 'uz'
+                                    ? 'Birinchi e’lonni joylashtirish'
+                                    : widget.locale.languageCode == 'tg'
+                                        ? 'Эълони аввалро ҷойгир кунед'
+                                        : 'Биринчи жарыяны жайгаштыруу',
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 )
