@@ -80,4 +80,15 @@ void main() {
     }
   });
 
+  test('listing photo recovery messages are translated in all supported languages', () {
+    const keys = ['photoUploadFailed', 'listingSaveFailed'];
+    for (final locale in AppLocalizations.supportedLocales) {
+      final localizations = AppLocalizations(locale);
+      for (final key in keys) {
+        expect(localizations.text(key), isNot(key),
+            reason: 'Missing $key translation for ${locale.languageCode}');
+      }
+    }
+  });
+
 }

@@ -98,6 +98,8 @@ class AppLocalizations {
       'sortPriceHigh': 'Адегенде кымбаттары',
       'resultsFound': 'Табылды',
       'resetSearchFilters': 'Издөөнү жана чыпкаларды тазалоо',
+      'photoUploadFailed': 'Сүрөттөр жүктөлгөн жок. Сүрөттөрдү жана интернетти текшерип, кайра аракет кылыңыз.',
+      'listingSaveFailed': 'Жарыя серверде сакталган жок. Интернетти текшерип, кайра аракет кылыңыз.',
     },
     'ru': {
       'attachReceipt': 'Прикрепить чек об оплате',
@@ -184,6 +186,8 @@ class AppLocalizations {
       'sortPriceHigh': 'Сначала дороже',
       'resultsFound': 'Найдено',
       'resetSearchFilters': 'Сбросить поиск и фильтры',
+      'photoUploadFailed': 'Не удалось загрузить фотографии. Проверьте файлы и интернет, затем попробуйте снова.',
+      'listingSaveFailed': 'Объявление не сохранилось на сервере. Проверьте интернет и повторите попытку.',
     },
     'uz': {
       'attachReceipt': 'To‘lov chekini biriktirish',
@@ -270,6 +274,8 @@ class AppLocalizations {
       'sortPriceHigh': 'Avval qimmatlari',
       'resultsFound': 'Topildi',
       'resetSearchFilters': 'Qidiruv va filtrlarni tozalash',
+      'photoUploadFailed': 'Rasmlarni yuklab bo‘lmadi. Fayllar va internetni tekshirib, qayta urinib ko‘ring.',
+      'listingSaveFailed': 'E’lon serverda saqlanmadi. Internetni tekshirib, qayta urinib ko‘ring.',
     },
     'tg': {
       'attachReceipt': 'Замима кардани расиди пардохт',
@@ -356,6 +362,8 @@ class AppLocalizations {
       'sortPriceHigh': 'Аввал қиматҳо',
       'resultsFound': 'Ёфт шуд',
       'resetSearchFilters': 'Пок кардани ҷустуҷӯ ва филтрҳо',
+      'photoUploadFailed': 'Суратҳоро бор кардан нашуд. Файлҳо ва интернетро санҷида, аз нав кӯшиш кунед.',
+      'listingSaveFailed': 'Эълон дар сервер захира нашуд. Интернетро санҷида, аз нав кӯшиш кунед.',
     },
   };
 

@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'core/formatters/kyrgyz_phone_formatter.dart';
 import 'core/config/app_localizations.dart';
 import 'core/theme/app_theme.dart';
+import 'core/utils/listing_photo_utils.dart';
 
 class SuluktuMarketApp extends StatefulWidget {
   const SuluktuMarketApp({super.key});
@@ -1362,23 +1363,46 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     final user = client?.auth.currentUser;
     if (client == null || user == null || photos.isEmpty) return const [];
     final urls = <String>[];
-    for (var i = 0; i < photos.length; i++) {
-      final photo = photos[i];
-      final extension = photo.name.contains('.')
-          ? photo.name.split('.').last.toLowerCase()
-          : 'jpg';
-      final path = '${user.id}/$listingId/${DateTime.now().microsecondsSinceEpoch}_$i.$extension';
-      await client.storage.from('listing-photos').uploadBinary(
-            path,
-            await photo.readAsBytes(),
-            fileOptions: FileOptions(
-              contentType: photo.mimeType ?? 'image/jpeg',
-              upsert: true,
-            ),
-          );
-      urls.add(client.storage.from('listing-photos').getPublicUrl(path));
+    final storage = client.storage.from('listing-photos');
+    try {
+      for (var i = 0; i < photos.length; i++) {
+        final photo = photos[i];
+        final extension = ListingPhotoUtils.extensionFor(photo.name, photo.mimeType);
+        final path = '${user.id}/$listingId/${DateTime.now().microsecondsSinceEpoch}_$i.$extension';
+        final bytes = await photo.readAsBytes();
+        if (bytes.isEmpty) {
+          throw StateError('LISTING_PHOTO_EMPTY: selected photo has no data');
+        }
+        await storage.uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(
+            contentType: ListingPhotoUtils.contentTypeFor(photo.name, photo.mimeType),
+            upsert: false,
+          ),
+        );
+        urls.add(storage.getPublicUrl(path));
+      }
+      return urls;
+    } catch (_) {
+      await _removeUploadedListingPhotos(urls);
+      rethrow;
     }
-    return urls;
+  }
+
+  Future<void> _removeUploadedListingPhotos(List<String> urls) async {
+    final client = _supabaseClient;
+    if (client == null || urls.isEmpty) return;
+    final paths = urls
+        .map(ListingPhotoUtils.storagePathFromPublicUrl)
+        .whereType<String>()
+        .toList();
+    if (paths.isEmpty) return;
+    try {
+      await client.storage.from('listing-photos').remove(paths);
+    } catch (_) {
+      // Keep the original upload/publication error; cleanup is best-effort.
+    }
   }
 
   Future<bool> _deleteListingFromCloud(String id) async {
@@ -2233,10 +2257,9 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       uploadedPhotoUrls = await _uploadListingPhotos(selectedPhotos, result.id);
     } catch (_) {
       if (mounted) {
-        final lang = widget.locale.languageCode;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
-          lang == 'ru' ? 'Не удалось загрузить фотографии. Проверьте настройки хранилища Supabase.' : lang == 'uz' ? 'Rasmlarni yuklab bo‘lmadi. Supabase Storage sozlamalarini tekshiring.' : lang == 'tg' ? 'Боркунии суратҳо ноком шуд. Танзимоти Supabase Storage-ро санҷед.' : 'Сүрөттөр жүктөлгөн жок. Supabase Storage жөндөөлөрүн текшериңиз.'
-        )));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations(widget.locale).text('photoUploadFailed'))),
+        );
       }
       return;
     }
@@ -2258,6 +2281,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       insert: existing == null,
     );
     if (hasCloudAccount && !cloudSaved) {
+      await _removeUploadedListingPhotos(uploadedPhotoUrls);
       if (!mounted) return;
       final language = widget.locale.languageCode;
       final error = _lastCloudSaveError ?? '';
@@ -2277,13 +2301,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       : language == 'tg'
                           ? 'Эълони ройгон истифода шуд. Эълони навро пас аз 20 рӯз гузоред.'
                           : 'Акысыз жарыя колдонулду. Кийинкисин 20 күндөн кийин жарыялай аласыз.'
-              : language == 'ru'
-                  ? 'Не удалось опубликовать объявление на сервере. Проверьте подключение и настройки.'
-                  : language == 'uz'
-                      ? 'E’lon serverga joylanmadi. Internet va sozlamalarni tekshiring.'
-                      : language == 'tg'
-                          ? 'Эълон дар сервер нашр нашуд. Пайвастшавӣ ва танзимотро санҷед.'
-                          : 'Жарыя серверге жарыяланган жок. Интернетти жана жөндөөлөрдү текшериңиз.';
+              : AppLocalizations(widget.locale).text('listingSaveFailed');
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
       return;
     }
