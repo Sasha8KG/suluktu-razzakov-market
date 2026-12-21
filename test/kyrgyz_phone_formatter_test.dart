@@ -39,6 +39,23 @@ void main() {
       );
     });
 
+    test('creates an international dialing number from a formatted Kyrgyz number', () {
+      expect(KyrgyzPhoneFormatter.internationalDigits('+996 777 463 735'), '996777463735');
+    });
+
+    test('creates an international dialing number from a local number with zero', () {
+      expect(KyrgyzPhoneFormatter.internationalDigits('0777 463 735'), '996777463735');
+    });
+
+    test('does not duplicate the country code', () {
+      expect(KyrgyzPhoneFormatter.internationalDigits('996777463735'), '996777463735');
+    });
+
+    test('rejects incomplete international dialing numbers', () {
+      expect(KyrgyzPhoneFormatter.internationalDigits('+996 777 463 73'), isEmpty);
+      expect(KyrgyzPhoneFormatter.internationalDigits(''), isEmpty);
+    });
+
     test('keeps a partially entered number editable without changing the prefix', () {
       expect(KyrgyzPhoneFormatter.format('0777'), '+996 777');
       expect(KyrgyzPhoneFormatter.format('996 777'), '+996 777');

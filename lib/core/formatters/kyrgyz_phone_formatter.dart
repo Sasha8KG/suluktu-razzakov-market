@@ -10,6 +10,11 @@ class KyrgyzPhoneFormatter extends TextInputFormatter {
     return digits.length > 9 ? digits.substring(0, 9) : digits;
   }
 
+  static String internationalDigits(String value) {
+    final digits = subscriberDigits(value);
+    return digits.length == 9 ? '996$digits' : '';
+  }
+
   static String format(String value) {
     final digits = subscriberDigits(value);
     if (digits.isEmpty) return '+996';
