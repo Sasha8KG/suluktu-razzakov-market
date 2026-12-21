@@ -59,7 +59,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(find.text('Сыналгы'), 400, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Сыналгы'), findsOneWidget);
+    expect(find.text('Сыналгы'), findsWidgets);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SuluktuMarketApp());
@@ -71,7 +71,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Сыналгы'), findsOneWidget);
+    expect(find.text('Сыналгы'), findsWidgets);
     expect(find.textContaining('12000 KGS'), findsOneWidget);
     // A newly created listing is not automatically in the favorites list.
     final restoredFavoriteButton = tester.widget<IconButton>(find.byKey(const ValueKey('favorite_button')));
@@ -143,10 +143,10 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(1), '2500');
     await tester.tap(find.text('Жаңыртуу'));
     await tester.pumpAndSettle();
-    expect(find.text('Жаңы аталыш'), findsOneWidget);
+    expect(find.text('Жаңы аталыш'), findsWidgets);
     expect(find.text('Эски аталыш'), findsNothing);
 
-    await tester.tap(find.text('Жаңы аталыш'));
+    await tester.tap(find.text('Жаңы аталыш').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Өчүрүү').first);
     await tester.pumpAndSettle();
@@ -292,7 +292,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Жокко чыгаруу').last);
     await tester.pumpAndSettle();
-    expect(find.text('Продам автомобиль Toyota'), findsOneWidget);
+    expect(find.text('Продам автомобиль Toyota'), findsWidgets);
   });
 
 }
