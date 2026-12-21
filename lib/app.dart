@@ -3238,12 +3238,12 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               icon: const Icon(Icons.markunread_outlined),
             ),
             IconButton(
-              tooltip: widget.locale.languageCode == 'ru' ? 'Мой профиль' : widget.locale.languageCode == 'uz' ? 'Mening profilim' : widget.locale.languageCode == 'tg' ? 'Профили ман' : 'Менин профилим',
+              tooltip: t.text('myProfile'),
               onPressed: _showProfileDialog,
               icon: const Icon(Icons.account_circle_outlined),
             ),
             IconButton(
-              tooltip: widget.locale.languageCode == 'ru' ? 'Выйти из аккаунта' : widget.locale.languageCode == 'uz' ? 'Hisobdan chiqish' : widget.locale.languageCode == 'tg' ? 'Баромадан' : 'Аккаунттан чыгуу',
+              tooltip: t.text('signOut'),
               onPressed: _signOut,
               icon: const Icon(Icons.logout),
             ),
@@ -3260,13 +3260,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               icon: const Icon(Icons.admin_panel_settings_outlined),
             ),
           IconButton(
-            tooltip: widget.locale.languageCode == 'ru'
-                ? 'Обновить объявления'
-                : widget.locale.languageCode == 'uz'
-                    ? 'E’lonlarni yangilash'
-                    : widget.locale.languageCode == 'tg'
-                        ? 'Нав кардани эълонҳо'
-                        : 'Жарыяларды жаңыртуу',
+            tooltip: t.text('refreshListings'),
             onPressed: _isLoading ? null : _refreshMarketplace,
             icon: const Icon(Icons.refresh),
           ),
@@ -3277,7 +3271,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
           ),
           IconButton(
             key: const ValueKey('favorites_filter_button'),
-            tooltip: _formText('favorites'),
+            tooltip: t.text('favorites'),
             onPressed: () => setState(() => _favoritesOnly = !_favoritesOnly),
             color: _favoritesOnly ? Theme.of(context).colorScheme.primary : null,
             icon: Icon(_favoritesOnly ? Icons.favorite : Icons.favorite_border),
@@ -3351,7 +3345,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                         suffixIcon: _searchQuery.isEmpty
                             ? null
                             : IconButton(
-                                tooltip: widget.locale.languageCode == 'ru' ? 'Очистить поиск' : widget.locale.languageCode == 'uz' ? 'Qidiruvni tozalash' : widget.locale.languageCode == 'tg' ? 'Пок кардани ҷустуҷӯ' : 'Издөөнү тазалоо',
+                                tooltip: t.text('clearSearch'),
                                 onPressed: () {
                                   _searchController.clear();
                                   setState(() => _searchQuery = '');
@@ -3555,20 +3549,14 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                     ),
                   ),
                   PopupMenuButton<String>(
-                    tooltip: widget.locale.languageCode == 'ru'
-                        ? 'Сортировка объявлений'
-                        : widget.locale.languageCode == 'uz'
-                            ? 'E’lonlarni saralash'
-                            : widget.locale.languageCode == 'tg'
-                                ? 'Мураттабсозии эълонҳо'
-                                : 'Жарыяларды иреттөө',
+                    tooltip: t.text('sortListings'),
                     initialValue: _listingSortMode,
                     onSelected: (value) => setState(() => _listingSortMode = value),
                     icon: const Icon(Icons.sort),
                     itemBuilder: (context) => [
-                      PopupMenuItem(value: 'newest', child: Text(widget.locale.languageCode == 'ru' ? 'Сначала новые' : widget.locale.languageCode == 'uz' ? 'Avval yangilari' : widget.locale.languageCode == 'tg' ? 'Аввал навҳо' : 'Адегенде жаңылары')),
-                      PopupMenuItem(value: 'priceLow', child: Text(widget.locale.languageCode == 'ru' ? 'Сначала дешевле' : widget.locale.languageCode == 'uz' ? 'Avval arzonlari' : widget.locale.languageCode == 'tg' ? 'Аввал арзонҳо' : 'Адегенде арзандары')),
-                      PopupMenuItem(value: 'priceHigh', child: Text(widget.locale.languageCode == 'ru' ? 'Сначала дороже' : widget.locale.languageCode == 'uz' ? 'Avval qimmatlari' : widget.locale.languageCode == 'tg' ? 'Аввал қиматҳо' : 'Адегенде кымбаттары')),
+                      PopupMenuItem(value: 'newest', child: Text(t.text('sortNewest'))),
+                      PopupMenuItem(value: 'priceLow', child: Text(t.text('sortPriceLow'))),
+                      PopupMenuItem(value: 'priceHigh', child: Text(t.text('sortPriceHigh'))),
                     ],
                   ),
                   Container(
@@ -3578,13 +3566,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      widget.locale.languageCode == 'ru'
-                          ? 'Найдено: ${visibleListings.length}'
-                          : widget.locale.languageCode == 'uz'
-                              ? 'Topildi: ${visibleListings.length}'
-                              : widget.locale.languageCode == 'tg'
-                                  ? 'Ёфт шуд: ${visibleListings.length}'
-                                  : 'Табылды: ${visibleListings.length}',
+                      '${t.text('resultsFound')}: ${visibleListings.length}',
                       style: Theme.of(context).textTheme.labelMedium,
                     ),
                   ),
@@ -3636,13 +3618,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                             },
                             icon: const Icon(Icons.filter_alt_off),
                             label: Text(
-                              widget.locale.languageCode == 'ru'
-                                  ? 'Сбросить поиск и фильтры'
-                                  : widget.locale.languageCode == 'uz'
-                                      ? 'Qidiruv va filtrlarni tozalash'
-                                      : widget.locale.languageCode == 'tg'
-                                          ? 'Пок кардани ҷустуҷӯ ва филтрҳо'
-                                          : 'Издөөнү жана чыпкаларды тазалоо',
+                              t.text('resetSearchFilters'),
                             ),
                           ),
                         ],
@@ -3696,21 +3672,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       ),
                       trailing: IconButton(
                         key: const ValueKey('favorite_button'),
-                        tooltip: _favoriteIds.contains(listing.id)
-                            ? widget.locale.languageCode == 'ru'
-                                ? 'Убрать из избранного'
-                                : widget.locale.languageCode == 'uz'
-                                    ? 'Saralanganlardan olib tashlash'
-                                    : widget.locale.languageCode == 'tg'
-                                        ? 'Аз маҳбубҳо хориҷ кардан'
-                                        : 'Тандалгандардан алып салуу'
-                            : widget.locale.languageCode == 'ru'
-                                ? 'В избранное'
-                                : widget.locale.languageCode == 'uz'
-                                    ? 'Saralanganlarga qo‘shish'
-                                    : widget.locale.languageCode == 'tg'
-                                        ? 'Ба маҳбубҳо илова кардан'
-                                        : 'Тандалгандарга кошуу',
+                        tooltip: t.text(_favoriteIds.contains(listing.id) ? 'removeFavorite' : 'addFavorite'),
                         onPressed: () => _toggleFavorite(listing),
                         icon: Icon(
                           _favoriteIds.contains(listing.id) ? Icons.favorite : Icons.favorite_border,

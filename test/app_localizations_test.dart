@@ -69,4 +69,15 @@ void main() {
     }
   });
 
+  test('home controls and listing sorting are translated in all supported languages', () {
+    const keys = ["myProfile","signOut","refreshListings","clearSearch","addFavorite","removeFavorite","sortListings","sortNewest","sortPriceLow","sortPriceHigh","resultsFound","resetSearchFilters"];
+    for (final locale in AppLocalizations.supportedLocales) {
+      final localizations = AppLocalizations(locale);
+      for (final key in keys) {
+        expect(localizations.text(key), isNot(key),
+            reason: 'Missing $key translation for ${locale.languageCode}');
+      }
+    }
+  });
+
 }
