@@ -2345,8 +2345,31 @@ class _MarketHomePageState extends State<MarketHomePage> {
   String _responseTimeLabel(dynamic value) {
     final minutes = (value as num?)?.round() ?? 0;
     if (minutes <= 0) return _formText('responseUnknown');
-    if (minutes < 60) return '${_formText('responseTime')}: $minutes мин.';
-    return '${_formText('responseTime')}: ${minutes ~/ 60} ч ${minutes % 60} мин.';
+    final language = widget.locale.languageCode;
+    final minuteUnit = language == 'ru'
+        ? 'мин.'
+        : language == 'uz'
+            ? 'daq.'
+            : language == 'tg'
+                ? 'дақ.'
+                : 'мүн.';
+    final hourUnit = language == 'ru'
+        ? 'ч'
+        : language == 'uz'
+            ? 'soat'
+            : language == 'tg'
+                ? 'соат'
+                : 'саат';
+    final duration = minutes < 60
+        ? '$minutes $minuteUnit'
+        : '${minutes ~/ 60} $hourUnit ${minutes % 60} $minuteUnit';
+    return '${_formText('responseTime')}: $duration';
+  }
+
+  String _formatMessageTime(dynamic rawDate) {
+    final date = DateTime.tryParse(rawDate?.toString() ?? '')?.toLocal();
+    if (date == null) return '';
+    return '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
   }
 
   Future<void> _showSellerInbox() async {
@@ -2357,6 +2380,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       final conversations = await client
           .from('marketplace_conversations')
           .select('id,listing_id,buyer_id,seller_id,created_at')
+          .or('buyer_id.eq.${user.id},seller_id.eq.${user.id}')
           .order('created_at', ascending: false);
       if (conversations.isEmpty) {
         if (!mounted) return;
@@ -2378,17 +2402,31 @@ class _MarketHomePageState extends State<MarketHomePage> {
           .inFilter('id', listingIds);
       final lastRows = await client
           .from('marketplace_messages')
-          .select('conversation_id,body,created_at')
+          .select('conversation_id,body,sender_id,created_at')
           .inFilter('conversation_id', conversationIds)
           .order('created_at', ascending: false);
       final listingsById = {
         for (final row in listingRows) row['id'].toString(): Map<String, dynamic>.from(row),
       };
-      final latestByConversation = <String, String>{};
+      final latestByConversation = <String, Map<String, dynamic>>{};
       for (final row in lastRows) {
-        latestByConversation.putIfAbsent(row['conversation_id'].toString(), () => row['body'].toString());
+        latestByConversation.putIfAbsent(
+          row['conversation_id'].toString(),
+          () => Map<String, dynamic>.from(row),
+        );
       }
-      final items = conversations.where((row) => listingsById.containsKey(row['listing_id'].toString())).toList();
+      final items = conversations
+          .where((row) => listingsById.containsKey(row['listing_id'].toString()))
+          .toList()
+        ..sort((a, b) {
+          final aLatest = latestByConversation[a['id'].toString()];
+          final bLatest = latestByConversation[b['id'].toString()];
+          final aDate = DateTime.tryParse(aLatest?['created_at']?.toString() ?? '') ??
+              DateTime.tryParse(a['created_at'].toString()) ?? DateTime(2000);
+          final bDate = DateTime.tryParse(bLatest?['created_at']?.toString() ?? '') ??
+              DateTime.tryParse(b['created_at'].toString()) ?? DateTime(2000);
+          return bDate.compareTo(aDate);
+        });
       if (!mounted) return;
       await showDialog<void>(
         context: context,
@@ -2406,12 +2444,33 @@ class _MarketHomePageState extends State<MarketHomePage> {
                       final conversation = items[index];
                       final listingData = listingsById[conversation['listing_id'].toString()]!;
                       final listing = _MarketListing.fromJson(listingData);
-                      final preview = latestByConversation[conversation['id'].toString()] ?? _formText('chatEmpty');
+                      final latest = latestByConversation[conversation['id'].toString()];
+                      final previewBody = latest?['body']?.toString() ?? _formText('chatEmpty');
+                      final ownPrefix = widget.locale.languageCode == 'ru'
+                          ? 'Вы: '
+                          : widget.locale.languageCode == 'uz'
+                              ? 'Siz: '
+                              : widget.locale.languageCode == 'tg'
+                                  ? 'Шумо: '
+                                  : 'Сиз: ';
+                      final preview = latest != null && latest['sender_id'] == user.id
+                          ? '$ownPrefix$previewBody'
+                          : previewBody;
                       return ListTile(
                         leading: const CircleAvatar(child: Icon(Icons.chat_bubble_outline)),
                         title: Text(listing.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                         subtitle: Text(preview, maxLines: 2, overflow: TextOverflow.ellipsis),
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (latest?['created_at'] != null)
+                              Text(
+                                _formatMessageTime(latest!['created_at']),
+                                style: Theme.of(context).textTheme.labelSmall,
+                              ),
+                            const Icon(Icons.chevron_right),
+                          ],
+                        ),
                         onTap: () {
                           Navigator.pop(dialogContext);
                           _openSellerChat(listing, existingConversationId: conversation['id'].toString());
@@ -2505,9 +2564,10 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     child: messages.isEmpty
                         ? Center(child: Text(_formText('chatEmpty')))
                         : ListView.builder(
+                            reverse: true,
                             itemCount: messages.length,
                             itemBuilder: (context, index) {
-                              final message = messages[index];
+                              final message = messages[messages.length - 1 - index];
                               final mine = message['sender_id'] == user.id;
                               return Align(
                                 alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
@@ -2519,7 +2579,21 @@ class _MarketHomePageState extends State<MarketHomePage> {
                                     color: mine ? Theme.of(context).colorScheme.primaryContainer : Theme.of(context).colorScheme.surfaceContainerHighest,
                                     borderRadius: BorderRadius.circular(12),
                                   ),
-                                  child: Text(message['body'].toString()),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(message['body'].toString()),
+                                      const SizedBox(height: 3),
+                                      Align(
+                                        alignment: Alignment.centerRight,
+                                        child: Text(
+                                          _formatMessageTime(message['created_at']),
+                                          style: Theme.of(context).textTheme.labelSmall,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               );
                             },
@@ -2601,12 +2675,27 @@ class _MarketHomePageState extends State<MarketHomePage> {
                               ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_formText('ratingSaved'))));
                             }
                           } catch (_) {
-                            if (dialogContext.mounted) setDialogState(() => errorText = 'Не удалось сохранить оценку.');
+                            if (dialogContext.mounted) {
+                              final language = widget.locale.languageCode;
+                              setDialogState(() => errorText = language == 'ru'
+                                  ? 'Не удалось сохранить оценку. Проверьте интернет.'
+                                  : language == 'uz'
+                                      ? 'Baho saqlanmadi. Internetni tekshiring.'
+                                      : language == 'tg'
+                                          ? 'Баҳо нигоҳ дошта нашуд. Интернетро санҷед.'
+                                          : 'Баалоо сакталган жок. Интернетти текшериңиз.');
+                            }
                           } finally {
                             if (dialogContext.mounted) setDialogState(() => ratingSaving = false);
                           }
                         },
-                        child: Text(_formText('sendMessage')),
+                        child: Text(widget.locale.languageCode == 'ru'
+                            ? 'Оценить'
+                            : widget.locale.languageCode == 'uz'
+                                ? 'Baholash'
+                                : widget.locale.languageCode == 'tg'
+                                    ? 'Баҳо додан'
+                                    : 'Баалоо'),
                       ),
                     ],
                   ),                  ],
