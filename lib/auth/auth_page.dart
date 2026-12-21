@@ -373,6 +373,10 @@ class _AuthPageState extends State<AuthPage> {
           labelText: _tr('Жаңы сырсөз','Новый пароль','Yangi parol','Рамзи нав'),
           border: const OutlineInputBorder(),
           prefixIcon: const Icon(Icons.lock_outline),
+          suffixIcon: IconButton(
+            onPressed: () => setState(() => _hideNewPassword = !_hideNewPassword),
+            icon: Icon(_hideNewPassword ? Icons.visibility : Icons.visibility_off),
+          ),
         ),
       ),
       const SizedBox(height: 12),
@@ -388,6 +392,10 @@ class _AuthPageState extends State<AuthPage> {
           labelText: _tr('Жаңы сырсөздү кайталаңыз','Повторите новый пароль','Yangi parolni takrorlang','Рамзи навро такрор кунед'),
           border: const OutlineInputBorder(),
           prefixIcon: const Icon(Icons.lock_outline),
+          suffixIcon: IconButton(
+            onPressed: () => setState(() => _hideConfirmPassword = !_hideConfirmPassword),
+            icon: Icon(_hideConfirmPassword ? Icons.visibility : Icons.visibility_off),
+          ),
         ),
       ),
       if (_message != null) ...[const SizedBox(height: 12), Text(_message!, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.primary))],
