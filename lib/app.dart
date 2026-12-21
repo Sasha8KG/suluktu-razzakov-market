@@ -1611,7 +1611,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'favorites': 'Тандалгандар',
       'noFavorites': 'Тандалган жарыялар азырынча жок.',
         'noFavoriteMatches': 'Тандалган жарыялар учурдагы издөө же чыпкаларга туура келбейт.',
-      'sellerPhone': 'Сатуучунун телефону', 'invalidPhone': 'Телефон номерин туура жазыңыз', 'sellerContact': 'Сатуучу менен байланышуу', 'noSellerPhone': 'Сатуучу телефон номерин көрсөткөн эмес.', 'copyPhone': 'Номерди көчүрүү', 'phoneCopied': 'Телефон номери көчүрүлдү', 'callSeller': 'Чалуу', 'publishedAt': 'Жарыяланган күнү', 'tapPhoto': 'Сүрөттү чоңойтуу үчүн басыңыз', 'noDescription': 'Сүрөттөмө берилген эмес.', 'contactOpenError': 'Байланыш колдонмосун ачуу мүмкүн болгон жок.', 'registeredPhoneOnly': 'Бул талаада каттоодо көрсөткөн өз номериңиз колдонулат.', 'profilePhoneMissing': 'Адегенде профилде Кыргызстан номерин сактаңыз.', 'legalTerms': 'Мен жарыялоо эрежелерине макулмун.', 'legalTermsDetail': 'Мыйзамсыз товарларды сатпайм. Мыйзам бузулган учурда Кыргыз Республикасынын мыйзамдары боюнча жеке жоопкерчилик тартам.', 'acceptTermsRequired': 'Жарыяны жарыялоо үчүн шарттарга макул болуңуз.', 'featuredListings': 'Актуалдуу жарыялар', 'noFeaturedListings': 'Азырынча актуалдуу жарыялар жок.', 'categoriesExpand': 'Дагы категориялар', 'categoriesCollapse': 'Жыйноо', 'messageSeller': 'Жеке билдирүү', 'sellerRating': 'Сатуучунун рейтинги', 'responseTime': 'Орточо жооп берүү убактысы', 'sendMessage': 'Жөнөтүү', 'messageHint': 'Билдирүү жазыңыз', 'chatEmpty': 'Азырынча билдирүү жок.', 'rateSeller': 'Жооп берүү ылдамдыгын баалаңыз', 'ratingSaved': 'Баалооңуз сакталды.', 'signInToMessage': 'Сатуучуга жазуу үчүн аккаунтка кириңиз.', 'cannotMessageSelf': 'Өз жарыяңызга билдирүү жаза албайсыз.', 'responseUnknown': 'Жооп берүү убактысы азырынча белгисиз.', 'listingSubjectChanged': 'Жарыянын темасын өзгөртүүгө болбойт. Башка товарды сатуу үчүн жаңы жарыя түзүңүз.'
+      'sellerPhone': 'Сатуучунун телефону', 'invalidPhone': 'Телефон номерин туура жазыңыз', 'sellerContact': 'Сатуучу менен байланышуу', 'noSellerPhone': 'Сатуучу телефон номерин көрсөткөн эмес.', 'copyPhone': 'Номерди көчүрүү', 'phoneCopied': 'Телефон номери көчүрүлдү', 'callSeller': 'Чалуу', 'publishedAt': 'Жарыяланган күнү', 'tapPhoto': 'Сүрөттү чоңойтуу үчүн басыңыз', 'noDescription': 'Сүрөттөмө берилген эмес.', 'contactOpenError': 'Байланыш колдонмосун ачуу мүмкүн болгон жок.', 'registeredPhoneOnly': 'Бул талаада каттоодо көрсөткөн өз номериңиз колдонулат.', 'profilePhoneMissing': 'Адегенде профилде Кыргызстан номерин сактаңыз.', 'legalTerms': 'Мен жарыялоо эрежелерине макулмун.', 'legalTermsDetail': 'Мыйзамсыз товарларды сатпайм. Мыйзам бузулган учурда Кыргыз Республикасынын мыйзамдары боюнча жеке жоопкерчилик тартам.', 'acceptTermsRequired': 'Жарыяны жарыялоо үчүн шарттарга макул болуңуз.', 'featuredListings': 'Актуалдуу жарыялар', 'noFeaturedListings': 'Азырынча актуалдуу жарыялар жок.', 'categoriesExpand': 'Дагы категориялар', 'categoriesCollapse': 'Жыйноо', 'messagesInbox': 'Билдирүүлөр', 'messageSeller': 'Жеке билдирүү', 'sellerRating': 'Сатуучунун рейтинги', 'responseTime': 'Орточо жооп берүү убактысы', 'sendMessage': 'Жөнөтүү', 'messageHint': 'Билдирүү жазыңыз', 'chatEmpty': 'Азырынча билдирүү жок.', 'rateSeller': 'Жооп берүү ылдамдыгын баалаңыз', 'ratingSaved': 'Баалооңуз сакталды.', 'signInToMessage': 'Сатуучуга жазуу үчүн аккаунтка кириңиз.', 'cannotMessageSelf': 'Өз жарыяңызга билдирүү жаза албайсыз.', 'responseUnknown': 'Жооп берүү убактысы азырынча белгисиз.', 'listingSubjectChanged': 'Жарыянын темасын өзгөртүүгө болбойт. Башка товарды сатуу үчүн жаңы жарыя түзүңүз.'
       },
       'ru': {
         'title': 'Название',
@@ -1635,7 +1635,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'favorites': 'Избранное',
       'noFavorites': 'В избранном пока нет объявлений.',
         'noFavoriteMatches': 'Избранные объявления не подходят под текущий поиск или фильтры.',
-      'sellerPhone': 'Телефон продавца', 'invalidPhone': 'Введите корректный номер телефона', 'sellerContact': 'Связаться с продавцом', 'noSellerPhone': 'Продавец не указал номер телефона.', 'copyPhone': 'Копировать номер', 'phoneCopied': 'Номер телефона скопирован', 'callSeller': 'Позвонить', 'publishedAt': 'Дата публикации', 'tapPhoto': 'Нажмите на фото, чтобы увеличить', 'noDescription': 'Описание не указано.', 'contactOpenError': 'Не удалось открыть приложение для связи.', 'registeredPhoneOnly': 'Здесь используется только номер, указанный при регистрации.', 'profilePhoneMissing': 'Сначала сохраните номер Кыргызстана в профиле.', 'legalTerms': 'Я согласен с условиями публикации.', 'legalTermsDetail': 'Я не буду продавать запрещённые товары. За нарушение закона несу личную ответственность по законодательству Кыргызской Республики.', 'acceptTermsRequired': 'Для публикации необходимо согласиться с условиями.', 'featuredListings': 'Актуальные объявления', 'noFeaturedListings': 'Пока нет актуальных объявлений.', 'categoriesExpand': 'Все категории', 'categoriesCollapse': 'Свернуть', 'messageSeller': 'Написать в личку', 'sellerRating': 'Рейтинг продавца', 'responseTime': 'Среднее время ответа', 'sendMessage': 'Отправить', 'messageHint': 'Напишите сообщение', 'chatEmpty': 'Сообщений пока нет.', 'rateSeller': 'Оцените скорость ответа', 'ratingSaved': 'Ваша оценка сохранена.', 'signInToMessage': 'Войдите в аккаунт, чтобы написать продавцу.', 'cannotMessageSelf': 'Нельзя написать самому себе.', 'responseUnknown': 'Время ответа пока неизвестно.', 'listingSubjectChanged': 'Нельзя менять предмет продажи в уже опубликованном объявлении. Для другого товара или недвижимости создайте новое объявление.'
+      'sellerPhone': 'Телефон продавца', 'invalidPhone': 'Введите корректный номер телефона', 'sellerContact': 'Связаться с продавцом', 'noSellerPhone': 'Продавец не указал номер телефона.', 'copyPhone': 'Копировать номер', 'phoneCopied': 'Номер телефона скопирован', 'callSeller': 'Позвонить', 'publishedAt': 'Дата публикации', 'tapPhoto': 'Нажмите на фото, чтобы увеличить', 'noDescription': 'Описание не указано.', 'contactOpenError': 'Не удалось открыть приложение для связи.', 'registeredPhoneOnly': 'Здесь используется только номер, указанный при регистрации.', 'profilePhoneMissing': 'Сначала сохраните номер Кыргызстана в профиле.', 'legalTerms': 'Я согласен с условиями публикации.', 'legalTermsDetail': 'Я не буду продавать запрещённые товары. За нарушение закона несу личную ответственность по законодательству Кыргызской Республики.', 'acceptTermsRequired': 'Для публикации необходимо согласиться с условиями.', 'featuredListings': 'Актуальные объявления', 'noFeaturedListings': 'Пока нет актуальных объявлений.', 'categoriesExpand': 'Все категории', 'categoriesCollapse': 'Свернуть', 'messagesInbox': 'Сообщения', 'messageSeller': 'Написать в личку', 'sellerRating': 'Рейтинг продавца', 'responseTime': 'Среднее время ответа', 'sendMessage': 'Отправить', 'messageHint': 'Напишите сообщение', 'chatEmpty': 'Сообщений пока нет.', 'rateSeller': 'Оцените скорость ответа', 'ratingSaved': 'Ваша оценка сохранена.', 'signInToMessage': 'Войдите в аккаунт, чтобы написать продавцу.', 'cannotMessageSelf': 'Нельзя написать самому себе.', 'responseUnknown': 'Время ответа пока неизвестно.', 'listingSubjectChanged': 'Нельзя менять предмет продажи в уже опубликованном объявлении. Для другого товара или недвижимости создайте новое объявление.'
       },
       'uz': {
         'title': 'Nomi',
@@ -1659,7 +1659,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'favorites': 'Saralanganlar',
       'noFavorites': 'Hozircha saralangan e’lonlar yo‘q.',
         'noFavoriteMatches': 'Saralangan e’lonlar joriy qidiruv yoki filtrlarga mos kelmadi.',
-      'sellerPhone': 'Sotuvchining telefoni', 'invalidPhone': 'Telefon raqamini to‘g‘ri kiriting', 'sellerContact': 'Sotuvchi bilan bog‘lanish', 'noSellerPhone': 'Sotuvchi telefon raqamini ko‘rsatmagan.', 'copyPhone': 'Raqamni nusxalash', 'phoneCopied': 'Telefon raqami nusxalandi', 'callSeller': 'Qo‘ng‘iroq qilish', 'publishedAt': 'E’lon sanasi', 'tapPhoto': 'Kattalashtirish uchun rasmni bosing', 'noDescription': 'Tavsif kiritilmagan.', 'contactOpenError': 'Aloqa ilovasini ochib bo‘lmadi.', 'registeredPhoneOnly': 'Bu yerda faqat ro‘yxatdan o‘tishda ko‘rsatilgan raqamingiz ishlatiladi.', 'profilePhoneMissing': 'Avval profilda Qirg‘iziston raqamini saqlang.', 'legalTerms': 'E’lon joylash shartlariga roziman.', 'legalTermsDetail': 'Taqiqlangan mahsulotlarni sotmayman. Qonun buzilgan taqdirda Qirg‘iz Respublikasi qonunlariga muvofiq shaxsan javob beraman.', 'acceptTermsRequired': 'E’lon joylash uchun shartlarga rozilik bering.', 'featuredListings': 'Dolzarb e’lonlar', 'noFeaturedListings': 'Hozircha dolzarb e’lonlar yo‘q.', 'categoriesExpand': 'Barcha kategoriyalar', 'categoriesCollapse': 'Yig‘ish', 'messageSeller': 'Shaxsiy xabar', 'sellerRating': 'Sotuvchi reytingi', 'responseTime': 'O‘rtacha javob vaqti', 'sendMessage': 'Yuborish', 'messageHint': 'Xabar yozing', 'chatEmpty': 'Hozircha xabar yo‘q.', 'rateSeller': 'Javob tezligini baholang', 'ratingSaved': 'Bahoyingiz saqlandi.', 'signInToMessage': 'Sotuvchiga yozish uchun hisobga kiring.', 'cannotMessageSelf': 'O‘zingizga xabar yubora olmaysiz.', 'responseUnknown': 'Javob vaqti hozircha noma’lum.', 'listingSubjectChanged': 'Joylangan e’londagi sotilayotgan mahsulotni o‘zgartirib bo‘lmaydi. Boshqa mahsulot yoki uy-joy uchun yangi e’lon yarating.'
+      'sellerPhone': 'Sotuvchining telefoni', 'invalidPhone': 'Telefon raqamini to‘g‘ri kiriting', 'sellerContact': 'Sotuvchi bilan bog‘lanish', 'noSellerPhone': 'Sotuvchi telefon raqamini ko‘rsatmagan.', 'copyPhone': 'Raqamni nusxalash', 'phoneCopied': 'Telefon raqami nusxalandi', 'callSeller': 'Qo‘ng‘iroq qilish', 'publishedAt': 'E’lon sanasi', 'tapPhoto': 'Kattalashtirish uchun rasmni bosing', 'noDescription': 'Tavsif kiritilmagan.', 'contactOpenError': 'Aloqa ilovasini ochib bo‘lmadi.', 'registeredPhoneOnly': 'Bu yerda faqat ro‘yxatdan o‘tishda ko‘rsatilgan raqamingiz ishlatiladi.', 'profilePhoneMissing': 'Avval profilda Qirg‘iziston raqamini saqlang.', 'legalTerms': 'E’lon joylash shartlariga roziman.', 'legalTermsDetail': 'Taqiqlangan mahsulotlarni sotmayman. Qonun buzilgan taqdirda Qirg‘iz Respublikasi qonunlariga muvofiq shaxsan javob beraman.', 'acceptTermsRequired': 'E’lon joylash uchun shartlarga rozilik bering.', 'featuredListings': 'Dolzarb e’lonlar', 'noFeaturedListings': 'Hozircha dolzarb e’lonlar yo‘q.', 'categoriesExpand': 'Barcha kategoriyalar', 'categoriesCollapse': 'Yig‘ish', 'messagesInbox': 'Xabarlar', 'messageSeller': 'Shaxsiy xabar', 'sellerRating': 'Sotuvchi reytingi', 'responseTime': 'O‘rtacha javob vaqti', 'sendMessage': 'Yuborish', 'messageHint': 'Xabar yozing', 'chatEmpty': 'Hozircha xabar yo‘q.', 'rateSeller': 'Javob tezligini baholang', 'ratingSaved': 'Bahoyingiz saqlandi.', 'signInToMessage': 'Sotuvchiga yozish uchun hisobga kiring.', 'cannotMessageSelf': 'O‘zingizga xabar yubora olmaysiz.', 'responseUnknown': 'Javob vaqti hozircha noma’lum.', 'listingSubjectChanged': 'Joylangan e’londagi sotilayotgan mahsulotni o‘zgartirib bo‘lmaydi. Boshqa mahsulot yoki uy-joy uchun yangi e’lon yarating.'
       },
       'tg': {
         'title': 'Ном',
@@ -1683,7 +1683,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'favorites': 'Маҳбубҳо',
       'noFavorites': 'Ҳоло эълони маҳбуб нест.',
         'noFavoriteMatches': 'Эълонҳои маҳбуб ба ҷустуҷӯ ё филтрҳои ҷорӣ мувофиқат намекунанд.',
-      'sellerPhone': 'Телефони фурӯшанда', 'invalidPhone': 'Рақами телефонро дуруст ворид кунед', 'sellerContact': 'Тамос бо фурӯшанда', 'noSellerPhone': 'Фурӯшанда рақами телефонро нишон надодааст.', 'copyPhone': 'Нусхабардории рақам', 'phoneCopied': 'Рақами телефон нусхабардорӣ шуд', 'callSeller': 'Занг задан', 'publishedAt': 'Санаи нашр', 'tapPhoto': 'Барои калон кардан ба сурат пахш кунед', 'noDescription': 'Тавсиф нишон дода нашудааст.', 'contactOpenError': 'Кушодани барномаи тамос имкон нашуд.', 'registeredPhoneOnly': 'Дар ин майдон танҳо рақами ҳангоми бақайдгирӣ воридшуда истифода мешавад.', 'profilePhoneMissing': 'Аввал рақами Қирғизистонро дар профил захира кунед.', 'legalTerms': 'Ман ба шартҳои нашр розӣ ҳастам.', 'legalTermsDetail': 'Моли ғайриқонунӣ намефурӯшам. Дар сурати вайрон кардани қонун тибқи қонунгузории Ҷумҳурии Қирғизистон шахсан ҷавобгар мешавам.', 'acceptTermsRequired': 'Барои нашр ба шартҳо розӣ шавед.', 'featuredListings': 'Эълонҳои муҳим', 'noFeaturedListings': 'Ҳоло эълони муҳим нест.', 'categoriesExpand': 'Ҳамаи категорияҳо', 'categoriesCollapse': 'Пинҳон кардан', 'messageSeller': 'Паёми шахсӣ', 'sellerRating': 'Рейтинги фурӯшанда', 'responseTime': 'Вақти миёнаи ҷавоб', 'sendMessage': 'Фиристодан', 'messageHint': 'Паём нависед', 'chatEmpty': 'Ҳоло паём нест.', 'rateSeller': 'Суръати ҷавобро баҳогузорӣ кунед', 'ratingSaved': 'Баҳои шумо захира шуд.', 'signInToMessage': 'Барои навиштан ба фурӯшанда ворид шавед.', 'cannotMessageSelf': 'Ба худ паём фиристода наметавонед.', 'responseUnknown': 'Вақти ҷавоб ҳоло маълум нест.', 'listingSubjectChanged': 'Мавзӯи фурӯшро дар эълони нашршуда иваз кардан мумкин нест. Барои моли дигар ё амволи ғайриманқул эълони нав созед.'
+      'sellerPhone': 'Телефони фурӯшанда', 'invalidPhone': 'Рақами телефонро дуруст ворид кунед', 'sellerContact': 'Тамос бо фурӯшанда', 'noSellerPhone': 'Фурӯшанда рақами телефонро нишон надодааст.', 'copyPhone': 'Нусхабардории рақам', 'phoneCopied': 'Рақами телефон нусхабардорӣ шуд', 'callSeller': 'Занг задан', 'publishedAt': 'Санаи нашр', 'tapPhoto': 'Барои калон кардан ба сурат пахш кунед', 'noDescription': 'Тавсиф нишон дода нашудааст.', 'contactOpenError': 'Кушодани барномаи тамос имкон нашуд.', 'registeredPhoneOnly': 'Дар ин майдон танҳо рақами ҳангоми бақайдгирӣ воридшуда истифода мешавад.', 'profilePhoneMissing': 'Аввал рақами Қирғизистонро дар профил захира кунед.', 'legalTerms': 'Ман ба шартҳои нашр розӣ ҳастам.', 'legalTermsDetail': 'Моли ғайриқонунӣ намефурӯшам. Дар сурати вайрон кардани қонун тибқи қонунгузории Ҷумҳурии Қирғизистон шахсан ҷавобгар мешавам.', 'acceptTermsRequired': 'Барои нашр ба шартҳо розӣ шавед.', 'featuredListings': 'Эълонҳои муҳим', 'noFeaturedListings': 'Ҳоло эълони муҳим нест.', 'categoriesExpand': 'Ҳамаи категорияҳо', 'categoriesCollapse': 'Пинҳон кардан', 'messagesInbox': 'Паёмҳо', 'messageSeller': 'Паёми шахсӣ', 'sellerRating': 'Рейтинги фурӯшанда', 'responseTime': 'Вақти миёнаи ҷавоб', 'sendMessage': 'Фиристодан', 'messageHint': 'Паём нависед', 'chatEmpty': 'Ҳоло паём нест.', 'rateSeller': 'Суръати ҷавобро баҳогузорӣ кунед', 'ratingSaved': 'Баҳои шумо захира шуд.', 'signInToMessage': 'Барои навиштан ба фурӯшанда ворид шавед.', 'cannotMessageSelf': 'Ба худ паём фиристода наметавонед.', 'responseUnknown': 'Вақти ҷавоб ҳоло маълум нест.', 'listingSubjectChanged': 'Мавзӯи фурӯшро дар эълони нашршуда иваз кардан мумкин нест. Барои моли дигар ё амволи ғайриманқул эълони нав созед.'
       },
     };
     return values[widget.locale.languageCode]?[key] ??
@@ -2349,46 +2349,143 @@ class _MarketHomePageState extends State<MarketHomePage> {
     return '${_formText('responseTime')}: ${minutes ~/ 60} ч ${minutes % 60} мин.';
   }
 
-  Future<void> _openSellerChat(_MarketListing listing) async {
+  Future<void> _showSellerInbox() async {
     final client = _supabaseClient;
     final user = client?.auth.currentUser;
-    if (user == null) {
+    if (client == null || user == null) return;
+    try {
+      final conversations = await client
+          .from('marketplace_conversations')
+          .select('id,listing_id,buyer_id,seller_id,created_at')
+          .order('created_at', ascending: false);
+      if (conversations.isEmpty) {
+        if (!mounted) return;
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(_formText('messagesInbox')),
+            content: Text(_formText('chatEmpty')),
+            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_formText('cancel')))],
+          ),
+        );
+        return;
+      }
+      final conversationIds = conversations.map((row) => row['id'].toString()).toList();
+      final listingIds = conversations.map((row) => row['listing_id'].toString()).toSet().toList();
+      final listingRows = await client
+          .from('listings')
+          .select('id,title,price,currency,description,category,photo_urls,seller_phone,user_id,created_at')
+          .inFilter('id', listingIds);
+      final lastRows = await client
+          .from('marketplace_messages')
+          .select('conversation_id,body,created_at')
+          .inFilter('conversation_id', conversationIds)
+          .order('created_at', ascending: false);
+      final listingsById = {
+        for (final row in listingRows) row['id'].toString(): Map<String, dynamic>.from(row),
+      };
+      final latestByConversation = <String, String>{};
+      for (final row in lastRows) {
+        latestByConversation.putIfAbsent(row['conversation_id'].toString(), () => row['body'].toString());
+      }
+      final items = conversations.where((row) => listingsById.containsKey(row['listing_id'].toString())).toList();
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(_formText('messagesInbox')),
+          content: SizedBox(
+            width: 520,
+            height: 420,
+            child: items.isEmpty
+                ? Center(child: Text(_formText('chatEmpty')))
+                : ListView.separated(
+                    itemCount: items.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final conversation = items[index];
+                      final listingData = listingsById[conversation['listing_id'].toString()]!;
+                      final listing = _MarketListing.fromJson(listingData);
+                      final preview = latestByConversation[conversation['id'].toString()] ?? _formText('chatEmpty');
+                      return ListTile(
+                        leading: const CircleAvatar(child: Icon(Icons.chat_bubble_outline)),
+                        title: Text(listing.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        subtitle: Text(preview, maxLines: 2, overflow: TextOverflow.ellipsis),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.pop(dialogContext);
+                          _openSellerChat(listing, existingConversationId: conversation['id'].toString());
+                        },
+                      );
+                    },
+                  ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_formText('cancel'))),
+          ],
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(widget.locale.languageCode == 'ru'
+              ? 'Не удалось загрузить сообщения. Проверьте настройки чата в Supabase.'
+              : widget.locale.languageCode == 'uz'
+                  ? 'Xabarlarni yuklab bo‘lmadi. Supabase chat sozlamalarini tekshiring.'
+                  : widget.locale.languageCode == 'tg'
+                      ? 'Паёмҳоро бор кардан нашуд. Танзимоти чатро дар Supabase санҷед.'
+                      : 'Билдирүүлөр жүктөлгөн жок. Supabase чат жөндөөлөрүн текшериңиз.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _openSellerChat(_MarketListing listing, {String? existingConversationId}) async {
+    final client = _supabaseClient;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_formText('signInToMessage'))));
       return;
     }
     final sellerId = listing.sellerId;
-    if (sellerId == null || sellerId == user.id) {
+    if (sellerId == null || (sellerId == user.id && existingConversationId == null)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_formText('cannotMessageSelf'))));
       return;
     }
+    final isBuyer = sellerId != user.id;
 
     final messageController = TextEditingController();
     try {
-      var conversation = await client
-          .from('marketplace_conversations')
-          .select('id')
-          .eq('listing_id', listing.id)
-          .eq('buyer_id', user.id)
-          .maybeSingle();
-      if (conversation == null) {
-        conversation = await client
+      var conversationId = existingConversationId;
+      if (conversationId == null) {
+        var conversation = await client
             .from('marketplace_conversations')
-            .insert({'listing_id': listing.id, 'buyer_id': user.id, 'seller_id': sellerId})
             .select('id')
-            .single();
+            .eq('listing_id', listing.id)
+            .eq('buyer_id', user.id)
+            .maybeSingle();
+        if (conversation == null) {
+          conversation = await client
+              .from('marketplace_conversations')
+              .insert({'listing_id': listing.id, 'buyer_id': user.id, 'seller_id': sellerId})
+              .select('id')
+              .single();
+        }
+        conversationId = conversation['id'].toString();
       }
-      final conversationId = conversation['id'].toString();
       var messages = (await client
           .from('marketplace_messages')
           .select('id,sender_id,body,created_at')
           .eq('conversation_id', conversationId)
           .order('created_at')).map((row) => Map<String, dynamic>.from(row)).toList();
-      final prior = await client
-          .from('seller_response_ratings')
-          .select('rating')
-          .eq('conversation_id', conversationId)
-          .eq('reviewer_id', user.id)
-          .maybeSingle();
+      final prior = isBuyer
+          ? await client
+              .from('seller_response_ratings')
+              .select('rating')
+              .eq('conversation_id', conversationId)
+              .eq('reviewer_id', user.id)
+              .maybeSingle()
+          : null;
       var rating = (prior?['rating'] as num?)?.toInt() ?? 0;
       var sending = false;
       var ratingSaving = false;
@@ -2478,6 +2575,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                       ),
                     ],
                   ),
+                  if (isBuyer) ...[
                   const Divider(),
                   Align(alignment: Alignment.centerLeft, child: Text(_formText('rateSeller'))),
                   Row(
@@ -2511,7 +2609,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                         child: Text(_formText('sendMessage')),
                       ),
                     ],
-                  ),
+                  ),                  ],
                 ],
               ),
             ),
@@ -2876,6 +2974,11 @@ class _MarketHomePageState extends State<MarketHomePage> {
         ),
         actions: [
           if (_supabaseClient?.auth.currentUser != null) ...[
+            IconButton(
+              tooltip: _formText('messagesInbox'),
+              onPressed: _showSellerInbox,
+              icon: const Icon(Icons.markunread_outlined),
+            ),
             IconButton(
               tooltip: widget.locale.languageCode == 'ru' ? 'Мой профиль' : widget.locale.languageCode == 'uz' ? 'Mening profilim' : widget.locale.languageCode == 'tg' ? 'Профили ман' : 'Менин профилим',
               onPressed: _showProfileDialog,
