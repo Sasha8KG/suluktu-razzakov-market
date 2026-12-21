@@ -34,6 +34,25 @@ void main() {
     }
   });
 
+  test('VIP price explains unlimited listings in every language', () {
+    for (final locale in AppLocalizations.supportedLocales) {
+      final price = AppLocalizations(locale).text('vipPrice');
+      expect(price, isNot(contains('5')), reason: 'Old VIP quota remains for ${locale.languageCode}');
+      expect(price, contains('{price}'), reason: 'Price placeholder missing for ${locale.languageCode}');
+    }
+  });
+
+  test('chat refresh and response-rating guidance are translated in every language', () {
+    const keys = ['sellerReplyRequired', 'refreshMessages', 'chatRefreshFailed'];
+    for (final locale in AppLocalizations.supportedLocales) {
+      final localizations = AppLocalizations(locale);
+      for (final key in keys) {
+        expect(localizations.text(key), isNot(key),
+            reason: 'Missing $key translation for ${locale.languageCode}');
+      }
+    }
+  });
+
   test('VIP payment and dispatcher labels are translated in every language', () {
     const keys = [
       'vipSubscription', 'vipPrice', 'vipPriceLabel', 'mbankNumber', 'paymentQr', 'signInRequired',

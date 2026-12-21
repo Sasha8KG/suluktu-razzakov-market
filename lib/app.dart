@@ -2524,11 +2524,22 @@ class _MarketHomePageState extends State<MarketHomePage> {
             .eq('buyer_id', user.id)
             .maybeSingle();
         if (conversation == null) {
-          conversation = await client
-              .from('marketplace_conversations')
-              .insert({'listing_id': listing.id, 'buyer_id': user.id, 'seller_id': sellerId})
-              .select('id')
-              .single();
+          try {
+            conversation = await client
+                .from('marketplace_conversations')
+                .insert({'listing_id': listing.id, 'buyer_id': user.id, 'seller_id': sellerId})
+                .select('id')
+                .single();
+          } catch (_) {
+            // Another device may have created the unique listing/buyer thread.
+            conversation = await client
+                .from('marketplace_conversations')
+                .select('id')
+                .eq('listing_id', listing.id)
+                .eq('buyer_id', user.id)
+                .maybeSingle();
+            if (conversation == null) rethrow;
+          }
         }
         conversationId = conversation['id'].toString();
       }
@@ -2548,13 +2559,44 @@ class _MarketHomePageState extends State<MarketHomePage> {
       var rating = (prior?['rating'] as num?)?.toInt() ?? 0;
       var sending = false;
       var ratingSaving = false;
+      var refreshingMessages = false;
       String? errorText;
 
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (dialogContext, setDialogState) => AlertDialog(
-            title: Text(_formText('messageSeller')),
+            title: Row(
+              children: [
+                Expanded(child: Text(_formText('messageSeller'))),
+                IconButton(
+                  tooltip: AppLocalizations(widget.locale).text('refreshMessages'),
+                  onPressed: refreshingMessages ? null : () async {
+                    setDialogState(() { refreshingMessages = true; errorText = null; });
+                    try {
+                      final rows = await client
+                          .from('marketplace_messages')
+                          .select('id,sender_id,body,created_at')
+                          .eq('conversation_id', conversationId!)
+                          .order('created_at');
+                      if (dialogContext.mounted) {
+                        setDialogState(() => messages = rows
+                            .map((row) => Map<String, dynamic>.from(row)).toList());
+                      }
+                    } catch (_) {
+                      if (dialogContext.mounted) {
+                        setDialogState(() => errorText = AppLocalizations(widget.locale).text('chatRefreshFailed'));
+                      }
+                    } finally {
+                      if (dialogContext.mounted) setDialogState(() => refreshingMessages = false);
+                    }
+                  },
+                  icon: refreshingMessages
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.refresh),
+                ),
+              ],
+            ),
             content: SizedBox(
               width: 520,
               height: 450,
@@ -2649,7 +2691,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                       ),
                     ],
                   ),
-                  if (isBuyer) ...[
+                  if (isBuyer && messages.any((message) => message['sender_id'] == sellerId)) ...[
                   const Divider(),
                   Align(alignment: Alignment.centerLeft, child: Text(_formText('rateSeller'))),
                   Row(
@@ -2699,6 +2741,14 @@ class _MarketHomePageState extends State<MarketHomePage> {
                       ),
                     ],
                   ),                  ],
+                  if (isBuyer && !messages.any((message) => message['sender_id'] == sellerId))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        AppLocalizations(widget.locale).text('sellerReplyRequired'),
+                        style: Theme.of(dialogContext).textTheme.bodySmall,
+                      ),
+                    ),
                 ],
               ),
             ),
