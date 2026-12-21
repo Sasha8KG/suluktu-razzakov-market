@@ -1643,15 +1643,23 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
 
   static const List<String> _categoryKeys = [
     'electronics', 'home', 'clothing', 'transport', 'services',
+    'service_tamada', 'service_event_halls', 'service_photo_zone',
+    'service_plumbing', 'service_construction', 'service_installation',
+    'service_dismantling', 'service_electrical', 'service_cleaning',
+    'service_catering', 'service_transport',
     'food', 'realEstate', 'construction', 'beauty', 'education',
     'agriculture', 'kids', 'sports', 'animals', 'furniture', 'other',
   ];
 
   static const List<IconData> _categoryIcons = [
     Icons.phone_android, Icons.chair_alt, Icons.checkroom, Icons.directions_car,
-    Icons.handyman, Icons.restaurant, Icons.home_work, Icons.construction,
-    Icons.content_cut, Icons.school, Icons.agriculture, Icons.child_care,
-    Icons.sports_soccer, Icons.pets, Icons.weekend, Icons.grid_view,
+    Icons.handyman, Icons.mic, Icons.celebration, Icons.camera_alt,
+    Icons.plumbing, Icons.home_repair_service, Icons.build,
+    Icons.delete_sweep, Icons.electrical_services, Icons.cleaning_services,
+    Icons.restaurant, Icons.local_shipping,
+    Icons.restaurant, Icons.home_work, Icons.construction, Icons.content_cut,
+    Icons.school, Icons.agriculture, Icons.child_care, Icons.sports_soccer,
+    Icons.pets, Icons.weekend, Icons.grid_view,
   ];
 
   @override
