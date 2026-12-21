@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/formatters/kyrgyz_phone_formatter.dart';
+import '../core/validation/auth_input_validator.dart';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
@@ -112,8 +113,8 @@ class _AuthPageState extends State<AuthPage> {
 
   Future<void> _verifyEmailCode() async {
     final code = _code.text.trim();
-    if (!RegExp(r'^\d{6,8}$').hasMatch(code)) {
-      setState(() => _message = _tr('Кодду толук жазыңыз (6–8 цифра).','Введите код полностью (6–8 цифр).','Kodni to‘liq kiriting (6–8 raqam).','Рамзро пурра ворид кунед (6–8 рақам).'));
+    if (!AuthInputValidator.isValidSixDigitOtp(code)) {
+      setState(() => _message = _tr('Кодду 6 цифра менен жазыңыз.','Введите код из 6 цифр.','6 xonali kodni kiriting.','Рамзи 6-рақамаро ворид кунед.'));
       return;
     }
     setState(() { _busy = true; _message = null; });
@@ -159,12 +160,15 @@ class _AuthPageState extends State<AuthPage> {
         email: _email.text.trim(),
       );
       if (mounted) {
-        setState(() => _message = _tr(
+        setState(() {
+          _code.clear();
+          _message = _tr(
             'Жаңы ырастоо коду электрондук почтаңызга жөнөтүлдү.',
             'Новый код подтверждения отправлен на вашу электронную почту.',
             'Yangi tasdiqlash kodi elektron pochtangizga yuborildi.',
             'Рамзи нави тасдиқ ба почтаи электронии шумо фиристода шуд.',
-          ));
+          );
+        });
       }
     } on AuthException catch (error) {
       if (mounted) setState(() => _message = error.message);
@@ -182,7 +186,7 @@ class _AuthPageState extends State<AuthPage> {
 
   Future<void> _resetPassword() async {
     final email = _email.text.trim();
-    if (email.isEmpty || !email.contains('@')) {
+    if (!AuthInputValidator.isValidEmail(email)) {
       setState(() => _message = _tr('Адегенде электрондук почтаңызды жазыңыз.','Сначала введите адрес электронной почты.','Avval elektron pochta manzilingizni kiriting.','Аввал суроғаи почтаи электрониро ворид кунед.'));
       return;
     }
@@ -213,11 +217,11 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   Future<void> _saveNewPassword() async {
-    if (_newPassword.text.length < 6) {
+    if (!AuthInputValidator.isValidPassword(_newPassword.text)) {
       setState(() => _message = _tr('Жаңы сырсөз кеминде 6 белгиден турушу керек.','Новый пароль должен содержать не менее 6 символов.','Yangi parol kamida 6 belgidan iborat bo‘lishi kerak.','Рамзи нав бояд на камтар аз 6 аломат бошад.'));
       return;
     }
-    if (_newPassword.text != _confirmPassword.text) {
+    if (!AuthInputValidator.passwordsMatch(_newPassword.text, _confirmPassword.text)) {
       setState(() => _message = _tr('Сырсөздөр дал келген жок.','Пароли не совпадают.','Parollar mos kelmadi.','Рамзҳо мувофиқат намекунанд.'));
       return;
     }
@@ -291,11 +295,14 @@ class _AuthPageState extends State<AuthPage> {
           controller: _code,
           keyboardType: TextInputType.number,
           textAlign: TextAlign.center,
-          maxLength: 8,
+          maxLength: 6,
+          autofillHints: const [AutofillHints.oneTimeCode],
+          textInputAction: TextInputAction.done,
           inputFormatters: [
             FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(8),
+            LengthLimitingTextInputFormatter(6),
           ],
+          onChanged: (_) => setState(() {}),
           style: const TextStyle(
               fontSize: 28, letterSpacing: 12, fontWeight: FontWeight.bold),
           decoration: InputDecoration(
@@ -313,7 +320,9 @@ class _AuthPageState extends State<AuthPage> {
         SizedBox(
           width: double.infinity,
           child: FilledButton(
-            onPressed: _busy ? null : _verifyEmailCode,
+            onPressed: _busy || !AuthInputValidator.isValidSixDigitOtp(_code.text)
+                ? null
+                : _verifyEmailCode,
             child: _busy
                 ? const SizedBox(
                     width: 20,
@@ -444,7 +453,7 @@ class _AuthPageState extends State<AuthPage> {
             ),
             validator: (value) {
               final email = value?.trim() ?? '';
-              if (!email.contains('@') || !email.contains('.')) {
+              if (!AuthInputValidator.isValidEmail(email)) {
                 return _tr('Электрондук почтаны туура жазыңыз','Введите корректный адрес электронной почты','Elektron pochtani to‘g‘ri kiriting','Суроғаи почтаи электрониро дуруст ворид кунед');
               }
               return null;
@@ -469,7 +478,7 @@ class _AuthPageState extends State<AuthPage> {
               ),
             ),
             validator: (value) {
-              if ((value ?? '').length < 6) {
+              if (!AuthInputValidator.isValidPassword(value ?? '')) {
                 return _tr('Сырсөз кеминде 6 белгиден турушу керек','Пароль должен содержать не менее 6 символов','Parol kamida 6 belgidan iborat bo‘lishi kerak','Рамз бояд на камтар аз 6 аломат бошад');
               }
               return null;
