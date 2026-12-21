@@ -6,6 +6,8 @@ void main() {
     test('accepts a normal email and trims surrounding spaces', () {
       expect(AuthInputValidator.isValidEmail('person@example.com'), isTrue);
       expect(AuthInputValidator.isValidEmail(' person@example.kg '), isTrue);
+      expect(AuthInputValidator.normalizeEmail('  PERSON@EXAMPLE.COM '), 'person@example.com');
+      expect(AuthInputValidator.isValidEmail(' USER@Example.COM '), isTrue);
     });
 
     test('rejects incomplete or whitespace-containing email addresses', () {

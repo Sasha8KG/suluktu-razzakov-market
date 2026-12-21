@@ -28,6 +28,8 @@ class _AuthPageState extends State<AuthPage> {
   bool _passwordRecoveryVerified = false;
   bool _busy = false;
   bool _hidePassword = true;
+  bool _hideNewPassword = true;
+  bool _hideConfirmPassword = true;
   String? _message;
   String _language = 'ky';
 
@@ -69,7 +71,7 @@ class _AuthPageState extends State<AuthPage> {
       final auth = Supabase.instance.client.auth;
       if (_register) {
         final response = await auth.signUp(
-          email: _email.text.trim(),
+          email: AuthInputValidator.normalizeEmail(_email.text),
           password: _password.text,
           data: {
             'full_name': _fullName.text.trim(),
@@ -90,7 +92,7 @@ class _AuthPageState extends State<AuthPage> {
         }
       } else {
         await auth.signInWithPassword(
-          email: _email.text.trim(),
+          email: AuthInputValidator.normalizeEmail(_email.text),
           password: _password.text,
         );
       }
@@ -120,7 +122,7 @@ class _AuthPageState extends State<AuthPage> {
     setState(() { _busy = true; _message = null; });
     try {
       await Supabase.instance.client.auth.verifyOTP(
-        email: _email.text.trim(),
+        email: AuthInputValidator.normalizeEmail(_email.text),
         token: code,
         type: _register ? OtpType.signup : OtpType.recovery,
       );
@@ -157,7 +159,7 @@ class _AuthPageState extends State<AuthPage> {
     try {
       await Supabase.instance.client.auth.resend(
         type: _register ? OtpType.signup : OtpType.recovery,
-        email: _email.text.trim(),
+        email: AuthInputValidator.normalizeEmail(_email.text),
       );
       if (mounted) {
         setState(() {
@@ -185,7 +187,7 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   Future<void> _resetPassword() async {
-    final email = _email.text.trim();
+    final email = AuthInputValidator.normalizeEmail(_email.text);
     if (!AuthInputValidator.isValidEmail(email)) {
       setState(() => _message = _tr('Адегенде электрондук почтаңызды жазыңыз.','Сначала введите адрес электронной почты.','Avval elektron pochta manzilingizni kiriting.','Аввал суроғаи почтаи электрониро ворид кунед.'));
       return;
@@ -283,10 +285,10 @@ class _AuthPageState extends State<AuthPage> {
         const SizedBox(height: 12),
         Text(
           _tr(
-            'Биз ${_email.text.trim()} дарегине ырастоо кодун жөнөттүк. Электрондук почтаңызды текшерип, кодду төмөндө жазыңыз.',
-            'Мы отправили код подтверждения на ${_email.text.trim()}. Проверьте почту и введите его ниже.',
-            '${_email.text.trim()} manziliga tasdiqlash kodi yuborildi. Pochtangizni tekshirib, kodni quyida kiriting.',
-            'Мо ба ${_email.text.trim()} рамзи тасдиқ фиристодем. Почтаро санҷида, рамзро дар поён ворид кунед.',
+            'Биз ${AuthInputValidator.normalizeEmail(_email.text)} дарегине ырастоо кодун жөнөттүк. Электрондук почтаңызды текшерип, кодду төмөндө жазыңыз.',
+            'Мы отправили код подтверждения на ${AuthInputValidator.normalizeEmail(_email.text)}. Проверьте почту и введите его ниже.',
+            '${AuthInputValidator.normalizeEmail(_email.text)} manziliga tasdiqlash kodi yuborildi. Pochtangizni tekshirib, kodni quyida kiriting.',
+            'Мо ба ${AuthInputValidator.normalizeEmail(_email.text)} рамзи тасдиқ фиристодем. Почтаро санҷида, рамзро дар поён ворид кунед.',
           ),
           textAlign: TextAlign.center,
         ),
@@ -361,7 +363,7 @@ class _AuthPageState extends State<AuthPage> {
       const SizedBox(height: 18),
       TextField(
         controller: _newPassword,
-        obscureText: true,
+        obscureText: _hideNewPassword,
         keyboardType: TextInputType.visiblePassword,
         textInputAction: TextInputAction.next,
         autofillHints: const [AutofillHints.newPassword],
@@ -376,7 +378,7 @@ class _AuthPageState extends State<AuthPage> {
       const SizedBox(height: 12),
       TextField(
         controller: _confirmPassword,
-        obscureText: true,
+        obscureText: _hideConfirmPassword,
         keyboardType: TextInputType.visiblePassword,
         textInputAction: TextInputAction.done,
         autofillHints: const [AutofillHints.newPassword],
@@ -445,7 +447,9 @@ class _AuthPageState extends State<AuthPage> {
           TextFormField(
             controller: _email,
             keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.email],
+            onChanged: (_) { if (_message != null) setState(() => _message = null); },
             decoration: InputDecoration(
               labelText: _tr('Электрондук почта','Электронная почта','Elektron pochta','Почтаи электронӣ'),
               prefixIcon: Icon(Icons.email_outlined),
@@ -463,6 +467,8 @@ class _AuthPageState extends State<AuthPage> {
           TextFormField(
             controller: _password,
             obscureText: _hidePassword,
+            textInputAction: TextInputAction.done,
+            onFieldSubmitted: (_) { if (!_busy) _submit(); },
             autofillHints: _register
                 ? const [AutofillHints.newPassword]
                 : const [AutofillHints.password],
