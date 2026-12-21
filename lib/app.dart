@@ -138,13 +138,15 @@ class MarketHomePage extends StatefulWidget {
   State<MarketHomePage> createState() => _MarketHomePageState();
 }
 
-class _MarketHomePageState extends State<MarketHomePage> {
+class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObserver {
   String get _accountKey => _supabaseClient?.auth.currentUser?.id ?? 'guest';
 
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _featuredScrollController = ScrollController();
   Timer? _featuredAutoScrollTimer;
   bool _categoriesExpanded = false;
+  bool _isAppActive = true;
+  bool _isFeaturedUserScrolling = false;
   final List<_MarketListing> _listings = [];
   final Set<String> _favoriteIds = {};
   bool _isLoading = true;
@@ -170,6 +172,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _activeAccountKey = _accountKey;
     final client = _supabaseClient;
     if (client != null) {
@@ -184,9 +187,18 @@ class _MarketHomePageState extends State<MarketHomePage> {
     _refreshVipStatus();
     _refreshPaymentAndAdminState();
     _featuredAutoScrollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (!_featuredScrollController.hasClients) return;
+      if (!mounted || !_isAppActive || _isFeaturedUserScrolling ||
+          MediaQuery.maybeOf(context)?.disableAnimations == true ||
+          !_featuredScrollController.hasClients) return;
       final position = _featuredScrollController.position;
-      if (position.maxScrollExtent <= 0) return;
+      if (position.maxScrollExtent <= 0) {
+        if (position.pixels != 0) _featuredScrollController.jumpTo(0);
+        return;
+      }
+      if (position.pixels > position.maxScrollExtent) {
+        _featuredScrollController.jumpTo(position.maxScrollExtent);
+        return;
+      }
       final next = position.pixels + 220;
       if (next >= position.maxScrollExtent) {
         _featuredScrollController.jumpTo(0);
@@ -1593,7 +1605,17 @@ class _MarketHomePageState extends State<MarketHomePage> {
   ];
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _isAppActive = state == AppLifecycleState.resumed;
+    if (!_isAppActive) _isFeaturedUserScrolling = false;
+    if (!_isAppActive && _featuredScrollController.hasClients) {
+      _featuredScrollController.jumpTo(_featuredScrollController.offset);
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _authSubscription?.cancel();
     _featuredAutoScrollTimer?.cancel();
     _featuredScrollController.dispose();
@@ -2342,23 +2364,29 @@ class _MarketHomePageState extends State<MarketHomePage> {
 
   Future<Map<String, dynamic>> _loadSellerPublicStats(String sellerId) async {
     final client = _supabaseClient;
-    if (client == null) return const {};
-    try {
-      final results = await Future.wait([
-        client.rpc('get_seller_response_stats', params: {'p_seller_id': sellerId}),
-        client.rpc('get_seller_response_rating', params: {'p_seller_id': sellerId}),
-      ]);
-      final responseRows = results[0] as List;
-      final ratingRows = results[1] as List;
-      return {
-        'average_response_minutes': responseRows.isEmpty ? 0 : responseRows.first['average_response_minutes'],
-        'response_count': responseRows.isEmpty ? 0 : responseRows.first['response_count'],
-        'average_rating': ratingRows.isEmpty ? 0 : ratingRows.first['average_rating'],
-        'rating_count': ratingRows.isEmpty ? 0 : ratingRows.first['rating_count'],
-      };
-    } catch (_) {
-      return const {};
-    }
+    if (client == null) throw StateError('Supabase is not available');
+    final results = await Future.wait([
+      client.rpc('get_seller_response_stats', params: {'p_seller_id': sellerId}),
+      client.rpc('get_seller_response_rating', params: {'p_seller_id': sellerId}),
+    ]);
+    final responseRows = results[0] as List;
+    final ratingRows = results[1] as List;
+    return {
+      'average_response_minutes': responseRows.isEmpty ? 0 : responseRows.first['average_response_minutes'],
+      'response_count': responseRows.isEmpty ? 0 : responseRows.first['response_count'],
+      'average_rating': ratingRows.isEmpty ? 0 : ratingRows.first['average_rating'],
+      'rating_count': ratingRows.isEmpty ? 0 : ratingRows.first['rating_count'],
+    };
+  }
+
+  String _sellerStatsText(String key) {
+    const values = {
+      'ky': {'loading': 'Сатуучунун маалыматы жүктөлүүдө…', 'unavailable': 'Сатуучунун рейтинги азырынча жеткиликсиз.', 'noRatings': 'Азырынча баалоо жок.'},
+      'ru': {'loading': 'Загружаем данные продавца…', 'unavailable': 'Рейтинг продавца сейчас недоступен.', 'noRatings': 'Пока нет оценок.'},
+      'uz': {'loading': 'Sotuvchi ma’lumotlari yuklanmoqda…', 'unavailable': 'Sotuvchi reytingi hozircha mavjud emas.', 'noRatings': 'Hozircha baholar yo‘q.'},
+      'tg': {'loading': 'Маълумоти фурӯшанда бор шуда истодааст…', 'unavailable': 'Рейтинги фурӯшанда ҳоло дастрас нест.', 'noRatings': 'Ҳоло баҳо нест.'},
+    };
+    return values[widget.locale.languageCode]?[key] ?? values['ky']![key]!;
   }
 
   String _responseTimeLabel(dynamic value) {
@@ -2944,6 +2972,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
     final isOwner = listing.sellerId != null
         ? listing.sellerId == currentUserId
         : currentUserId == null;
+    final sellerStatsFuture = listing.sellerId != null && !isOwner
+        ? _loadSellerPublicStats(listing.sellerId!)
+        : null;
 
     showDialog<void>(
       context: context,
@@ -2984,9 +3015,19 @@ class _MarketHomePageState extends State<MarketHomePage> {
               if (listing.sellerId != null && !isOwner) ...[
                 const SizedBox(height: 10),
                 FutureBuilder<Map<String, dynamic>>(
-                  future: _loadSellerPublicStats(listing.sellerId!),
+                  future: sellerStatsFuture,
                   builder: (context, snapshot) {
-                    final stats = snapshot.data ?? const <String, dynamic>{};
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return Row(children: [
+                        const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+                        const SizedBox(width: 8),
+                        Flexible(child: Text(_sellerStatsText('loading'))),
+                      ]);
+                    }
+                    if (snapshot.hasError || !snapshot.hasData) {
+                      return Text(_sellerStatsText('unavailable'));
+                    }
+                    final stats = snapshot.data!;
                     final rating = (stats['average_rating'] as num?)?.toDouble() ?? 0;
                     final count = (stats['rating_count'] as num?)?.toInt() ?? 0;
                     final responses = (stats['response_count'] as num?)?.toInt() ?? 0;
@@ -2994,7 +3035,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(count == 0
-                            ? '${_formText('sellerRating')}: —'
+                            ? '${_formText('sellerRating')}: ${_sellerStatsText('noRatings')}'
                             : '${_formText('sellerRating')}: ${rating.toStringAsFixed(1)} / 5 ($count)'),
                         if (responses > 0) Text(_responseTimeLabel(stats['average_response_minutes'])),
                       ],
@@ -3335,10 +3376,19 @@ class _MarketHomePageState extends State<MarketHomePage> {
               if (visibleListings.isEmpty)
                 Text(_formText('noFeaturedListings'))
               else
-                SizedBox(
-                  height: 88,
-                  child: ListView.separated(
-                    controller: _featuredScrollController,
+                NotificationListener<ScrollNotification>(
+                  onNotification: (notification) {
+                    if (notification is ScrollStartNotification && notification.dragDetails != null) {
+                      _isFeaturedUserScrolling = true;
+                    } else if (notification is ScrollEndNotification) {
+                      _isFeaturedUserScrolling = false;
+                    }
+                    return false;
+                  },
+                  child: SizedBox(
+                    height: 88,
+                    child: ListView.separated(
+                      controller: _featuredScrollController,
                     scrollDirection: Axis.horizontal,
                     itemCount: visibleListings.take(8).length,
                     separatorBuilder: (_, __) => const SizedBox(width: 10),
@@ -3376,6 +3426,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                         ),
                       );
                     },
+                    ),
                   ),
                 ),
               const SizedBox(height: 22),

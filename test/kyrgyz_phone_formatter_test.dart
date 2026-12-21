@@ -25,11 +25,23 @@ void main() {
       );
     });
 
+    test('normalizes a local number with punctuation and a leading zero', () {
+      expect(
+        KyrgyzPhoneFormatter.format('+996 0 (777) 463-735'),
+        '+996 777 463 735',
+      );
+    });
+
     test('normalizes punctuation and spaces in pasted numbers', () {
       expect(
         KyrgyzPhoneFormatter.format('+996 (777) 463-735'),
         '+996 777 463 735',
       );
+    });
+
+    test('keeps a partially entered number editable without changing the prefix', () {
+      expect(KyrgyzPhoneFormatter.format('0777'), '+996 777');
+      expect(KyrgyzPhoneFormatter.format('996 777'), '+996 777');
     });
 
     test('limits the subscriber number to nine digits', () {
