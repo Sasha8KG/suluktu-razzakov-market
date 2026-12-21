@@ -145,6 +145,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
   final ScrollController _featuredScrollController = ScrollController();
   Timer? _featuredAutoScrollTimer;
   bool _categoriesExpanded = false;
+  String _listingSortMode = 'newest';
   bool _isAppActive = true;
   bool _isFeaturedUserScrolling = false;
   final List<_MarketListing> _listings = [];
@@ -1777,16 +1778,42 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       final matchesFavorite = !_favoritesOnly || _favoriteIds.contains(listing.id);
       return matchesCategory && matchesSearch && matchesFavorite;
     }).toList();
-    // The home section is labelled "Latest": always show newest publications first.
+    // Keep newest-first as the default, with optional price sorting.
     filtered.sort((a, b) {
-      final aDate = a.createdAt;
-      final bDate = b.createdAt;
-      if (aDate == null && bDate == null) return 0;
-      if (aDate == null) return 1;
-      if (bDate == null) return -1;
-      return bDate.compareTo(aDate);
+      if (_listingSortMode == 'newest') return _compareListingDates(a, b);
+      final aPrice = _parseListingPrice(a.price);
+      final bPrice = _parseListingPrice(b.price);
+      if (aPrice == null && bPrice != null) return 1;
+      if (aPrice != null && bPrice == null) return -1;
+      if (aPrice != null && bPrice != null) {
+        final comparison = aPrice.compareTo(bPrice);
+        if (comparison != 0) {
+          return _listingSortMode == 'priceHigh' ? -comparison : comparison;
+        }
+      }
+      return _compareListingDates(a, b);
     });
     return filtered;
+  }
+
+  double? _parseListingPrice(String raw) {
+    final normalized = raw.replaceAll(RegExp(r'[^0-9,.]'), '').replaceAll(',', '.');
+    if (normalized.isEmpty) return null;
+    final lastDot = normalized.lastIndexOf('.');
+    final numeric = lastDot < 0
+        ? normalized
+        : '${normalized.substring(0, lastDot).replaceAll('.', '')}${normalized.substring(lastDot)}';
+    return double.tryParse(numeric);
+  }
+
+  int _compareListingDates(_MarketListing a, _MarketListing b) {
+    final aDate = a.createdAt;
+    final bDate = b.createdAt;
+    if (aDate == null && bDate == null) return a.id.compareTo(b.id);
+    if (aDate == null) return 1;
+    if (bDate == null) return -1;
+    final comparison = bDate.compareTo(aDate);
+    return comparison != 0 ? comparison : a.id.compareTo(b.id);
   }
 
   String? _listingSubjectType(String title, String description, String category) {
@@ -3318,6 +3345,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       decoration: InputDecoration(
                         hintText: t.text('search'),
                         prefixIcon: const Icon(Icons.search),
+                        semanticLabel: t.text('search'),
                         suffixIcon: _searchQuery.isEmpty
                             ? null
                             : IconButton(
@@ -3406,7 +3434,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                 if (listing.photoUrls.isNotEmpty)
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(8),
-                                    child: Image.network(listing.photoUrls.first, width: 58, height: 58, fit: BoxFit.cover,
+                                    child: Image.network(listing.photoUrls.first, width: 58, height: 58, cacheWidth: 174, cacheHeight: 174, fit: BoxFit.cover,
                                       errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported_outlined)),
                                   )
                                 else
@@ -3522,6 +3550,23 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       t.text('latest'),
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: widget.locale.languageCode == 'ru'
+                        ? 'Сортировка объявлений'
+                        : widget.locale.languageCode == 'uz'
+                            ? 'E’lonlarni saralash'
+                            : widget.locale.languageCode == 'tg'
+                                ? 'Мураттабсозии эълонҳо'
+                                : 'Жарыяларды иреттөө',
+                    initialValue: _listingSortMode,
+                    onSelected: (value) => setState(() => _listingSortMode = value),
+                    icon: const Icon(Icons.sort),
+                    itemBuilder: (context) => [
+                      PopupMenuItem(value: 'newest', child: Text(widget.locale.languageCode == 'ru' ? 'Сначала новые' : widget.locale.languageCode == 'uz' ? 'Avval yangilari' : widget.locale.languageCode == 'tg' ? 'Аввал навҳо' : 'Адегенде жаңылары')),
+                      PopupMenuItem(value: 'priceLow', child: Text(widget.locale.languageCode == 'ru' ? 'Сначала дешевле' : widget.locale.languageCode == 'uz' ? 'Avval arzonlari' : widget.locale.languageCode == 'tg' ? 'Аввал арзонҳо' : 'Адегенде арзандары')),
+                      PopupMenuItem(value: 'priceHigh', child: Text(widget.locale.languageCode == 'ru' ? 'Сначала дороже' : widget.locale.languageCode == 'uz' ? 'Avval qimmatlari' : widget.locale.languageCode == 'tg' ? 'Аввал қиматҳо' : 'Адегенде кымбаттары')),
+                    ],
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
