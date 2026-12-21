@@ -27,6 +27,21 @@ void main() {
     expect(find.text('Категориялар'), findsOneWidget);
   });
 
+  testWidgets('home welcome banner uses a solid full-width color', (tester) async {
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    final banner = tester.widget<Container>(
+      find.byKey(const ValueKey('home_welcome_banner')),
+    );
+    expect(banner.width, double.infinity);
+    final decoration = banner.decoration as BoxDecoration;
+    expect(decoration.color, const Color(0xFF6739D5));
+    expect(decoration.gradient, isNull);
+    expect(decoration.borderRadius, isNull);
+    expect(find.text('Салам! Кош келиңиз'), findsOneWidget);
+  });
+
   testWidgets('user can switch interface language to Russian', (tester) async {
     await tester.pumpWidget(const SuluktuMarketApp());
     await tester.pumpAndSettle();

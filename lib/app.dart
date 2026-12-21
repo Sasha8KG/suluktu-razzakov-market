@@ -3394,24 +3394,27 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                 ),
                 children: [
               Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF6739D5), Color(0xFFFF762E)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(24),
+                key: const ValueKey('home_welcome_banner'),
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 28,
+                ),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF6739D5),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      t.text('welcome'),
-                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        t.text('welcome'),
+                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -3425,6 +3428,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       child: TextField(
                         controller: _searchController,
                         textInputAction: TextInputAction.search,
+                        textCapitalization: TextCapitalization.none,
+                        autocorrect: false,
                         onChanged: (value) => setState(() => _searchQuery = value),
                         decoration: InputDecoration(
                           hintText: t.text('search'),
