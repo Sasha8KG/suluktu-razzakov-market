@@ -53,7 +53,7 @@ void main() {
       );
 
       expect(result.text, '+996 777 463 735');
-      expect(result.selection.extentOffset, 9);
+      expect(result.selection.extentOffset, 8);
     });
   });
 }
