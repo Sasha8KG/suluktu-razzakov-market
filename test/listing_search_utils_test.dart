@@ -23,7 +23,7 @@ void main() {
     test('rejects empty, malformed and negative prices', () {
       expect(ListingSearchUtils.parsePrice(''), isNull);
       expect(ListingSearchUtils.parsePrice('—'), isNull);
-      expect(ListingSearchUtils.parsePrice('-250'), 250);
+      expect(ListingSearchUtils.parsePrice('-250'), isNull);
     });
 
     test('groups KGS and USD instead of comparing unlike currencies', () {

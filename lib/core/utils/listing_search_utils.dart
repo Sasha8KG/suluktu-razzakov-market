@@ -5,7 +5,7 @@ class ListingSearchUtils {
 
   /// Keeps digits only and removes the Kyrgyz country code or local trunk zero.
   static String normalizePhone(String value) {
-    var digits = value.replaceAll(RegExp(r'\\D'), '');
+    var digits = value.replaceAll(RegExp(r'\D'), '');
     if (digits.startsWith('996')) digits = digits.substring(3);
     if (digits.startsWith('0')) digits = digits.substring(1);
     return digits;
@@ -13,6 +13,7 @@ class ListingSearchUtils {
 
   /// Parses common price formats without treating thousands separators as decimals.
   static double? parsePrice(String raw) {
+    if (raw.trim().startsWith('-')) return null;
     var value = raw.replaceAll(RegExp(r'[^0-9,.]'), '');
     if (value.isEmpty) return null;
     final comma = value.lastIndexOf(',');
