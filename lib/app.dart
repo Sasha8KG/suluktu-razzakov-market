@@ -2554,7 +2554,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                             final rows = await client
                                 .from('marketplace_messages')
                                 .select('id,sender_id,body,created_at')
-                                .eq('conversation_id', conversationId)
+                                .eq('conversation_id', conversationId!)
                                 .order('created_at');
                             messages = rows.map((row) => Map<String, dynamic>.from(row)).toList();
                           } catch (_) {
