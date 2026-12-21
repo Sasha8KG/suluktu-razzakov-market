@@ -140,8 +140,6 @@ class MarketHomePage extends StatefulWidget {
 
 class _MarketHomePageState extends State<MarketHomePage> {
   String get _accountKey => _supabaseClient?.auth.currentUser?.id ?? 'guest';
-  String get _storageKey => 'market_listings_v1_$_accountKey';
-  String get _favoritesStorageKey => 'market_favorites_v1_$_accountKey';
 
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _featuredScrollController = ScrollController();
