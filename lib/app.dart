@@ -3338,14 +3338,16 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       style: const TextStyle(color: Colors.white, fontSize: 16),
                     ),
                     const SizedBox(height: 20),
-                    TextField(
-                      controller: _searchController,
-                      textInputAction: TextInputAction.search,
-                      onChanged: (value) => setState(() => _searchQuery = value),
-                      decoration: InputDecoration(
-                        hintText: t.text('search'),
-                        prefixIcon: const Icon(Icons.search),
-                        semanticLabel: t.text('search'),
+                    Semantics(
+                      label: t.text('search'),
+                      textField: true,
+                      child: TextField(
+                        controller: _searchController,
+                        textInputAction: TextInputAction.search,
+                        onChanged: (value) => setState(() => _searchQuery = value),
+                        decoration: InputDecoration(
+                          hintText: t.text('search'),
+                          prefixIcon: const Icon(Icons.search),
                         suffixIcon: _searchQuery.isEmpty
                             ? null
                             : IconButton(
@@ -3361,6 +3363,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide.none,
+                        ),
                         ),
                       ),
                     ),
