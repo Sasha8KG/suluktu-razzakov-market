@@ -433,7 +433,16 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       _paymentQrUrl,
                       width: 220,
                       height: 220,
+                      cacheWidth: 660,
+                      cacheHeight: 660,
                       fit: BoxFit.contain,
+                      loadingBuilder: (context, child, progress) => progress == null
+                          ? child
+                          : const SizedBox(
+                              width: 220,
+                              height: 220,
+                              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                            ),
                       errorBuilder: (_, __, ___) =>
                           const Icon(Icons.broken_image_outlined, size: 48),
                     ),
@@ -637,7 +646,16 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       qrUrl,
                       width: 180,
                       height: 180,
+                      cacheWidth: 540,
+                      cacheHeight: 540,
                       fit: BoxFit.contain,
+                      loadingBuilder: (context, child, progress) => progress == null
+                          ? child
+                          : const SizedBox(
+                              width: 180,
+                              height: 180,
+                              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                            ),
                       errorBuilder: (_, __, ___) =>
                           const Icon(Icons.broken_image_outlined, size: 42),
                     ),
@@ -1098,6 +1116,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                           listing.photoUrls.first,
                                           width: 76,
                                           height: 76,
+                                          cacheWidth: 228,
+                                          cacheHeight: 228,
                                           fit: BoxFit.cover,
                                           loadingBuilder: (context, child, progress) =>
                                               progress == null
@@ -2003,6 +2023,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                 url,
                                 width: 76,
                                 height: 76,
+                                cacheWidth: 228,
+                                cacheHeight: 228,
                                 fit: BoxFit.cover,
                                 loadingBuilder: (context, child, progress) =>
                                     progress == null
@@ -2954,6 +2976,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       maxScale: 4,
                       child: Image.network(
                         photos[index],
+                        cacheWidth: 1200,
+                        cacheHeight: 1200,
                         fit: BoxFit.contain,
                         loadingBuilder: (context, child, progress) =>
                             progress == null
@@ -3106,6 +3130,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                               borderRadius: BorderRadius.circular(12),
                               child: Image.network(
                                 listing.photoUrls[index],
+                                cacheWidth: 630,
+                                cacheHeight: 630,
                                 fit: BoxFit.cover,
                                 loadingBuilder: (context, child, progress) =>
                                     progress == null
@@ -3449,8 +3475,28 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                 if (listing.photoUrls.isNotEmpty)
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(8),
-                                    child: Image.network(listing.photoUrls.first, width: 58, height: 58, cacheWidth: 174, cacheHeight: 174, fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported_outlined)),
+                                    child: Image.network(
+                                      listing.photoUrls.first,
+                                      width: 58,
+                                      height: 58,
+                                      cacheWidth: 174,
+                                      cacheHeight: 174,
+                                      fit: BoxFit.cover,
+                                      loadingBuilder: (context, child, progress) => progress == null
+                                          ? child
+                                          : Container(
+                                              width: 58,
+                                              height: 58,
+                                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                              child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                                            ),
+                                      errorBuilder: (_, __, ___) => Container(
+                                        width: 58,
+                                        height: 58,
+                                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                        child: const Icon(Icons.image_not_supported_outlined),
+                                      ),
+                                    ),
                                   )
                                 else
                                   const Icon(Icons.campaign_outlined, size: 34),
