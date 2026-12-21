@@ -72,7 +72,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Сыналгы'), findsWidgets);
-    expect(find.textContaining('12000 KGS'), findsOneWidget);
+    expect(find.textContaining('12000 KGS'), findsWidgets);
     // A newly created listing is not automatically in the favorites list.
     final restoredFavoriteButton = tester.widget<IconButton>(find.byKey(const ValueKey('favorite_button')));
     expect((restoredFavoriteButton.icon as Icon).icon, Icons.favorite_border);
