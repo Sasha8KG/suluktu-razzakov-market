@@ -77,6 +77,28 @@ void main() {
     final restoredFavoriteButton = tester.widget<IconButton>(find.byKey(const ValueKey('favorite_button')));
     expect((restoredFavoriteButton.icon as Icon).icon, Icons.favorite_border);
   });
+  testWidgets('cached listings with duplicate IDs are restored only once', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'market_listings_v1_guest': '[{"id":"cache-1","title":"Cache listing","price":"100","category":"electronics"},{"id":"cache-1","title":"Cache listing","price":"100","category":"electronics"}]',
+    });
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    // Each unique listing appears once in the featured strip and once in the feed.
+    expect(find.text('Cache listing'), findsNWidgets(2));
+  });
+
+  testWidgets('broken listing cache does not prevent the home screen from opening', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'market_listings_v1_guest': 'not valid json',
+    });
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('МАРКЕТ KG'), findsOneWidget);
+    expect(find.text('Категориялар'), findsOneWidget);
+  });
+
   testWidgets('favorites filter shows favorite listings', (tester) async {
     await tester.pumpWidget(const SuluktuMarketApp());
     await tester.pumpAndSettle();

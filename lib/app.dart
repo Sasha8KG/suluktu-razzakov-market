@@ -1208,18 +1208,30 @@ class _MarketHomePageState extends State<MarketHomePage> {
     try {
       final preferences = await SharedPreferences.getInstance();
       if (!mounted || requestedAccountKey != _accountKey) return;
-      final saved = preferences.getString(listingsKey);
       _favoriteIds
         ..clear()
         ..addAll(preferences.getStringList(favoritesKey) ?? const []);
+
+      // A damaged local cache must not prevent a fresh cloud load.
+      final saved = preferences.getString(listingsKey);
       if (saved != null) {
-        final decoded = jsonDecode(saved) as List<dynamic>;
-        final loaded = decoded
-            .map((item) =>
-                _MarketListing.fromJson(Map<String, dynamic>.from(item as Map)))
-            .toList();
-        if (!mounted || requestedAccountKey != _accountKey) return;
-        setState(() => _listings.addAll(loaded));
+        try {
+          final decoded = jsonDecode(saved) as List<dynamic>;
+          final byId = <String, _MarketListing>{};
+          for (final item in decoded) {
+            if (item is! Map) continue;
+            final listing = _MarketListing.fromJson(Map<String, dynamic>.from(item));
+            byId[listing.id] = listing;
+          }
+          if (!mounted || requestedAccountKey != _accountKey) return;
+          setState(() {
+            _listings
+              ..clear()
+              ..addAll(byId.values);
+          });
+        } catch (_) {
+          // Ignore only the broken cache entry and continue to the cloud.
+        }
       }
       final client = _supabaseClient;
       if (client?.auth.currentUser?.id == requestedAccountKey) {
@@ -1229,24 +1241,26 @@ class _MarketHomePageState extends State<MarketHomePage> {
               .select()
               .or('expires_at.is.null,expires_at.gt.${DateTime.now().toUtc().toIso8601String()}')
               .order('created_at', ascending: false);
-          final cloudListings = (rows as List)
-              .map((row) => _MarketListing.fromJson(
-                    Map<String, dynamic>.from(row as Map),
-                  ))
-              .toList();
+          final byId = <String, _MarketListing>{};
+          for (final row in rows as List) {
+            final listing = _MarketListing.fromJson(Map<String, dynamic>.from(row as Map));
+            byId[listing.id] = listing;
+          }
           if (!mounted || requestedAccountKey != _accountKey) return;
           setState(() {
             _listings
               ..clear()
-              ..addAll(cloudListings);
+              ..addAll(byId.values);
+            _favoriteIds.removeWhere((id) => !byId.containsKey(id));
           });
-          await _saveListings();
+          await _saveListings(accountKey: requestedAccountKey);
+          await _saveFavorites(accountKey: requestedAccountKey);
         } catch (_) {
-          // Until the cloud table is configured, keep showing the local cache.
+          // Keep the last valid cache when the cloud is temporarily unavailable.
         }
       }
     } catch (_) {
-      // A damaged or unavailable local cache must not prevent the app opening.
+      // A storage failure must not prevent the marketplace from opening.
     } finally {
       if (mounted && requestedAccountKey == _accountKey) {
         setState(() => _isLoading = false);
@@ -1254,13 +1268,15 @@ class _MarketHomePageState extends State<MarketHomePage> {
     }
   }
 
-  Future<bool> _saveListings() async {
+  Future<bool> _saveListings({String? accountKey}) async {
+    final targetAccountKey = accountKey ?? _accountKey;
+    final snapshot = _listings.map((listing) => listing.toJson()).toList();
     try {
       final preferences = await SharedPreferences.getInstance();
-      final encoded = jsonEncode(
-        _listings.map((listing) => listing.toJson()).toList(),
+      return await preferences.setString(
+        'market_listings_v1_$targetAccountKey',
+        jsonEncode(snapshot),
       );
-      return await preferences.setString(_storageKey, encoded);
     } catch (_) {
       return false;
     }
@@ -1371,10 +1387,15 @@ class _MarketHomePageState extends State<MarketHomePage> {
     }
   }
 
-  Future<void> _saveFavorites() async {
+  Future<void> _saveFavorites({String? accountKey}) async {
+    final targetAccountKey = accountKey ?? _accountKey;
+    final snapshot = _favoriteIds.toList();
     try {
       final preferences = await SharedPreferences.getInstance();
-      await preferences.setStringList(_favoritesStorageKey, _favoriteIds.toList());
+      await preferences.setStringList(
+        'market_favorites_v1_$targetAccountKey',
+        snapshot,
+      );
     } catch (_) {
       // Favorites remain available for the current session if storage fails.
     }
