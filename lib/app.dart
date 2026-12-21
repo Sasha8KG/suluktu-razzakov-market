@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'core/formatters/kyrgyz_phone_formatter.dart';
 import 'core/config/app_localizations.dart';
 import 'core/theme/app_theme.dart';
 
@@ -143,6 +144,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
   String get _favoritesStorageKey => 'market_favorites_v1_$_accountKey';
 
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _featuredScrollController = ScrollController();
+  Timer? _featuredAutoScrollTimer;
+  bool _categoriesExpanded = false;
   final List<_MarketListing> _listings = [];
   final Set<String> _favoriteIds = {};
   bool _isLoading = true;
@@ -155,8 +159,6 @@ class _MarketHomePageState extends State<MarketHomePage> {
   String _mbankPhone = '';
   String _paymentQrUrl = '';
   num _vipPrice = 1000;
-  int _vipListingLimit = 0;
-  int _vipListingUsed = 0;
   DateTime? _vipUntil;
 
   SupabaseClient? get _supabaseClient {
@@ -183,6 +185,17 @@ class _MarketHomePageState extends State<MarketHomePage> {
     _loadListings();
     _refreshVipStatus();
     _refreshPaymentAndAdminState();
+    _featuredAutoScrollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (!_featuredScrollController.hasClients) return;
+      final position = _featuredScrollController.position;
+      if (position.maxScrollExtent <= 0) return;
+      final next = position.pixels + 220;
+      if (next >= position.maxScrollExtent) {
+        _featuredScrollController.jumpTo(0);
+      } else {
+        _featuredScrollController.animateTo(next, duration: const Duration(milliseconds: 900), curve: Curves.easeInOut);
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _showFirstLoginLanguageGuide());
   }
 
@@ -202,8 +215,6 @@ class _MarketHomePageState extends State<MarketHomePage> {
       _mbankPhone = '';
       _paymentQrUrl = '';
       _vipPrice = 1000;
-      _vipListingLimit = 0;
-      _vipListingUsed = 0;
       _vipUntil = null;
     });
     await _loadListings(accountKey: accountKey);
@@ -218,8 +229,6 @@ class _MarketHomePageState extends State<MarketHomePage> {
       if (mounted) {
         setState(() {
           _isVipActive = false;
-          _vipListingLimit = 0;
-          _vipListingUsed = 0;
           _vipUntil = null;
         });
       }
@@ -228,7 +237,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     try {
       final profile = await client
           .from('profiles')
-          .select('is_vip,vip_until,vip_listing_limit,vip_listing_used')
+          .select('is_vip,vip_until')
           .eq('user_id', user.id)
           .maybeSingle();
       final untilValue = profile?['vip_until'];
@@ -238,16 +247,12 @@ class _MarketHomePageState extends State<MarketHomePage> {
       if (!mounted || _accountKey != user.id) return;
       setState(() {
         _isVipActive = active;
-        _vipListingLimit = (profile?['vip_listing_limit'] as num?)?.toInt() ?? 0;
-        _vipListingUsed = (profile?['vip_listing_used'] as num?)?.toInt() ?? 0;
         _vipUntil = until;
       });
     } catch (_) {
       if (!mounted || _accountKey != user.id) return;
       setState(() {
         _isVipActive = false;
-        _vipListingLimit = 0;
-        _vipListingUsed = 0;
         _vipUntil = null;
       });
     }
@@ -1385,7 +1390,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       text: metadata['full_name']?.toString() ?? metadata['name']?.toString() ?? '',
     );
     final phoneController = TextEditingController(
-      text: metadata['phone']?.toString() ?? user.phone ?? '',
+      text: KyrgyzPhoneFormatter.format(metadata['phone']?.toString() ?? user.phone ?? ''),
     );
     final lang = widget.locale.languageCode;
     final title = lang == 'ru' ? 'Мой профиль' : lang == 'uz' ? 'Mening profilim' : lang == 'tg' ? 'Профили ман' : 'Менин профилим';
@@ -1418,7 +1423,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                 TextField(
                   controller: phoneController,
                   keyboardType: TextInputType.phone,
-                  maxLength: 30,
+                  inputFormatters: const [KyrgyzPhoneFormatter()],
                   decoration: InputDecoration(labelText: phoneLabel),
                 ),
                 const SizedBox(height: 8),
@@ -1446,8 +1451,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
             FilledButton(
               onPressed: busy ? null : () async {
                 final fullName = nameController.text.trim();
-                final phone = phoneController.text.trim();
-                if (fullName.isEmpty || phone.isEmpty) {
+                final phone = KyrgyzPhoneFormatter.format(phoneController.text);
+                if (fullName.isEmpty || KyrgyzPhoneFormatter.subscriberDigits(phone).length != 9) {
                   setDialogState(() => feedback = lang == 'ru'
                       ? 'Заполните имя и номер телефона.'
                       : lang == 'uz' ? 'Ism va telefon raqamini kiriting.'
@@ -1571,6 +1576,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
   @override
   void dispose() {
     _authSubscription?.cancel();
+    _featuredAutoScrollTimer?.cancel();
+    _featuredScrollController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -1604,7 +1611,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'favorites': 'Тандалгандар',
       'noFavorites': 'Тандалган жарыялар азырынча жок.',
         'noFavoriteMatches': 'Тандалган жарыялар учурдагы издөө же чыпкаларга туура келбейт.',
-      'sellerPhone': 'Сатуучунун телефону', 'invalidPhone': 'Телефон номерин туура жазыңыз', 'sellerContact': 'Сатуучу менен байланышуу', 'noSellerPhone': 'Сатуучу телефон номерин көрсөткөн эмес.', 'copyPhone': 'Номерди көчүрүү', 'phoneCopied': 'Телефон номери көчүрүлдү', 'callSeller': 'Чалуу', 'publishedAt': 'Жарыяланган күнү', 'tapPhoto': 'Сүрөттү чоңойтуу үчүн басыңыз', 'noDescription': 'Сүрөттөмө берилген эмес.', 'contactOpenError': 'Байланыш колдонмосун ачуу мүмкүн болгон жок.', 'listingSubjectChanged': 'Жарыянын темасын өзгөртүүгө болбойт. Башка товарды сатуу үчүн жаңы жарыя түзүңүз.'
+      'sellerPhone': 'Сатуучунун телефону', 'invalidPhone': 'Телефон номерин туура жазыңыз', 'sellerContact': 'Сатуучу менен байланышуу', 'noSellerPhone': 'Сатуучу телефон номерин көрсөткөн эмес.', 'copyPhone': 'Номерди көчүрүү', 'phoneCopied': 'Телефон номери көчүрүлдү', 'callSeller': 'Чалуу', 'publishedAt': 'Жарыяланган күнү', 'tapPhoto': 'Сүрөттү чоңойтуу үчүн басыңыз', 'noDescription': 'Сүрөттөмө берилген эмес.', 'contactOpenError': 'Байланыш колдонмосун ачуу мүмкүн болгон жок.', 'registeredPhoneOnly': 'Бул талаада каттоодо көрсөткөн өз номериңиз колдонулат.', 'profilePhoneMissing': 'Адегенде профилде Кыргызстан номерин сактаңыз.', 'legalTerms': 'Мен жарыялоо эрежелерине макулмун.', 'legalTermsDetail': 'Мыйзамсыз товарларды сатпайм. Мыйзам бузулган учурда Кыргыз Республикасынын мыйзамдары боюнча жеке жоопкерчилик тартам.', 'acceptTermsRequired': 'Жарыяны жарыялоо үчүн шарттарга макул болуңуз.', 'featuredListings': 'Актуалдуу жарыялар', 'noFeaturedListings': 'Азырынча актуалдуу жарыялар жок.', 'categoriesExpand': 'Дагы категориялар', 'categoriesCollapse': 'Жыйноо', 'messageSeller': 'Жеке билдирүү', 'sellerRating': 'Сатуучунун рейтинги', 'responseTime': 'Орточо жооп берүү убактысы', 'sendMessage': 'Жөнөтүү', 'messageHint': 'Билдирүү жазыңыз', 'chatEmpty': 'Азырынча билдирүү жок.', 'rateSeller': 'Жооп берүү ылдамдыгын баалаңыз', 'ratingSaved': 'Баалооңуз сакталды.', 'signInToMessage': 'Сатуучуга жазуу үчүн аккаунтка кириңиз.', 'cannotMessageSelf': 'Өз жарыяңызга билдирүү жаза албайсыз.', 'responseUnknown': 'Жооп берүү убактысы азырынча белгисиз.', 'listingSubjectChanged': 'Жарыянын темасын өзгөртүүгө болбойт. Башка товарды сатуу үчүн жаңы жарыя түзүңүз.'
       },
       'ru': {
         'title': 'Название',
@@ -1628,7 +1635,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'favorites': 'Избранное',
       'noFavorites': 'В избранном пока нет объявлений.',
         'noFavoriteMatches': 'Избранные объявления не подходят под текущий поиск или фильтры.',
-      'sellerPhone': 'Телефон продавца', 'invalidPhone': 'Введите корректный номер телефона', 'sellerContact': 'Связаться с продавцом', 'noSellerPhone': 'Продавец не указал номер телефона.', 'copyPhone': 'Копировать номер', 'phoneCopied': 'Номер телефона скопирован', 'callSeller': 'Позвонить', 'publishedAt': 'Дата публикации', 'tapPhoto': 'Нажмите на фото, чтобы увеличить', 'noDescription': 'Описание не указано.', 'contactOpenError': 'Не удалось открыть приложение для связи.', 'listingSubjectChanged': 'Нельзя менять предмет продажи в уже опубликованном объявлении. Для другого товара или недвижимости создайте новое объявление.'
+      'sellerPhone': 'Телефон продавца', 'invalidPhone': 'Введите корректный номер телефона', 'sellerContact': 'Связаться с продавцом', 'noSellerPhone': 'Продавец не указал номер телефона.', 'copyPhone': 'Копировать номер', 'phoneCopied': 'Номер телефона скопирован', 'callSeller': 'Позвонить', 'publishedAt': 'Дата публикации', 'tapPhoto': 'Нажмите на фото, чтобы увеличить', 'noDescription': 'Описание не указано.', 'contactOpenError': 'Не удалось открыть приложение для связи.', 'registeredPhoneOnly': 'Здесь используется только номер, указанный при регистрации.', 'profilePhoneMissing': 'Сначала сохраните номер Кыргызстана в профиле.', 'legalTerms': 'Я согласен с условиями публикации.', 'legalTermsDetail': 'Я не буду продавать запрещённые товары. За нарушение закона несу личную ответственность по законодательству Кыргызской Республики.', 'acceptTermsRequired': 'Для публикации необходимо согласиться с условиями.', 'featuredListings': 'Актуальные объявления', 'noFeaturedListings': 'Пока нет актуальных объявлений.', 'categoriesExpand': 'Все категории', 'categoriesCollapse': 'Свернуть', 'messageSeller': 'Написать в личку', 'sellerRating': 'Рейтинг продавца', 'responseTime': 'Среднее время ответа', 'sendMessage': 'Отправить', 'messageHint': 'Напишите сообщение', 'chatEmpty': 'Сообщений пока нет.', 'rateSeller': 'Оцените скорость ответа', 'ratingSaved': 'Ваша оценка сохранена.', 'signInToMessage': 'Войдите в аккаунт, чтобы написать продавцу.', 'cannotMessageSelf': 'Нельзя написать самому себе.', 'responseUnknown': 'Время ответа пока неизвестно.', 'listingSubjectChanged': 'Нельзя менять предмет продажи в уже опубликованном объявлении. Для другого товара или недвижимости создайте новое объявление.'
       },
       'uz': {
         'title': 'Nomi',
@@ -1652,7 +1659,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'favorites': 'Saralanganlar',
       'noFavorites': 'Hozircha saralangan e’lonlar yo‘q.',
         'noFavoriteMatches': 'Saralangan e’lonlar joriy qidiruv yoki filtrlarga mos kelmadi.',
-      'sellerPhone': 'Sotuvchining telefoni', 'invalidPhone': 'Telefon raqamini to‘g‘ri kiriting', 'sellerContact': 'Sotuvchi bilan bog‘lanish', 'noSellerPhone': 'Sotuvchi telefon raqamini ko‘rsatmagan.', 'copyPhone': 'Raqamni nusxalash', 'phoneCopied': 'Telefon raqami nusxalandi', 'callSeller': 'Qo‘ng‘iroq qilish', 'publishedAt': 'E’lon sanasi', 'tapPhoto': 'Kattalashtirish uchun rasmni bosing', 'noDescription': 'Tavsif kiritilmagan.', 'contactOpenError': 'Aloqa ilovasini ochib bo‘lmadi.', 'listingSubjectChanged': 'Joylangan e’londagi sotilayotgan mahsulotni o‘zgartirib bo‘lmaydi. Boshqa mahsulot yoki uy-joy uchun yangi e’lon yarating.'
+      'sellerPhone': 'Sotuvchining telefoni', 'invalidPhone': 'Telefon raqamini to‘g‘ri kiriting', 'sellerContact': 'Sotuvchi bilan bog‘lanish', 'noSellerPhone': 'Sotuvchi telefon raqamini ko‘rsatmagan.', 'copyPhone': 'Raqamni nusxalash', 'phoneCopied': 'Telefon raqami nusxalandi', 'callSeller': 'Qo‘ng‘iroq qilish', 'publishedAt': 'E’lon sanasi', 'tapPhoto': 'Kattalashtirish uchun rasmni bosing', 'noDescription': 'Tavsif kiritilmagan.', 'contactOpenError': 'Aloqa ilovasini ochib bo‘lmadi.', 'registeredPhoneOnly': 'Bu yerda faqat ro‘yxatdan o‘tishda ko‘rsatilgan raqamingiz ishlatiladi.', 'profilePhoneMissing': 'Avval profilda Qirg‘iziston raqamini saqlang.', 'legalTerms': 'E’lon joylash shartlariga roziman.', 'legalTermsDetail': 'Taqiqlangan mahsulotlarni sotmayman. Qonun buzilgan taqdirda Qirg‘iz Respublikasi qonunlariga muvofiq shaxsan javob beraman.', 'acceptTermsRequired': 'E’lon joylash uchun shartlarga rozilik bering.', 'featuredListings': 'Dolzarb e’lonlar', 'noFeaturedListings': 'Hozircha dolzarb e’lonlar yo‘q.', 'categoriesExpand': 'Barcha kategoriyalar', 'categoriesCollapse': 'Yig‘ish', 'messageSeller': 'Shaxsiy xabar', 'sellerRating': 'Sotuvchi reytingi', 'responseTime': 'O‘rtacha javob vaqti', 'sendMessage': 'Yuborish', 'messageHint': 'Xabar yozing', 'chatEmpty': 'Hozircha xabar yo‘q.', 'rateSeller': 'Javob tezligini baholang', 'ratingSaved': 'Bahoyingiz saqlandi.', 'signInToMessage': 'Sotuvchiga yozish uchun hisobga kiring.', 'cannotMessageSelf': 'O‘zingizga xabar yubora olmaysiz.', 'responseUnknown': 'Javob vaqti hozircha noma’lum.', 'listingSubjectChanged': 'Joylangan e’londagi sotilayotgan mahsulotni o‘zgartirib bo‘lmaydi. Boshqa mahsulot yoki uy-joy uchun yangi e’lon yarating.'
       },
       'tg': {
         'title': 'Ном',
@@ -1676,7 +1683,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       'favorites': 'Маҳбубҳо',
       'noFavorites': 'Ҳоло эълони маҳбуб нест.',
         'noFavoriteMatches': 'Эълонҳои маҳбуб ба ҷустуҷӯ ё филтрҳои ҷорӣ мувофиқат намекунанд.',
-      'sellerPhone': 'Телефони фурӯшанда', 'invalidPhone': 'Рақами телефонро дуруст ворид кунед', 'sellerContact': 'Тамос бо фурӯшанда', 'noSellerPhone': 'Фурӯшанда рақами телефонро нишон надодааст.', 'copyPhone': 'Нусхабардории рақам', 'phoneCopied': 'Рақами телефон нусхабардорӣ шуд', 'callSeller': 'Занг задан', 'publishedAt': 'Санаи нашр', 'tapPhoto': 'Барои калон кардан ба сурат пахш кунед', 'noDescription': 'Тавсиф нишон дода нашудааст.', 'contactOpenError': 'Кушодани барномаи тамос имкон нашуд.', 'listingSubjectChanged': 'Мавзӯи фурӯшро дар эълони нашршуда иваз кардан мумкин нест. Барои моли дигар ё амволи ғайриманқул эълони нав созед.'
+      'sellerPhone': 'Телефони фурӯшанда', 'invalidPhone': 'Рақами телефонро дуруст ворид кунед', 'sellerContact': 'Тамос бо фурӯшанда', 'noSellerPhone': 'Фурӯшанда рақами телефонро нишон надодааст.', 'copyPhone': 'Нусхабардории рақам', 'phoneCopied': 'Рақами телефон нусхабардорӣ шуд', 'callSeller': 'Занг задан', 'publishedAt': 'Санаи нашр', 'tapPhoto': 'Барои калон кардан ба сурат пахш кунед', 'noDescription': 'Тавсиф нишон дода нашудааст.', 'contactOpenError': 'Кушодани барномаи тамос имкон нашуд.', 'registeredPhoneOnly': 'Дар ин майдон танҳо рақами ҳангоми бақайдгирӣ воридшуда истифода мешавад.', 'profilePhoneMissing': 'Аввал рақами Қирғизистонро дар профил захира кунед.', 'legalTerms': 'Ман ба шартҳои нашр розӣ ҳастам.', 'legalTermsDetail': 'Моли ғайриқонунӣ намефурӯшам. Дар сурати вайрон кардани қонун тибқи қонунгузории Ҷумҳурии Қирғизистон шахсан ҷавобгар мешавам.', 'acceptTermsRequired': 'Барои нашр ба шартҳо розӣ шавед.', 'featuredListings': 'Эълонҳои муҳим', 'noFeaturedListings': 'Ҳоло эълони муҳим нест.', 'categoriesExpand': 'Ҳамаи категорияҳо', 'categoriesCollapse': 'Пинҳон кардан', 'messageSeller': 'Паёми шахсӣ', 'sellerRating': 'Рейтинги фурӯшанда', 'responseTime': 'Вақти миёнаи ҷавоб', 'sendMessage': 'Фиристодан', 'messageHint': 'Паём нависед', 'chatEmpty': 'Ҳоло паём нест.', 'rateSeller': 'Суръати ҷавобро баҳогузорӣ кунед', 'ratingSaved': 'Баҳои шумо захира шуд.', 'signInToMessage': 'Барои навиштан ба фурӯшанда ворид шавед.', 'cannotMessageSelf': 'Ба худ паём фиристода наметавонед.', 'responseUnknown': 'Вақти ҷавоб ҳоло маълум нест.', 'listingSubjectChanged': 'Мавзӯи фурӯшро дар эълони нашршуда иваз кардан мумкин нест. Барои моли дигар ё амволи ғайриманқул эълони нав созед.'
       },
     };
     return values[widget.locale.languageCode]?[key] ??
@@ -1684,31 +1691,24 @@ class _MarketHomePageState extends State<MarketHomePage> {
   }
 
   String get _publishingRules {
+    final price = _vipPrice.toString();
     switch (widget.locale.languageCode) {
       case 'ru':
         return 'ПРАВИЛА ПУБЛИКАЦИИ\n'
-            '• Бесплатно: одно объявление на пользователя. Оно действует 20 дней; затем срок заканчивается, и для повторной публикации нужно создать новое объявление с нуля.\n'
-            '• VIP-подписка стоит 1 000 сом. После её одобрения доступно 5 объявлений в течение 1 года.\n'
-            '• Дополнительная оплата увеличивает лимит ещё на 5 объявлений за каждый оплаченный пакет.\n'
-            '• Годовой срок отсчитывается с даты активации VIP.';
+            '• Бесплатно: одно объявление на пользователя. Оно действует 20 дней; для повторной публикации создайте новое объявление.\n'
+            '• VIP-подписка: $price сом, срок действия — 1 год с даты активации. Количество VIP-объявлений не ограничено.';
       case 'uz':
         return 'E’LON JOYLASH QOIDALARI\n'
-            '• Bepul: har bir foydalanuvchiga bitta e’lon. U 20 kun amal qiladi; muddat tugagach, qayta joylash uchun yangi e’lonni boshidan yarating.\n'
-            '• VIP obuna narxi 1 000 som. Tasdiqlangandan so‘ng 1 yil davomida 5 ta e’lon berish mumkin.\n'
-            '• Qo‘shimcha to‘lov har bir paket uchun limitni yana 5 ta e’longa oshiradi.\n'
-            '• Yillik muddat VIP faollashtirilgan kundan boshlanadi.';
+            '• Bepul: har bir foydalanuvchiga bitta e’lon. U 20 kun amal qiladi; qayta joylash uchun yangi e’lon yarating.\n'
+            '• VIP obuna: $price som, faollashtirilgan kundan boshlab 1 yil. VIP e’lonlari soni cheklanmagan.';
       case 'tg':
         return 'ҚОИДАҲОИ ҶОЙГИРКУНИИ ЭЪЛОН\n'
-            '• Ройгон: барои ҳар корбар як эълон. Он 20 рӯз амал мекунад; баъди анҷоми муҳлат барои нашри дубора эълони навро аз аввал созед.\n'
-            '• Обунаи VIP 1 000 сом аст. Пас аз тасдиқ дар давоми 1 сол 5 эълон иҷозат аст.\n'
-            '• Пардохти иловагӣ барои ҳар баста лимитро боз 5 эълон зиёд мекунад.\n'
-            '• Муҳлати солона аз рӯзи фаъол шудани VIP ҳисоб мешавад.';
+            '• Ройгон: барои ҳар корбар як эълон. Он 20 рӯз амал мекунад; барои нашри нав эълони нав созед.\n'
+            '• Обунаи VIP: $price сом, муҳлаташ 1 сол аз рӯзи фаъолсозӣ. Шумораи эълонҳои VIP маҳдуд нест.';
       default:
         return 'ЖАРЫЯ ЖАРЫЯЛОО ЭРЕЖЕЛЕРИ\n'
-            '• Акысыз: ар бир колдонуучуга бир жарыя. Ал 20 күн иштейт; мөөнөт бүткөндөн кийин кайра жарыялоо үчүн жаңы жарыяны башынан түзүңүз.\n'
-            '• VIP жазылуусу 1 000 сом турат. Бекитилгенден кийин 1 жыл ичинде 5 жарыя берүүгө болот.\n'
-            '• Кошумча төлөм ар бир пакет үчүн лимитти дагы 5 жарыяга көбөйтөт.\n'
-            '• Бир жылдык мөөнөт VIP активдешкен күндөн тартып эсептелет.';
+            '• Акысыз: ар бир колдонуучуга бир жарыя. Ал 20 күн иштейт; кайра жарыялоо үчүн жаңы жарыя түзүңүз.\n'
+            '• VIP жазылуусу: $price сом, активдешкен күндөн тартып 1 жыл. VIP жарыяларынын саны чектелбейт.';
     }
   }
 
@@ -1834,7 +1834,10 @@ class _MarketHomePageState extends State<MarketHomePage> {
     final titleController = TextEditingController(text: existing?.title ?? '');
     final priceController = TextEditingController(text: existing?.price ?? '');
     final descriptionController = TextEditingController(text: existing?.description ?? '');
-    final sellerPhoneController = TextEditingController(text: existing?.sellerPhone ?? '');
+    final user = _supabaseClient?.auth.currentUser;
+    final registeredPhone = KyrgyzPhoneFormatter.format(user?.userMetadata?['phone']?.toString() ?? user?.phone ?? '');
+    final sellerPhoneController = TextEditingController(text: user == null ? (existing?.sellerPhone ?? '') : registeredPhone);
+    var acceptedLegalTerms = existing != null;
     String category = existing?.category ?? _categoryKeys.first;
     String currency = existing?.currency ?? 'KGS';
     final selectedPhotos = <XFile>[];
@@ -1869,23 +1872,6 @@ class _MarketHomePageState extends State<MarketHomePage> {
                         child: Text(_publishingRules),
                       ),
                     ),
-                    if (isVip) ...[
-                      Card(
-                        color: Theme.of(context).colorScheme.primaryContainer,
-                        child: Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: Text(
-                            widget.locale.languageCode == 'ru'
-                                ? 'VIP: осталось ${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} из $_vipListingLimit объявлений.'
-                                : widget.locale.languageCode == 'uz'
-                                    ? 'VIP: $_vipListingLimit ta e’londan ${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} ta qoldi.'
-                                    : widget.locale.languageCode == 'tg'
-                                        ? 'VIP: аз $_vipListingLimit эълон ${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} боқӣ монд.'
-                                        : 'VIP: $_vipListingLimit жарыядан ${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} калды.',
-                          ),
-                        ),
-                      ),
-                    ],
                     const SizedBox(height: 12),
                     Align(
                       alignment: Alignment.centerLeft,
@@ -2059,20 +2045,40 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
+                      key: const ValueKey('registered_seller_phone'),
                       controller: sellerPhoneController,
-                      maxLength: 30,
+                      readOnly: user != null,
                       keyboardType: TextInputType.phone,
+                      inputFormatters: const [KyrgyzPhoneFormatter()],
                       decoration: InputDecoration(
                         labelText: _formText('sellerPhone'),
-                        hintText: '+996 700 123 456',
+                        hintText: '+996 777 463 735',
+                        helperText: user == null ? null : _formText('registeredPhoneOnly'),
                         prefixIcon: const Icon(Icons.phone_outlined),
                       ),
                       validator: (value) {
-                        final phone = (value ?? '').trim();
-                        if (phone.isEmpty) return null;
-                        return phone.replaceAll(RegExp(r'\D'), '').length < 7
-                            ? _formText('invalidPhone') : null;
+                        final digits = KyrgyzPhoneFormatter.subscriberDigits(value ?? '');
+                        if (user != null && KyrgyzPhoneFormatter.subscriberDigits(registeredPhone).length != 9) {
+                          return _formText('profilePhoneMissing');
+                        }
+                        if (user != null && digits != KyrgyzPhoneFormatter.subscriberDigits(registeredPhone)) {
+                          return _formText('registeredPhoneOnly');
+                        }
+                        if (user == null && value != null && value.trim().isNotEmpty && digits.length != 9) {
+                          return _formText('invalidPhone');
+                        }
+                        return null;
                       },
+                    ),
+                    const SizedBox(height: 10),
+                    CheckboxListTile(
+                      key: const ValueKey('accept_listing_terms'),
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: acceptedLegalTerms,
+                      onChanged: (value) => setDialogState(() => acceptedLegalTerms = value ?? false),
+                      title: Text(_formText('legalTerms')),
+                      subtitle: Text(_formText('legalTermsDetail')),
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
@@ -2096,6 +2102,10 @@ class _MarketHomePageState extends State<MarketHomePage> {
             ),
             FilledButton(
               onPressed: () {
+                if (!acceptedLegalTerms) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_formText('acceptTermsRequired'))));
+                  return;
+                }
                 if (formKey.currentState!.validate()) {
                   if (existing != null && _isDifferentListingSubject(
                     existing,
@@ -2180,21 +2190,10 @@ class _MarketHomePageState extends State<MarketHomePage> {
       insert: existing == null,
     );
     if (hasCloudAccount && !cloudSaved) {
-      if ((_lastCloudSaveError ?? '').contains('VIP_LISTING_LIMIT')) {
-        await _refreshVipStatus();
-      }
       if (!mounted) return;
       final language = widget.locale.languageCode;
       final error = _lastCloudSaveError ?? '';
-      final message = error.contains('VIP_LISTING_LIMIT')
-          ? language == 'ru'
-              ? 'Лимит VIP исчерпан. Доступные объявления закончились.'
-              : language == 'uz'
-                  ? 'VIP limiti tugadi. E’lonlar soni tugagan.'
-                  : language == 'tg'
-                      ? 'Лимити VIP ба анҷом расид.'
-                      : 'VIP лимити бүттү. Жарыя берүү укугуңуз түгөндү.'
-          : error.contains('LISTING_CATEGORY_IMMUTABLE')
+      final message = error.contains('LISTING_CATEGORY_IMMUTABLE')
               ? language == 'ru'
                   ? 'Нельзя менять категорию опубликованного объявления. Для другого товара создайте новое объявление.'
                   : language == 'uz'
@@ -2320,6 +2319,223 @@ class _MarketHomePageState extends State<MarketHomePage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(_formText('deleted'))),
     );
+  }
+
+  Future<Map<String, dynamic>> _loadSellerPublicStats(String sellerId) async {
+    final client = _supabaseClient;
+    if (client == null) return const {};
+    try {
+      final results = await Future.wait([
+        client.rpc('get_seller_response_stats', params: {'p_seller_id': sellerId}),
+        client.rpc('get_seller_response_rating', params: {'p_seller_id': sellerId}),
+      ]);
+      final responseRows = results[0] as List;
+      final ratingRows = results[1] as List;
+      return {
+        'average_response_minutes': responseRows.isEmpty ? 0 : responseRows.first['average_response_minutes'],
+        'response_count': responseRows.isEmpty ? 0 : responseRows.first['response_count'],
+        'average_rating': ratingRows.isEmpty ? 0 : ratingRows.first['average_rating'],
+        'rating_count': ratingRows.isEmpty ? 0 : ratingRows.first['rating_count'],
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  String _responseTimeLabel(dynamic value) {
+    final minutes = (value as num?)?.round() ?? 0;
+    if (minutes <= 0) return _formText('responseUnknown');
+    if (minutes < 60) return '${_formText('responseTime')}: $minutes мин.';
+    return '${_formText('responseTime')}: ${minutes ~/ 60} ч ${minutes % 60} мин.';
+  }
+
+  Future<void> _openSellerChat(_MarketListing listing) async {
+    final client = _supabaseClient;
+    final user = client?.auth.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_formText('signInToMessage'))));
+      return;
+    }
+    final sellerId = listing.sellerId;
+    if (sellerId == null || sellerId == user.id) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_formText('cannotMessageSelf'))));
+      return;
+    }
+
+    final messageController = TextEditingController();
+    try {
+      var conversation = await client
+          .from('marketplace_conversations')
+          .select('id')
+          .eq('listing_id', listing.id)
+          .eq('buyer_id', user.id)
+          .maybeSingle();
+      if (conversation == null) {
+        conversation = await client
+            .from('marketplace_conversations')
+            .insert({'listing_id': listing.id, 'buyer_id': user.id, 'seller_id': sellerId})
+            .select('id')
+            .single();
+      }
+      final conversationId = conversation['id'].toString();
+      var messages = (await client
+          .from('marketplace_messages')
+          .select('id,sender_id,body,created_at')
+          .eq('conversation_id', conversationId)
+          .order('created_at')).map((row) => Map<String, dynamic>.from(row)).toList();
+      final prior = await client
+          .from('seller_response_ratings')
+          .select('rating')
+          .eq('conversation_id', conversationId)
+          .eq('reviewer_id', user.id)
+          .maybeSingle();
+      var rating = (prior?['rating'] as num?)?.toInt() ?? 0;
+      var sending = false;
+      var ratingSaving = false;
+      String? errorText;
+
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: Text(_formText('messageSeller')),
+            content: SizedBox(
+              width: 520,
+              height: 450,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: messages.isEmpty
+                        ? Center(child: Text(_formText('chatEmpty')))
+                        : ListView.builder(
+                            itemCount: messages.length,
+                            itemBuilder: (context, index) {
+                              final message = messages[index];
+                              final mine = message['sender_id'] == user.id;
+                              return Align(
+                                alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+                                child: Container(
+                                  constraints: const BoxConstraints(maxWidth: 340),
+                                  margin: const EdgeInsets.symmetric(vertical: 4),
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: mine ? Theme.of(context).colorScheme.primaryContainer : Theme.of(context).colorScheme.surfaceContainerHighest,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(message['body'].toString()),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                  if (errorText != null)
+                    Text(errorText!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: messageController,
+                          minLines: 1,
+                          maxLines: 3,
+                          maxLength: 4000,
+                          decoration: InputDecoration(hintText: _formText('messageHint'), counterText: ''),
+                        ),
+                      ),
+                      IconButton.filled(
+                        tooltip: _formText('sendMessage'),
+                        onPressed: sending ? null : () async {
+                          final body = messageController.text.trim();
+                          if (body.isEmpty) return;
+                          setDialogState(() { sending = true; errorText = null; });
+                          try {
+                            await client.from('marketplace_messages').insert({
+                              'conversation_id': conversationId,
+                              'sender_id': user.id,
+                              'body': body,
+                            });
+                            messageController.clear();
+                            final rows = await client
+                                .from('marketplace_messages')
+                                .select('id,sender_id,body,created_at')
+                                .eq('conversation_id', conversationId)
+                                .order('created_at');
+                            messages = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+                          } catch (_) {
+                            errorText = widget.locale.languageCode == 'ru'
+                                ? 'Не удалось отправить сообщение. Проверьте интернет и миграцию чата.'
+                                : widget.locale.languageCode == 'uz'
+                                    ? 'Xabar yuborilmadi. Internet va chat migratsiyasini tekshiring.'
+                                    : widget.locale.languageCode == 'tg'
+                                        ? 'Паём фиристода нашуд. Интернет ва муҳоҷирати чатро санҷед.'
+                                        : 'Билдирүү жөнөтүлгөн жок. Интернетти жана чат миграциясын текшериңиз.';
+                          } finally {
+                            if (dialogContext.mounted) setDialogState(() => sending = false);
+                          }
+                        },
+                        icon: sending
+                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.send),
+                      ),
+                    ],
+                  ),
+                  const Divider(),
+                  Align(alignment: Alignment.centerLeft, child: Text(_formText('rateSeller'))),
+                  Row(
+                    children: [
+                      for (var star = 1; star <= 5; star++)
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: ratingSaving ? null : () => setDialogState(() => rating = star),
+                          icon: Icon(star <= rating ? Icons.star : Icons.star_border, color: Colors.amber),
+                        ),
+                      const Spacer(),
+                      TextButton(
+                        onPressed: rating == 0 || ratingSaving ? null : () async {
+                          setDialogState(() => ratingSaving = true);
+                          try {
+                            await client.from('seller_response_ratings').upsert({
+                              'conversation_id': conversationId,
+                              'seller_id': sellerId,
+                              'reviewer_id': user.id,
+                              'rating': rating,
+                            }, onConflict: 'conversation_id,reviewer_id');
+                            if (dialogContext.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_formText('ratingSaved'))));
+                            }
+                          } catch (_) {
+                            if (dialogContext.mounted) setDialogState(() => errorText = 'Не удалось сохранить оценку.');
+                          } finally {
+                            if (dialogContext.mounted) setDialogState(() => ratingSaving = false);
+                          }
+                        },
+                        child: Text(_formText('sendMessage')),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_formText('cancel'))),
+            ],
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(widget.locale.languageCode == 'ru'
+              ? 'Не удалось открыть личные сообщения. Примените миграцию чата в Supabase.'
+              : widget.locale.languageCode == 'uz'
+                  ? 'Shaxsiy chat ochilmadi. Supabase chat migratsiyasini qo‘llang.'
+                  : widget.locale.languageCode == 'tg'
+                      ? 'Чати шахсӣ кушода нашуд. Муҳоҷирати чатро дар Supabase татбиқ кунед.'
+                      : 'Жеке чат ачылган жок. Supabase чат миграциясын колдонуңуз.')),
+        );
+      }
+    } finally {
+      messageController.dispose();
+    }
   }
 
   Future<void> _openSellerContact(String phone, {required bool whatsapp}) async {
@@ -2477,6 +2693,27 @@ class _MarketHomePageState extends State<MarketHomePage> {
                   ],
                 ),
               ],
+              if (listing.sellerId != null && !isOwner) ...[
+                const SizedBox(height: 10),
+                FutureBuilder<Map<String, dynamic>>(
+                  future: _loadSellerPublicStats(listing.sellerId!),
+                  builder: (context, snapshot) {
+                    final stats = snapshot.data ?? const <String, dynamic>{};
+                    final rating = (stats['average_rating'] as num?)?.toDouble() ?? 0;
+                    final count = (stats['rating_count'] as num?)?.toInt() ?? 0;
+                    final responses = (stats['response_count'] as num?)?.toInt() ?? 0;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(count == 0
+                            ? '${_formText('sellerRating')}: —'
+                            : '${_formText('sellerRating')}: ${rating.toStringAsFixed(1)} / 5 ($count)'),
+                        if (responses > 0) Text(_responseTimeLabel(stats['average_response_minutes'])),
+                      ],
+                    );
+                  },
+                ),
+              ],
               if (listing.photoUrls.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 StatefulBuilder(
@@ -2575,6 +2812,11 @@ class _MarketHomePageState extends State<MarketHomePage> {
                           runSpacing: 8,
                           children: [
                             FilledButton.icon(
+                              onPressed: () => _openSellerChat(listing),
+                              icon: const Icon(Icons.message_outlined),
+                              label: Text(_formText('messageSeller')),
+                            ),
+                            FilledButton.icon(
                               onPressed: () => _openSellerContact(listing.sellerPhone, whatsapp: false),
                               icon: const Icon(Icons.call),
                               label: Text(_formText('callSeller')),
@@ -2630,7 +2872,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
         title: const FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Text('МАРКЕТ KG'),
+          child: Text('МАРКЕТ KG', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
         ),
         actions: [
           if (_supabaseClient?.auth.currentUser != null) ...[
@@ -2766,57 +3008,84 @@ class _MarketHomePageState extends State<MarketHomePage> {
               if (_isVipActive) ...[
                 const SizedBox(height: 16),
                 Card(
-                  key: const ValueKey('vip_quota_card'),
+                  key: const ValueKey('vip_active_card'),
                   color: Theme.of(context).colorScheme.tertiaryContainer,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.workspace_premium, size: 30),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                widget.locale.languageCode == 'ru'
-                                    ? 'VIP-подписка активна'
-                                    : widget.locale.languageCode == 'uz'
-                                        ? 'VIP obuna faol'
-                                        : widget.locale.languageCode == 'tg'
-                                            ? 'Обунаи VIP фаъол аст'
-                                            : 'VIP жазылуусу активдүү',
-                                style: const TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                widget.locale.languageCode == 'ru'
-                                    ? 'Осталось: ${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} из $_vipListingLimit объявлений'
-                                    : widget.locale.languageCode == 'uz'
-                                        ? 'Qolgan: ${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} / $_vipListingLimit e’lon'
-                                        : widget.locale.languageCode == 'tg'
-                                            ? 'Боқимонда: ${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} аз $_vipListingLimit эълон'
-                                            : 'Калганы: ${(_vipListingLimit - _vipListingUsed).clamp(0, _vipListingLimit)} / $_vipListingLimit жарыя',
-                              ),
-                              if (_vipUntil != null)
-                                Text(
-                                  widget.locale.languageCode == 'ru'
-                                      ? 'Действует до: ${_formatDate(_vipUntil!)}'
-                                      : widget.locale.languageCode == 'uz'
-                                          ? 'Amal qilish muddati: ${_formatDate(_vipUntil!)}'
-                                          : widget.locale.languageCode == 'tg'
-                                              ? 'Муҳлат то: ${_formatDate(_vipUntil!)}'
-                                              : 'Мөөнөтү: ${_formatDate(_vipUntil!)}',
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
+                  child: ListTile(
+                    leading: const Icon(Icons.workspace_premium, size: 30),
+                    title: Text(
+                      widget.locale.languageCode == 'ru'
+                          ? 'VIP-подписка активна'
+                          : widget.locale.languageCode == 'uz'
+                              ? 'VIP obuna faol'
+                              : widget.locale.languageCode == 'tg'
+                                  ? 'Обунаи VIP фаъол аст'
+                                  : 'VIP жазылуусу активдүү',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
+                    subtitle: _vipUntil == null
+                        ? null
+                        : Text(
+                            widget.locale.languageCode == 'ru'
+                                ? 'Действует до: ${_formatDate(_vipUntil!)}'
+                                : widget.locale.languageCode == 'uz'
+                                    ? 'Amal qilish muddati: ${_formatDate(_vipUntil!)}'
+                                    : widget.locale.languageCode == 'tg'
+                                        ? 'Муҳлат то: ${_formatDate(_vipUntil!)}'
+                                        : 'Мөөнөтү: ${_formatDate(_vipUntil!)}',
+                          ),
                   ),
                 ),
               ],
-              const SizedBox(height: 28),
+              const SizedBox(height: 18),
+              Text(_formText('featuredListings'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              if (visibleListings.isEmpty)
+                Text(_formText('noFeaturedListings'))
+              else
+                SizedBox(
+                  height: 88,
+                  child: ListView.separated(
+                    controller: _featuredScrollController,
+                    scrollDirection: Axis.horizontal,
+                    itemCount: visibleListings.take(8).length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 10),
+                    itemBuilder: (context, index) {
+                      final listing = visibleListings[index];
+                      return SizedBox(
+                        width: 230,
+                        child: Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => _showListingDetails(listing),
+                            child: Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: Row(children: [
+                                if (listing.photoUrls.isNotEmpty)
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Image.network(listing.photoUrls.first, width: 58, height: 58, fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported_outlined)),
+                                  )
+                                else
+                                  const Icon(Icons.campaign_outlined, size: 34),
+                                const SizedBox(width: 10),
+                                Expanded(child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(listing.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                                    Text('${listing.price} ${listing.currency}', style: Theme.of(context).textTheme.labelMedium),
+                                  ],
+                                )),
+                              ]),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              const SizedBox(height: 22),
               Row(
                 children: [
                   Expanded(
@@ -2829,13 +3098,17 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     onPressed: () => setState(() => _selectedCategory = null),
                     child: Text(_formText('all')),
                   ),
+                  TextButton(
+                    onPressed: () => setState(() => _categoriesExpanded = !_categoriesExpanded),
+                    child: Text(_formText(_categoriesExpanded ? 'categoriesCollapse' : 'categoriesExpand')),
+                  ),
                 ],
               ),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 10,
                 runSpacing: 10,
-                children: List.generate(_categoryKeys.length, (index) {
+                children: List.generate(_categoriesExpanded ? _categoryKeys.length : 8, (index) {
                   final key = _categoryKeys[index];
                   final selected = _selectedCategory == key;
                   return ChoiceChip(
@@ -2844,6 +3117,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     label: Text('${t.text(key)} (${_listings.where((item) => item.category == key).length})'),
                     onSelected: (_) => setState(() {
                       _selectedCategory = selected ? null : key;
+                      if (!selected && index >= 8) _categoriesExpanded = true;
                     }),
                   );
                 }),

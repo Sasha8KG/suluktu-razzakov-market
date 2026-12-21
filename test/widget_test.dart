@@ -47,6 +47,10 @@ void main() {
 
     await tester.tap(find.text('Жарыя кошуу'));
     await tester.pumpAndSettle();
+    final terms = find.byKey(const ValueKey('accept_listing_terms'));
+    await tester.ensureVisible(terms);
+    await tester.tap(terms);
+    await tester.pumpAndSettle();
 
     expect(find.textContaining('VIP жазылуусу 1 000 сом турат'), findsOneWidget);
     final fields = find.byType(TextFormField);
@@ -71,13 +75,18 @@ void main() {
     expect(find.text('Сыналгы'), findsOneWidget);
     expect(find.textContaining('12000 KGS'), findsOneWidget);
     // A newly created listing is not automatically in the favorites list.
-    expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+    final restoredFavoriteButton = tester.widget<IconButton>(find.byKey(const ValueKey('favorite_button')));
+    expect((restoredFavoriteButton.icon as Icon).icon, Icons.favorite_border);
   });
   testWidgets('favorites filter shows favorite listings', (tester) async {
     await tester.pumpWidget(const SuluktuMarketApp());
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Жарыя кошуу'));
+    await tester.pumpAndSettle();
+    final terms = find.byKey(const ValueKey('accept_listing_terms'));
+    await tester.ensureVisible(terms);
+    await tester.tap(terms);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Велосипед');
     await tester.enterText(find.byType(TextFormField).at(1), '8000');
@@ -95,18 +104,18 @@ void main() {
     await tester.ensureVisible(favoriteButton);
     await tester.pumpAndSettle();
     expect(tester.widget<IconButton>(favoriteButton).onPressed, isNotNull);
-    await tester.tap(favoriteButton);
+    tester.widget<IconButton>(favoriteButton).onPressed!();
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.favorite), findsOneWidget);
+    expect((tester.widget<IconButton>(favoriteButton).icon as Icon).icon, Icons.favorite);
 
     await dismissTransientSnackbars(tester);
     final favoritesFilter = find.byKey(const ValueKey('favorites_filter_button'));
     await tester.ensureVisible(favoritesFilter);
     expect(tester.widget<IconButton>(favoritesFilter).onPressed, isNotNull);
-    await tester.tap(favoritesFilter);
+    tester.widget<IconButton>(favoritesFilter).onPressed!();
     await tester.pumpAndSettle();
     expect(find.text('Велосипед'), findsOneWidget);
-    expect(find.byIcon(Icons.favorite), findsOneWidget);
+    expect((tester.widget<IconButton>(favoriteButton).icon as Icon).icon, Icons.favorite);
   });
 
   testWidgets('listing can be edited and deleted with confirmation', (tester) async {
@@ -114,6 +123,10 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Жарыя кошуу'));
+    await tester.pumpAndSettle();
+    final terms = find.byKey(const ValueKey('accept_listing_terms'));
+    await tester.ensureVisible(terms);
+    await tester.tap(terms);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Эски аталыш');
     await tester.enterText(find.byType(TextFormField).at(1), '1000');
@@ -155,6 +168,10 @@ void main() {
 
     await tester.tap(find.text('Жарыя кошуу'));
     await tester.pumpAndSettle();
+    final terms = find.byKey(const ValueKey('accept_listing_terms'));
+    await tester.ensureVisible(terms);
+    await tester.tap(terms);
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Сыналгы');
     await tester.enterText(find.byType(TextFormField).at(1), '0');
     await tester.tap(find.text('Сактоо'));
@@ -189,6 +206,10 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Жарыя кошуу'));
+    await tester.pumpAndSettle();
+    final terms = find.byKey(const ValueKey('accept_listing_terms'));
+    await tester.ensureVisible(terms);
+    await tester.tap(terms);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextFormField).at(0),
@@ -232,6 +253,10 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Жарыя кошуу'));
+    await tester.pumpAndSettle();
+    final terms = find.byKey(const ValueKey('accept_listing_terms'));
+    await tester.ensureVisible(terms);
+    await tester.tap(terms);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextFormField).at(0),

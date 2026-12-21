@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/formatters/kyrgyz_phone_formatter.dart';
+
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
 
@@ -414,14 +416,19 @@ class _AuthPageState extends State<AuthPage> {
             TextFormField(
               controller: _phone,
               keyboardType: TextInputType.phone,
+              inputFormatters: const [KyrgyzPhoneFormatter()],
               autofillHints: const [AutofillHints.telephoneNumber],
               decoration: InputDecoration(
                 labelText: _tr('Телефон номери','Номер телефона','Telefon raqami','Рақами телефон'),
                 prefixIcon: const Icon(Icons.phone_outlined),
                 border: const OutlineInputBorder(),
               ),
-              validator: (value) => _register && (value?.trim().length ?? 0) < 7
-                  ? _tr('Телефон номерин туура жазыңыз','Введите номер телефона','Telefon raqamini kiriting','Рақами телефонро ворид кунед')
+              validator: (value) => _register &&
+                      KyrgyzPhoneFormatter.subscriberDigits(value ?? '').length != 9
+                  ? _tr('Кыргызстандын номерин толук жазыңыз (+996 XXX XXX XXX)',
+                      'Введите полный номер Кыргызстана (+996 XXX XXX XXX)',
+                      'Qirg‘iziston raqamini to‘liq kiriting (+996 XXX XXX XXX)',
+                      'Рақами Қирғизистонро пурра ворид кунед (+996 XXX XXX XXX)')
                   : null,
             ),
             const SizedBox(height: 14),
