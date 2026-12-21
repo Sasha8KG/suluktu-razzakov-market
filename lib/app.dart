@@ -2577,6 +2577,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
           : null;
       var rating = (prior?['rating'] as num?)?.toInt() ?? 0;
       var sending = false;
+      var draftMessage = messageController.text.trim();
       var ratingSaving = false;
       var refreshingMessages = false;
       String? errorText;
@@ -2598,6 +2599,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                 if (!dialogContext.mounted) return;
                 messageController.clear();
                 setDialogState(() {
+                  draftMessage = '';
                   messages = [...messages, Map<String, dynamic>.from(inserted)];
                 });
               } catch (_) {
@@ -2635,7 +2637,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                 ),
                 IconButton(
                   tooltip: AppLocalizations(widget.locale).text('refreshMessages'),
-                  onPressed: refreshingMessages ? null : () async {
+                  onPressed: refreshingMessages || sending ? null : () async {
                     setDialogState(() { refreshingMessages = true; errorText = null; });
                     try {
                       final rows = await client
@@ -2662,8 +2664,11 @@ class _MarketHomePageState extends State<MarketHomePage> {
               ],
             ),
             content: SizedBox(
-              width: 520,
-              height: 450,
+              width: (MediaQuery.sizeOf(dialogContext).width * 0.9).clamp(0.0, 520.0),
+              height: (MediaQuery.sizeOf(dialogContext).height -
+                      MediaQuery.viewInsetsOf(dialogContext).bottom -
+                      180)
+                  .clamp(220.0, 450.0),
               child: Column(
                 children: [
                   Expanded(
@@ -2717,13 +2722,19 @@ class _MarketHomePageState extends State<MarketHomePage> {
                           maxLength: 4000,
                           textCapitalization: TextCapitalization.sentences,
                           textInputAction: TextInputAction.send,
+                          onChanged: (value) {
+                            setDialogState(() {
+                              draftMessage = value.trim();
+                              if (errorText != null) errorText = null;
+                            });
+                          },
                           onSubmitted: (_) => sendMessage(),
                           decoration: InputDecoration(hintText: _formText('messageHint'), counterText: ''),
                         ),
                       ),
                       IconButton.filled(
                         tooltip: _formText('sendMessage'),
-                        onPressed: sending ? null : sendMessage,
+                        onPressed: sending || draftMessage.isEmpty ? null : sendMessage,
                         icon: sending
                             ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.send),
