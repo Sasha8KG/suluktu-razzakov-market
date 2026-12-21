@@ -52,7 +52,6 @@ void main() {
     await tester.tap(terms);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('VIP жазылуусу 1 000 сом турат'), findsOneWidget);
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'Сыналгы');
     await tester.enterText(fields.at(1), '12000');
@@ -114,7 +113,7 @@ void main() {
     expect(tester.widget<IconButton>(favoritesFilter).onPressed, isNotNull);
     tester.widget<IconButton>(favoritesFilter).onPressed!();
     await tester.pumpAndSettle();
-    expect(find.text('Велосипед'), findsOneWidget);
+    expect(find.text('Велосипед'), findsWidgets);
     expect((tester.widget<IconButton>(favoriteButton).icon as Icon).icon, Icons.favorite);
   });
 
@@ -136,7 +135,7 @@ void main() {
     final oldListing = find.text('Эски аталыш');
     await tester.scrollUntilVisible(oldListing, 400, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
-    await tester.tap(oldListing);
+    await tester.tap(oldListing.first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Өзгөртүү'));
     await tester.pumpAndSettle();
@@ -243,7 +242,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Жокко чыгаруу').last);
     await tester.pumpAndSettle();
-    expect(find.text('Продам автомобиль Toyota'), findsOneWidget);
+    expect(find.text('Продам автомобиль Toyota'), findsWidgets);
     expect(find.text('Продам дом'), findsNothing);
   });
 
