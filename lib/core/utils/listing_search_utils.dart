@@ -1,0 +1,46 @@
+class ListingSearchUtils {
+  const ListingSearchUtils._();
+
+  static String normalizeText(String value) => value.trim().toLowerCase();
+
+  /// Keeps digits only and removes the Kyrgyz country code or local trunk zero.
+  static String normalizePhone(String value) {
+    var digits = value.replaceAll(RegExp(r'\\D'), '');
+    if (digits.startsWith('996')) digits = digits.substring(3);
+    if (digits.startsWith('0')) digits = digits.substring(1);
+    return digits;
+  }
+
+  /// Parses common price formats without treating thousands separators as decimals.
+  static double? parsePrice(String raw) {
+    var value = raw.replaceAll(RegExp(r'[^0-9,.]'), '');
+    if (value.isEmpty) return null;
+    final comma = value.lastIndexOf(',');
+    final dot = value.lastIndexOf('.');
+    final separator = comma > dot ? comma : dot;
+    if (separator >= 0) {
+      final decimals = value.length - separator - 1;
+      if (decimals == 1 || decimals == 2) {
+        final whole = value.substring(0, separator).replaceAll(RegExp(r'[,.]'), '');
+        final fraction = value.substring(separator + 1).replaceAll(RegExp(r'[,.]'), '');
+        value = '$whole.$fraction';
+      } else {
+        value = value.replaceAll(RegExp(r'[,.]'), '');
+      }
+    }
+    final parsed = double.tryParse(value);
+    return parsed != null && parsed.isFinite && parsed >= 0 ? parsed : null;
+  }
+
+  /// Stable display grouping; currency groups are not exchange-rate converted.
+  static int currencyGroup(String currency) {
+    switch (currency.trim().toUpperCase()) {
+      case 'KGS':
+        return 0;
+      case 'USD':
+        return 1;
+      default:
+        return 2;
+    }
+  }
+}

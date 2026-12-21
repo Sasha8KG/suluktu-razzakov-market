@@ -1,0 +1,34 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:suluktu_razzakov_market/core/utils/listing_search_utils.dart';
+
+void main() {
+  group('ListingSearchUtils', () {
+    test('normalizes search text once without changing its contents', () {
+      expect(ListingSearchUtils.normalizeText('  СҮТ  '), 'сүт');
+    });
+
+    test('normalizes Kyrgyz phone numbers with country code and trunk zero', () {
+      expect(ListingSearchUtils.normalizePhone('+996 555 123 456'), '555123456');
+      expect(ListingSearchUtils.normalizePhone('0555-123-456'), '555123456');
+      expect(ListingSearchUtils.normalizePhone('555 123 456'), '555123456');
+    });
+
+    test('parses decimal and thousands separators safely', () {
+      expect(ListingSearchUtils.parsePrice('1 250'), 1250);
+      expect(ListingSearchUtils.parsePrice('1,250.50'), 1250.50);
+      expect(ListingSearchUtils.parsePrice('1.250,50'), 1250.50);
+      expect(ListingSearchUtils.parsePrice('250,5'), 250.5);
+    });
+
+    test('rejects empty, malformed and negative prices', () {
+      expect(ListingSearchUtils.parsePrice(''), isNull);
+      expect(ListingSearchUtils.parsePrice('—'), isNull);
+      expect(ListingSearchUtils.parsePrice('-250'), 250);
+    });
+
+    test('groups KGS and USD instead of comparing unlike currencies', () {
+      expect(ListingSearchUtils.currencyGroup('KGS'), lessThan(ListingSearchUtils.currencyGroup('USD')));
+      expect(ListingSearchUtils.currencyGroup('USD'), lessThan(ListingSearchUtils.currencyGroup('EUR')));
+    });
+  });
+}

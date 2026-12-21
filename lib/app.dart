@@ -14,6 +14,7 @@ import 'core/formatters/kyrgyz_phone_formatter.dart';
 import 'core/config/app_localizations.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/listing_photo_utils.dart';
+import 'core/utils/listing_search_utils.dart';
 
 class SuluktuMarketApp extends StatefulWidget {
   const SuluktuMarketApp({super.key});
@@ -1799,34 +1800,46 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
   }
 
   List<_MarketListing> get _visibleListings {
-    final query = _searchQuery.trim().toLowerCase();
+    final query = ListingSearchUtils.normalizeText(_searchQuery);
+    final normalizedPhoneQuery = ListingSearchUtils.normalizePhone(_searchQuery);
+    final localizedCategory = AppLocalizations(widget.locale);
     final filtered = _listings.where((listing) {
-      final matchesCategory = _selectedCategory == null ||
-          listing.category == _selectedCategory;
-      final searchableText = [
+      if (_selectedCategory != null && listing.category != _selectedCategory) {
+        return false;
+      }
+      if (_favoritesOnly && !_favoriteIds.contains(listing.id)) return false;
+      if (query.isEmpty) return true;
+
+      final searchableText = ListingSearchUtils.normalizeText([
         listing.title,
         listing.description,
         listing.price,
         listing.currency,
         listing.sellerPhone,
         listing.category,
-        AppLocalizations(widget.locale).text(listing.category),
-      ].join(' ').toLowerCase();
-      // Match phone numbers even when users omit spaces, +, or punctuation.
-      final normalizedQuery = query.replaceAll(RegExp(r'\D'), '');
-      final normalizedPhone = listing.sellerPhone.replaceAll(RegExp(r'\D'), '');
-      final matchesPhone = normalizedQuery.length >= 3 &&
-          normalizedPhone.contains(normalizedQuery);
-      final matchesSearch = query.isEmpty ||
-          searchableText.contains(query) || matchesPhone;
-      final matchesFavorite = !_favoritesOnly || _favoriteIds.contains(listing.id);
-      return matchesCategory && matchesSearch && matchesFavorite;
+        localizedCategory.text(listing.category),
+      ].join(' '));
+      final matchesText = searchableText.contains(query);
+      final normalizedPhone = ListingSearchUtils.normalizePhone(listing.sellerPhone);
+      final matchesPhone = normalizedPhoneQuery.length >= 3 &&
+          normalizedPhone.contains(normalizedPhoneQuery);
+      return matchesText || matchesPhone;
     }).toList();
-    // Keep newest-first as the default, with optional price sorting.
+
+    if (_listingSortMode == 'newest') {
+      filtered.sort(_compareListingDates);
+      return filtered;
+    }
+
+    // Prices in KGS and USD are grouped separately; they are never compared
+    // as if the two currencies had the same value.
     filtered.sort((a, b) {
-      if (_listingSortMode == 'newest') return _compareListingDates(a, b);
-      final aPrice = _parseListingPrice(a.price);
-      final bPrice = _parseListingPrice(b.price);
+      final currencyComparison = ListingSearchUtils.currencyGroup(a.currency)
+          .compareTo(ListingSearchUtils.currencyGroup(b.currency));
+      if (currencyComparison != 0) return currencyComparison;
+
+      final aPrice = ListingSearchUtils.parsePrice(a.price);
+      final bPrice = ListingSearchUtils.parsePrice(b.price);
       if (aPrice == null && bPrice != null) return 1;
       if (aPrice != null && bPrice == null) return -1;
       if (aPrice != null && bPrice != null) {
@@ -1838,16 +1851,6 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       return _compareListingDates(a, b);
     });
     return filtered;
-  }
-
-  double? _parseListingPrice(String raw) {
-    final normalized = raw.replaceAll(RegExp(r'[^0-9,.]'), '').replaceAll(',', '.');
-    if (normalized.isEmpty) return null;
-    final lastDot = normalized.lastIndexOf('.');
-    final numeric = lastDot < 0
-        ? normalized
-        : '${normalized.substring(0, lastDot).replaceAll('.', '')}${normalized.substring(lastDot)}';
-    return double.tryParse(numeric);
   }
 
   int _compareListingDates(_MarketListing a, _MarketListing b) {
