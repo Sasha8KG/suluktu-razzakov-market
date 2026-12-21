@@ -34,12 +34,22 @@ void main() {
     final banner = tester.widget<Container>(
       find.byKey(const ValueKey('home_welcome_banner')),
     );
-    expect(banner.width, double.infinity);
     final decoration = banner.decoration as BoxDecoration;
     expect(decoration.color, const Color(0xFF6739D5));
     expect(decoration.gradient, isNull);
     expect(decoration.borderRadius, isNull);
-    expect(find.text('Салам! Кош келиңиз'), findsOneWidget);
+    expect(banner.padding, const EdgeInsets.symmetric(
+      horizontal: 24,
+      vertical: 28,
+    ));
+    final welcome = tester.widget<Text>(
+      find.text('Салам! Кош келиңиз'),
+    );
+    expect(welcome.style?.color, Colors.white);
+    expect(welcome.style?.fontWeight, FontWeight.bold);
+    final search = tester.widget<TextField>(find.byType(TextField).first);
+    expect(search.textCapitalization, TextCapitalization.none);
+    expect(search.autocorrect, isFalse);
   });
 
   testWidgets('user can switch interface language to Russian', (tester) async {
