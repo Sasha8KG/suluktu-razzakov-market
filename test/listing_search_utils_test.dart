@@ -18,6 +18,9 @@ void main() {
       expect(ListingSearchUtils.parsePrice('1,250.50'), 1250.50);
       expect(ListingSearchUtils.parsePrice('1.250,50'), 1250.50);
       expect(ListingSearchUtils.parsePrice('250,5'), 250.5);
+      expect(ListingSearchUtils.parsePrice('1 250,50'), 1250.5);
+      expect(ListingSearchUtils.parsePrice('1,250.50 KGS'), 1250.5);
+      expect(ListingSearchUtils.parsePrice('  99.99  '), 99.99);
     });
 
     test('rejects empty, malformed and negative prices', () {

@@ -204,7 +204,11 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       }
       final next = position.pixels + 220;
       if (next >= position.maxScrollExtent) {
-        _featuredScrollController.jumpTo(0);
+        _featuredScrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 900),
+          curve: Curves.easeInOut,
+        );
       } else {
         _featuredScrollController.animateTo(next, duration: const Duration(milliseconds: 900), curve: Curves.easeInOut);
       }
@@ -1691,6 +1695,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
         'all': 'Баары',
       'update': 'Жаңыртуу',
       'invalidPrice': 'Бааны туура сан менен жазыңыз',
+      'priceHint': 'Мисалы: 1250 же 1 250,50',
       'edit': 'Өзгөртүү',
       'delete': 'Өчүрүү',
       'confirmDelete': 'Бул жарыяны өчүрөсүзбү?',
@@ -1715,6 +1720,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
         'all': 'Все',
       'update': 'Обновить',
       'invalidPrice': 'Введите корректную цену больше нуля',
+      'priceHint': 'Например: 1250 или 1 250,50',
       'edit': 'Изменить',
       'delete': 'Удалить',
       'confirmDelete': 'Удалить это объявление?',
@@ -1739,6 +1745,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
         'all': 'Barchasi',
       'update': 'Yangilash',
       'invalidPrice': 'Noldan katta to‘g‘ri narx kiriting',
+      'priceHint': 'Masalan: 1250 yoki 1 250,50',
       'edit': 'Tahrirlash',
       'delete': 'O‘chirish',
       'confirmDelete': 'Bu e’lon o‘chirilsinmi?',
@@ -1763,6 +1770,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
         'all': 'Ҳама',
       'update': 'Навсозӣ',
       'invalidPrice': 'Нархи дурусти аз сифр зиёдро ворид кунед',
+      'priceHint': 'Масалан: 1250 ё 1 250,50',
       'edit': 'Таҳрир',
       'delete': 'Нест кардан',
       'confirmDelete': 'Ин эълонро нест мекунед?',
@@ -2120,18 +2128,20 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       controller: priceController,
                       maxLength: 15,
                       inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9., ]')),
                       ],
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: InputDecoration(labelText: _formText('price')),
+                      decoration: InputDecoration(
+                        labelText: _formText('price'),
+                        hintText: _formText('priceHint'),
+                      ),
                       validator: (value) {
-                        final parsed = num.tryParse((value ?? '').trim().replaceAll(',', '.'));
+                        final parsed = ListingSearchUtils.parsePrice(value ?? '');
                         return parsed == null || parsed <= 0
                             ? _formText('invalidPrice')
                             : null;
                       },
                     ),
-                    const SizedBox(height: 12),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       value: currency,
