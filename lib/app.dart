@@ -2152,6 +2152,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       value: currency,
                       decoration: InputDecoration(labelText: _formText('currency')),
                       items: const [
@@ -2162,6 +2163,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       value: category,
                       decoration: InputDecoration(
                         labelText: _formText('chooseCategory'),
@@ -2169,7 +2171,11 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       items: _categoryKeys
                           .map((key) => DropdownMenuItem(
                                 value: key,
-                                child: Text(AppLocalizations(widget.locale).text(key)),
+                                child: Text(
+                                  AppLocalizations(widget.locale).text(key),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ))
                           .toList(),
                       onChanged: (value) {
@@ -3556,21 +3562,28 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                   ),
                 ),
               const SizedBox(height: 22),
-              Row(
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 4,
+                runSpacing: 4,
                 children: [
-                  Expanded(
-                    child: Text(
-                      t.text('categories'),
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
+                  Text(
+                    t.text('categories'),
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
-                  TextButton(
-                    onPressed: () => setState(() => _selectedCategory = null),
-                    child: Text(_formText('all')),
-                  ),
-                  TextButton(
-                    onPressed: () => setState(() => _categoriesExpanded = !_categoriesExpanded),
-                    child: Text(_formText(_categoriesExpanded ? 'categoriesCollapse' : 'categoriesExpand')),
+                  Wrap(
+                    spacing: 4,
+                    children: [
+                      TextButton(
+                        onPressed: () => setState(() => _selectedCategory = null),
+                        child: Text(_formText('all')),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(() => _categoriesExpanded = !_categoriesExpanded),
+                        child: Text(_formText(_categoriesExpanded ? 'categoriesCollapse' : 'categoriesExpand')),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -3584,7 +3597,14 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                   return ChoiceChip(
                     selected: selected,
                     avatar: Icon(_categoryIcons[index], size: 18),
-                    label: Text('${t.text(key)} (${_listings.where((item) => item.category == key).length})'),
+                    label: SizedBox(
+                      width: 176,
+                      child: Text(
+                        '${t.text(key)} (${_listings.where((item) => item.category == key).length})',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                     onSelected: (_) => setState(() {
                       _selectedCategory = selected ? null : key;
                       if (!selected && index >= 8) _categoriesExpanded = true;
@@ -3601,7 +3621,11 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                     if (_selectedCategory != null)
                       InputChip(
                         avatar: const Icon(Icons.category_outlined, size: 18),
-                        label: Text(t.text(_selectedCategory!)),
+                        label: Text(
+                          t.text(_selectedCategory!),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         onDeleted: () => setState(() => _selectedCategory = null),
                       ),
                     if (_favoritesOnly)

@@ -45,6 +45,30 @@ void main() {
     }
   });
 
+  test('service subcategories have readable translations in all supported languages', () {
+    const keys = [
+      'service_tamada',
+      'service_event_halls',
+      'service_photo_zone',
+      'service_plumbing',
+      'service_construction',
+      'service_installation',
+      'service_dismantling',
+      'service_electrical',
+      'service_cleaning',
+      'service_catering',
+      'service_transport',
+    ];
+    for (final locale in AppLocalizations.supportedLocales) {
+      final localizations = AppLocalizations(locale);
+      for (final key in keys) {
+        final value = localizations.text(key);
+        expect(value, isNot(key), reason: 'Missing service translation');
+        expect(value.trim(), isNotEmpty, reason: 'Empty service translation');
+      }
+    }
+  });
+
   test('VIP price explains unlimited listings in every language', () {
     for (final locale in AppLocalizations.supportedLocales) {
       final price = AppLocalizations(locale).text('vipPrice');
