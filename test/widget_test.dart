@@ -84,6 +84,13 @@ void main() {
     await tester.pumpWidget(const SuluktuMarketApp());
     await tester.pumpAndSettle();
 
+    // The feed is below the initial viewport; reveal it before counting both sections.
+    await tester.scrollUntilVisible(
+      find.text('Cache listing').last,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     // Each unique listing appears once in the featured strip and once in the feed.
     expect(find.text('Cache listing'), findsNWidgets(2));
   });
