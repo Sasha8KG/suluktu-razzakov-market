@@ -7,6 +7,7 @@ void main() {
       expect(AuthInputValidator.isValidEmail('person@example.com'), isTrue);
       expect(AuthInputValidator.isValidEmail(' person@example.kg '), isTrue);
       expect(AuthInputValidator.normalizeEmail('  PERSON@EXAMPLE.COM '), 'person@example.com');
+      expect(AuthInputValidator.normalizeEmail('person@example.com'), 'person@example.com');
       expect(AuthInputValidator.isValidEmail(' USER@Example.COM '), isTrue);
     });
 
@@ -28,6 +29,7 @@ void main() {
   group('AuthInputValidator email code', () {
     test('accepts exactly six digits', () {
       expect(AuthInputValidator.isValidSixDigitOtp('123456'), isTrue);
+      expect(AuthInputValidator.isValidSixDigitOtp(' 123456 '), isTrue);
     });
 
     test('rejects short, long, or non-numeric codes', () {

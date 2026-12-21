@@ -36,6 +36,7 @@ class _AuthPageState extends State<AuthPage> {
   @override
   void initState() {
     super.initState();
+    _phone.text = '+996';
     _loadLanguage();
   }
 
@@ -47,7 +48,15 @@ class _AuthPageState extends State<AuthPage> {
     }
   }
   String _tr(String ky, String ru, String uz, String tg) => _language == 'ru' ? ru : _language == 'uz' ? uz : _language == 'tg' ? tg : ky;
-  Future<void> _changeLanguage(String? value) async { if (value == null) return; setState(() => _language = value); final prefs = await SharedPreferences.getInstance(); await prefs.setString('market_language', value); }
+  Future<void> _changeLanguage(String? value) async {
+    if (value == null) return;
+    setState(() {
+      _language = value;
+      _message = null;
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('market_language', value);
+  }
 
   @override
   void dispose() {
@@ -202,6 +211,8 @@ class _AuthPageState extends State<AuthPage> {
         _code.clear();
         _newPassword.clear();
         _confirmPassword.clear();
+        _hideNewPassword = true;
+        _hideConfirmPassword = true;
         _message = _tr(
           'Калыбына келтирүү коду электрондук почтаңызга жөнөтүлдү.',
           'Код восстановления отправлен на вашу почту.',
@@ -236,6 +247,8 @@ class _AuthPageState extends State<AuthPage> {
         _code.clear();
         _newPassword.clear();
         _confirmPassword.clear();
+        _hideNewPassword = true;
+        _hideConfirmPassword = true;
         _message = _tr('Сырсөз ийгиликтүү өзгөртүлдү. Аккаунтуңуз ачылууда.','Пароль успешно изменён. Открываем аккаунт.','Parol muvaffaqiyatli o‘zgartirildi. Hisob ochilmoqda.','Рамз бомуваффақият иваз шуд. Ҳисоб кушода мешавад.');
       });
     } on AuthException catch (error) {
@@ -305,6 +318,11 @@ class _AuthPageState extends State<AuthPage> {
             LengthLimitingTextInputFormatter(6),
           ],
           onChanged: (_) => setState(() {}),
+          onSubmitted: (_) {
+            if (!_busy && AuthInputValidator.isValidSixDigitOtp(_code.text)) {
+              _verifyEmailCode();
+            }
+          },
           style: const TextStyle(
               fontSize: 28, letterSpacing: 12, fontWeight: FontWeight.bold),
           decoration: InputDecoration(
@@ -385,6 +403,7 @@ class _AuthPageState extends State<AuthPage> {
         obscureText: _hideConfirmPassword,
         keyboardType: TextInputType.visiblePassword,
         textInputAction: TextInputAction.done,
+        onSubmitted: (_) { if (!_busy) _saveNewPassword(); },
         autofillHints: const [AutofillHints.newPassword],
         enableSuggestions: false,
         autocorrect: false,
@@ -420,6 +439,7 @@ class _AuthPageState extends State<AuthPage> {
           if (_register) ...[
             TextFormField(
               controller: _fullName,
+              onChanged: (_) { if (_message != null) setState(() => _message = null); },
               textCapitalization: TextCapitalization.words,
               autofillHints: const [AutofillHints.name],
               decoration: InputDecoration(
@@ -434,6 +454,7 @@ class _AuthPageState extends State<AuthPage> {
             const SizedBox(height: 14),
             TextFormField(
               controller: _phone,
+              onChanged: (_) { if (_message != null) setState(() => _message = null); },
               keyboardType: TextInputType.phone,
               inputFormatters: const [KyrgyzPhoneFormatter()],
               autofillHints: const [AutofillHints.telephoneNumber],
@@ -475,6 +496,7 @@ class _AuthPageState extends State<AuthPage> {
           TextFormField(
             controller: _password,
             obscureText: _hidePassword,
+            onChanged: (_) { if (_message != null) setState(() => _message = null); },
             textInputAction: TextInputAction.done,
             onFieldSubmitted: (_) { if (!_busy) _submit(); },
             autofillHints: _register
