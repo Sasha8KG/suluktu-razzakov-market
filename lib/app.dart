@@ -2584,10 +2584,55 @@ class _MarketHomePageState extends State<MarketHomePage> {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
-          builder: (dialogContext, setDialogState) => AlertDialog(
+          builder: (dialogContext, setDialogState) {
+            Future<void> sendMessage() async {
+              final body = messageController.text.trim();
+              if (body.isEmpty || sending) return;
+              setDialogState(() { sending = true; errorText = null; });
+              try {
+                final inserted = await client.from('marketplace_messages').insert({
+                  'conversation_id': conversationId,
+                  'sender_id': user.id,
+                  'body': body,
+                }).select('id,sender_id,body,created_at').single();
+                if (!dialogContext.mounted) return;
+                messageController.clear();
+                setDialogState(() {
+                  messages = [...messages, Map<String, dynamic>.from(inserted)];
+                });
+              } catch (_) {
+                if (dialogContext.mounted) {
+                  final language = widget.locale.languageCode;
+                  setDialogState(() => errorText = language == 'ru'
+                      ? 'Не удалось отправить сообщение. Проверьте интернет и миграцию чата.'
+                      : language == 'uz'
+                          ? 'Xabar yuborilmadi. Internet va chat migratsiyasini tekshiring.'
+                          : language == 'tg'
+                              ? 'Паём фиристода нашуд. Интернет ва муҳоҷирати чатро санҷед.'
+                              : 'Билдирүү жөнөтүлгөн жок. Интернетти жана чат миграциясын текшериңиз.');
+                }
+              } finally {
+                if (dialogContext.mounted) setDialogState(() => sending = false);
+              }
+            }
+
+            return AlertDialog(
             title: Row(
               children: [
-                Expanded(child: Text(_formText('messageSeller'))),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_formText('messageSeller')),
+                      Text(
+                        listing.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(dialogContext).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
                 IconButton(
                   tooltip: AppLocalizations(widget.locale).text('refreshMessages'),
                   onPressed: refreshingMessages ? null : () async {
@@ -2670,40 +2715,15 @@ class _MarketHomePageState extends State<MarketHomePage> {
                           minLines: 1,
                           maxLines: 3,
                           maxLength: 4000,
+                          textCapitalization: TextCapitalization.sentences,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => sendMessage(),
                           decoration: InputDecoration(hintText: _formText('messageHint'), counterText: ''),
                         ),
                       ),
                       IconButton.filled(
                         tooltip: _formText('sendMessage'),
-                        onPressed: sending ? null : () async {
-                          final body = messageController.text.trim();
-                          if (body.isEmpty) return;
-                          setDialogState(() { sending = true; errorText = null; });
-                          try {
-                            await client.from('marketplace_messages').insert({
-                              'conversation_id': conversationId,
-                              'sender_id': user.id,
-                              'body': body,
-                            });
-                            messageController.clear();
-                            final rows = await client
-                                .from('marketplace_messages')
-                                .select('id,sender_id,body,created_at')
-                                .eq('conversation_id', conversationId!)
-                                .order('created_at');
-                            messages = rows.map((row) => Map<String, dynamic>.from(row)).toList();
-                          } catch (_) {
-                            errorText = widget.locale.languageCode == 'ru'
-                                ? 'Не удалось отправить сообщение. Проверьте интернет и миграцию чата.'
-                                : widget.locale.languageCode == 'uz'
-                                    ? 'Xabar yuborilmadi. Internet va chat migratsiyasini tekshiring.'
-                                    : widget.locale.languageCode == 'tg'
-                                        ? 'Паём фиристода нашуд. Интернет ва муҳоҷирати чатро санҷед.'
-                                        : 'Билдирүү жөнөтүлгөн жок. Интернетти жана чат миграциясын текшериңиз.';
-                          } finally {
-                            if (dialogContext.mounted) setDialogState(() => sending = false);
-                          }
-                        },
+                        onPressed: sending ? null : sendMessage,
                         icon: sending
                             ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.send),
@@ -2774,7 +2794,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
             actions: [
               TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_formText('cancel'))),
             ],
-          ),
+          );
+          },
         ),
       );
     } catch (_) {
