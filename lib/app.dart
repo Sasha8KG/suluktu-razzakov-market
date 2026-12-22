@@ -3083,6 +3083,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               ],
             ),
           ),
+        ),
         );
       },
     ).then((_) => pageController.dispose());
