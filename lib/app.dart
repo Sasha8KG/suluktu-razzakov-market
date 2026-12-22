@@ -3862,11 +3862,12 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      isThreeLine: listing.createdAt != null,
                       subtitle: Text(
                         listing.createdAt == null
                             ? '${t.text(listing.category)} • ${listing.price} ${listing.currency}'
                             : '${t.text(listing.category)} • ${listing.price} ${listing.currency}\\n${_formText('publishedAt')}: ${_formatDate(listing.createdAt!)}',
-                        maxLines: 2,
+                        maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                       ),
                       trailing: IconButton(
