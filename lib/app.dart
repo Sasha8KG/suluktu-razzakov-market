@@ -2999,44 +2999,54 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     final pageController = PageController(initialPage: initialIndex);
     showDialog<void>(
       context: context,
-      builder: (viewerContext) => StatefulBuilder(
-        builder: (viewerContext, setViewerState) => Dialog(
-          backgroundColor: Colors.black,
-          insetPadding: const EdgeInsets.all(8),
-          child: SizedBox(
-            width: 900,
-            height: 650,
-            child: Stack(
-              children: [
-                PageView.builder(
-                  controller: pageController,
-                  itemCount: photos.length,
-                  onPageChanged: (index) =>
-                      setViewerState(() => currentIndex = index),
-                  itemBuilder: (context, index) => Center(
-                    child: InteractiveViewer(
-                      minScale: 0.8,
+      builder: (viewerContext) {
+        final screenSize = MediaQuery.sizeOf(viewerContext);
+        final viewerWidth = (screenSize.width - 32).clamp(0.0, 900.0);
+        final viewerHeight = (screenSize.height * 0.86).clamp(240.0, 900.0);
+        return StatefulBuilder(
+          builder: (viewerContext, setViewerState) => Dialog(
+            backgroundColor: Colors.black,
+            insetPadding: const EdgeInsets.all(8),
+            child: SizedBox(
+              width: viewerWidth,
+              height: viewerHeight,
+              child: Stack(
+                children: [
+                  PageView.builder(
+                    controller: pageController,
+                    itemCount: photos.length,
+                    onPageChanged: (index) =>
+                        setViewerState(() => currentIndex = index),
+                    itemBuilder: (context, index) => InteractiveViewer(
+                      minScale: 1,
                       maxScale: 4,
-                      child: Image.network(
-                        photos[index],
-                        cacheWidth: 1200,
-                        cacheHeight: 1200,
-                        fit: BoxFit.contain,
-                        loadingBuilder: (context, child, progress) =>
-                            progress == null
-                                ? child
-                                : const CircularProgressIndicator(
-                                    color: Colors.white,
-                                  ),
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.broken_image_outlined,
-                          color: Colors.white,
-                          size: 64,
+                      child: SizedBox.expand(
+                        child: Image.network(
+                          photos[index],
+                          cacheWidth: 1200,
+                          cacheHeight: 1200,
+                          width: double.infinity,
+                          height: double.infinity,
+                          fit: BoxFit.contain,
+                          loadingBuilder: (context, child, progress) =>
+                              progress == null
+                                  ? child
+                                  : const Center(
+                                      child: CircularProgressIndicator(
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                          errorBuilder: (_, __, ___) => const Center(
+                            child: Icon(
+                              Icons.broken_image_outlined,
+                              color: Colors.white,
+                              size: 64,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
                 if (photos.length > 1)
                   Positioned(
                     bottom: 16,
@@ -3073,8 +3083,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               ],
             ),
           ),
-        ),
-      ),
+        );
+      },
     ).then((_) => pageController.dispose());
   }
 
@@ -3171,19 +3181,27 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                             onTap: () => _showPhotoViewer(listing.photoUrls, index),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(12),
-                              child: Image.network(
-                                listing.photoUrls[index],
-                                cacheWidth: 630,
-                                cacheHeight: 630,
-                                fit: BoxFit.cover,
-                                loadingBuilder: (context, child, progress) =>
-                                    progress == null
-                                        ? child
-                                        : const Center(
-                                            child: CircularProgressIndicator(),
-                                          ),
-                                errorBuilder: (_, __, ___) => const Center(
-                                  child: Icon(Icons.broken_image_outlined, size: 48),
+                              child: Container(
+                                width: double.infinity,
+                                height: double.infinity,
+                                color: Colors.black12,
+                                alignment: Alignment.center,
+                                child: Image.network(
+                                  listing.photoUrls[index],
+                                  cacheWidth: 630,
+                                  cacheHeight: 630,
+                                  width: double.infinity,
+                                  height: double.infinity,
+                                  fit: BoxFit.contain,
+                                  loadingBuilder: (context, child, progress) =>
+                                      progress == null
+                                          ? child
+                                          : const Center(
+                                              child: CircularProgressIndicator(),
+                                            ),
+                                  errorBuilder: (_, __, ___) => const Center(
+                                    child: Icon(Icons.broken_image_outlined, size: 48),
+                                  ),
                                 ),
                               ),
                             ),
