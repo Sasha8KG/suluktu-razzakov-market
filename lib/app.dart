@@ -3399,11 +3399,6 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               onPressed: _showProfileDialog,
               icon: const Icon(Icons.account_circle_outlined),
             ),
-            IconButton(
-              tooltip: t.text('signOut'),
-              onPressed: _signOut,
-              icon: const Icon(Icons.logout),
-            ),
           ],
           IconButton(
             tooltip: AppLocalizations(widget.locale).text('vipSubscription'),
@@ -3450,6 +3445,13 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               ),
             ),
           ),
+          if (_supabaseClient?.auth.currentUser != null)
+            IconButton(
+              key: const ValueKey('sign_out_button'),
+              tooltip: t.text('signOut'),
+              onPressed: _signOut,
+              icon: const Icon(Icons.logout),
+            ),
         ],
       ),
       body: SafeArea(
@@ -3877,13 +3879,13 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                         overflow: TextOverflow.ellipsis,
                       ),
                       trailing: IconButton(
-                        key: ValueKey('favorite_${listing.id}'),
-                        isSelected: _favoriteIds.contains(listing.id),
+                        key: const ValueKey('favorite_button'),
                         tooltip: t.text(_favoriteIds.contains(listing.id) ? 'removeFavorite' : 'addFavorite'),
                         onPressed: () => _toggleFavorite(listing),
-                        icon: const Icon(Icons.favorite_border),
-                        selectedIcon: const Icon(Icons.favorite),
-                        color: _favoriteIds.contains(listing.id) ? Colors.red : null,
+                        icon: Icon(
+                          _favoriteIds.contains(listing.id) ? Icons.favorite : Icons.favorite_border,
+                          color: _favoriteIds.contains(listing.id) ? Colors.red : null,
+                        ),
                       ),
                       onTap: () => _showListingDetails(listing),
                     ),
