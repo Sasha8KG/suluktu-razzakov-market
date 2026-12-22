@@ -361,7 +361,7 @@ void main() {
       'несуществующий товар',
     );
     await tester.pumpAndSettle();
-    expect(find.text('несуществующий товар'), findsOneWidget);
+    expect(find.text('несуществующий товар'), findsNWidgets(2));
     expect(find.byType(InputChip), findsWidgets);
   });
 
