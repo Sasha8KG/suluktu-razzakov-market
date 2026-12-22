@@ -16,6 +16,7 @@ import 'core/theme/app_theme.dart';
 import 'core/utils/listing_photo_utils.dart';
 import 'core/utils/listing_search_utils.dart';
 import 'core/utils/vip_receipt_utils.dart';
+import 'core/utils/chat_message_utils.dart';
 
 class SuluktuMarketApp extends StatefulWidget {
   const SuluktuMarketApp({super.key});
@@ -2561,11 +2562,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     return '${_formText('responseTime')}: $duration';
   }
 
-  String _formatMessageTime(dynamic rawDate) {
-    final date = DateTime.tryParse(rawDate?.toString() ?? '')?.toLocal();
-    if (date == null) return '';
-    return '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
-  }
+  String _formatMessageTime(dynamic rawDate) =>
+      ChatMessageUtils.formatTimestamp(rawDate);
 
   Future<void> _showSellerInbox() async {
     final client = _supabaseClient;
@@ -2859,7 +2857,11 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                               return Align(
                                 alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
                                 child: Container(
-                                  constraints: const BoxConstraints(maxWidth: 340),
+                                  constraints: BoxConstraints(
+                                    maxWidth: ChatMessageUtils.bubbleMaxWidth(
+                                      MediaQuery.sizeOf(context).width,
+                                    ),
+                                  ),
                                   margin: const EdgeInsets.symmetric(vertical: 4),
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
@@ -2870,7 +2872,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                     mainAxisSize: MainAxisSize.min,
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(message['body'].toString()),
+                                      SelectableText(message['body'].toString()),
                                       const SizedBox(height: 3),
                                       Align(
                                         alignment: Alignment.centerRight,
@@ -2896,6 +2898,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                           minLines: 1,
                           maxLines: 3,
                           maxLength: 4000,
+                          enabled: !sending,
                           textCapitalization: TextCapitalization.sentences,
                           textInputAction: TextInputAction.send,
                           onChanged: (value) {
@@ -2925,6 +2928,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       for (var star = 1; star <= 5; star++)
                         IconButton(
                           visualDensity: VisualDensity.compact,
+                          tooltip: '${_formText('rateSeller')}: $star/5',
                           onPressed: ratingSaving ? null : () => setDialogState(() => rating = star),
                           icon: Icon(star <= rating ? Icons.star : Icons.star_border, color: Colors.amber),
                         ),
