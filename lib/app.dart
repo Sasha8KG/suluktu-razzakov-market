@@ -15,6 +15,7 @@ import 'core/config/app_localizations.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/listing_photo_utils.dart';
 import 'core/utils/listing_search_utils.dart';
+import 'core/utils/vip_receipt_utils.dart';
 
 class SuluktuMarketApp extends StatefulWidget {
   const SuluktuMarketApp({super.key});
@@ -475,7 +476,14 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                         withData: true,
                       );
                       if (picked != null && picked.files.isNotEmpty) {
-                        setDialogState(() => receiptFile = picked.files.single);
+                        final candidate = picked.files.single;
+                        final validation = VipReceiptUtils.validationError(candidate.name, candidate.size);
+                        setDialogState(() {
+                          receiptFile = validation == null ? candidate : null;
+                          errorText = validation == 'size'
+                              ? t.text('receiptTooLarge')
+                              : validation == 'type' ? t.text('receiptInvalidType') : null;
+                        });
                       }
                     },
                     icon: const Icon(Icons.attach_file),
@@ -516,22 +524,37 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                         });
                         try {
                           final file = receiptFile!;
-                          final extension = file.extension?.toLowerCase() ?? '';
-                          final mimeType = extension == 'pdf' ? 'application/pdf' : (extension == 'jpg' || extension == 'jpeg') ? 'image/jpeg' : 'image/$extension';
+                          final extension = VipReceiptUtils.extensionFor(file.name);
+                          final validation = VipReceiptUtils.validationError(file.name, file.size);
+                          if (validation != null) {
+                            throw StateError(validation == 'size' ? 'RECEIPT_TOO_LARGE' : 'RECEIPT_INVALID_TYPE');
+                          }
+                          final bytes = file.bytes;
+                          if (bytes == null || bytes.isEmpty) throw StateError('RECEIPT_FILE_READ_FAILED');
+                          if (bytes.length > VipReceiptUtils.maxBytes) throw StateError('RECEIPT_TOO_LARGE');
+                          final mimeType = VipReceiptUtils.contentTypeFor(extension);
                           final storagePath = '${user.id}/${DateTime.now().microsecondsSinceEpoch}.$extension';
-                          if (file.bytes == null) throw Exception('RECEIPT_FILE_READ_FAILED');
                           await client.storage.from('vip-payment-receipts').uploadBinary(
                             storagePath,
-                            file.bytes!,
+                            bytes,
                             fileOptions: FileOptions(contentType: mimeType, upsert: false),
                           );
-                          await client.rpc(
-                            'request_vip_subscription',
-                            params: {
-                              'p_payment_reference': referenceController.text.trim(),
-                              'p_receipt_path': storagePath,
-                            },
-                          );
+                          try {
+                            await client.rpc(
+                              'request_vip_subscription',
+                              params: {
+                                'p_payment_reference': referenceController.text.trim(),
+                                'p_receipt_path': storagePath,
+                              },
+                            );
+                          } catch (_) {
+                            try {
+                              await client.storage.from('vip-payment-receipts').remove([storagePath]);
+                            } catch (_) {
+                              // Preserve the original request error.
+                            }
+                            rethrow;
+                          }
                           if (dialogContext.mounted) Navigator.pop(dialogContext);
                           if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -546,9 +569,13 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                               details.contains('vip_payment_requests_one_pending_per_user');
                           setDialogState(() {
                             submitting = false;
-                            errorText = alreadyPending
-                                ? t.text('requestPending')
-                                : '${t.text('requestFailed')}\n$details';
+                            errorText = details.contains('RECEIPT_TOO_LARGE')
+                                ? t.text('receiptTooLarge')
+                                : details.contains('RECEIPT_INVALID_TYPE')
+                                    ? t.text('receiptInvalidType')
+                                    : alreadyPending
+                                        ? t.text('requestPending')
+                                        : '${t.text('requestFailed')}\n$details';
                           });
                         }
                       },
