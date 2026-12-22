@@ -7,6 +7,18 @@ void main() {
       expect(ListingSearchUtils.normalizeText('  СҮТ  '), 'сүт');
     });
 
+    test('matches all search words regardless of their order', () {
+      expect(
+        ListingSearchUtils.matchesQuery('Samsung S23', ['Galaxy S23', 'Samsung phone']),
+        isTrue,
+      );
+      expect(
+        ListingSearchUtils.matchesQuery('Samsung missing', ['Samsung Galaxy S23']),
+        isFalse,
+      );
+      expect(ListingSearchUtils.matchesQuery('  ', ['any listing']), isTrue);
+    });
+
     test('normalizes Kyrgyz phone numbers with country code and trunk zero', () {
       expect(ListingSearchUtils.normalizePhone('+996 555 123 456'), '555123456');
       expect(ListingSearchUtils.normalizePhone('0555-123-456'), '555123456');

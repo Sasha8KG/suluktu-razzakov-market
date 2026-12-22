@@ -1,7 +1,17 @@
 class ListingSearchUtils {
   const ListingSearchUtils._();
 
-  static String normalizeText(String value) => value.trim().toLowerCase();
+  static String normalizeText(String value) =>
+      value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+
+  /// Matches every query word, regardless of the order in which words appear.
+  static bool matchesQuery(String query, Iterable<String> fields) {
+    final normalizedQuery = normalizeText(query);
+    if (normalizedQuery.isEmpty) return true;
+    final searchableText = normalizeText(fields.join(' '));
+    final words = normalizedQuery.split(' ').where((word) => word.isNotEmpty);
+    return words.every(searchableText.contains);
+  }
 
   /// Keeps digits only and removes the Kyrgyz country code or local trunk zero.
   static String normalizePhone(String value) {

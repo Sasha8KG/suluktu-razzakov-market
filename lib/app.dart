@@ -1845,6 +1845,16 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     }
   }
 
+  void _resetListingFilters() {
+    FocusScope.of(context).unfocus();
+    _searchController.clear();
+    setState(() {
+      _searchQuery = '';
+      _selectedCategory = null;
+      _favoritesOnly = false;
+    });
+  }
+
   List<_MarketListing> get _visibleListings {
     final query = ListingSearchUtils.normalizeText(_searchQuery);
     final normalizedPhoneQuery = ListingSearchUtils.normalizePhone(_searchQuery);
@@ -1856,7 +1866,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       if (_favoritesOnly && !_favoriteIds.contains(listing.id)) return false;
       if (query.isEmpty) return true;
 
-      final searchableText = ListingSearchUtils.normalizeText([
+      final matchesText = ListingSearchUtils.matchesQuery(query, [
         listing.title,
         listing.description,
         listing.price,
@@ -1864,8 +1874,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
         listing.sellerPhone,
         listing.category,
         localizedCategory.text(listing.category),
-      ].join(' '));
-      final matchesText = searchableText.contains(query);
+      ]);
       final normalizedPhone = ListingSearchUtils.normalizePhone(listing.sellerPhone);
       final matchesPhone = normalizedPhoneQuery.length >= 3 &&
           normalizedPhone.contains(normalizedPhoneQuery);
@@ -3502,6 +3511,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                             : IconButton(
                                 tooltip: t.text('clearSearch'),
                                 onPressed: () {
+                                  FocusScope.of(context).unfocus();
                                   _searchController.clear();
                                   setState(() => _searchQuery = '');
                                 },
@@ -3716,14 +3726,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                         },
                       ),
                     TextButton.icon(
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() {
-                          _searchQuery = '';
-                          _selectedCategory = null;
-                          _favoritesOnly = false;
-                        });
-                      },
+                      onPressed: _resetListingFilters,
                       icon: const Icon(Icons.filter_alt_off, size: 18),
                       label: Text(widget.locale.languageCode == 'ru'
                           ? 'Сбросить всё'
@@ -3811,15 +3814,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                           const SizedBox(height: 12),
                           OutlinedButton.icon(
                             key: const ValueKey('reset_listing_filters'),
-                            onPressed: () {
-                              FocusScope.of(context).unfocus();
-                              _searchController.clear();
-                              setState(() {
-                                _searchQuery = '';
-                                _selectedCategory = null;
-                                _favoritesOnly = false;
-                              });
-                            },
+                            onPressed: _resetListingFilters,
                             icon: const Icon(Icons.filter_alt_off),
                             label: Text(
                               t.text('resetSearchFilters'),
