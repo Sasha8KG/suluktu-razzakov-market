@@ -3828,10 +3828,15 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               else
                 ...visibleListings.map(
                   (listing) => Card(
+                    key: ValueKey('listing_${listing.id}'),
                     clipBehavior: Clip.antiAlias,
                     child: ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      leading: listing.photoUrls.isNotEmpty
+                      minLeadingWidth: 52,
+                      leading: Semantics(
+                        image: true,
+                        label: listing.title,
+                        child: listing.photoUrls.isNotEmpty
                           ? ClipRRect(
                               borderRadius: BorderRadius.circular(8),
                               child: Image.network(
@@ -3857,6 +3862,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                               ),
                             )
                           : const CircleAvatar(child: Icon(Icons.inventory_2_outlined)),
+                      ),
                       title: Text(
                         listing.title,
                         maxLines: 2,
@@ -3866,18 +3872,18 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       subtitle: Text(
                         listing.createdAt == null
                             ? '${t.text(listing.category)} • ${listing.price} ${listing.currency}'
-                            : '${t.text(listing.category)} • ${listing.price} ${listing.currency}\\n${_formText('publishedAt')}: ${_formatDate(listing.createdAt!)}',
+                            : '${t.text(listing.category)} • ${listing.price} ${listing.currency}\n${_formText('publishedAt')}: ${_formatDate(listing.createdAt!)}',
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                       ),
                       trailing: IconButton(
-                        key: const ValueKey('favorite_button'),
+                        key: ValueKey('favorite_${listing.id}'),
+                        isSelected: _favoriteIds.contains(listing.id),
                         tooltip: t.text(_favoriteIds.contains(listing.id) ? 'removeFavorite' : 'addFavorite'),
                         onPressed: () => _toggleFavorite(listing),
-                        icon: Icon(
-                          _favoriteIds.contains(listing.id) ? Icons.favorite : Icons.favorite_border,
-                          color: _favoriteIds.contains(listing.id) ? Colors.red : null,
-                        ),
+                        icon: const Icon(Icons.favorite_border),
+                        selectedIcon: const Icon(Icons.favorite),
+                        color: _favoriteIds.contains(listing.id) ? Colors.red : null,
                       ),
                       onTap: () => _showListingDetails(listing),
                     ),
