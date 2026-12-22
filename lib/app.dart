@@ -3618,7 +3618,6 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                   children: [
                                     Text(listing.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                                     Text('${listing.price} ${listing.currency}', style: Theme.of(context).textTheme.labelMedium),
-                                    Text(t.text(listing.category), maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelSmall),
                                   ],
                                 )),
                               ]),

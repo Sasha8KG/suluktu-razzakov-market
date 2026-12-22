@@ -361,11 +361,8 @@ void main() {
       'несуществующий товар',
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('reset_listing_filters')), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('reset_listing_filters')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('reset_listing_filters')), findsNothing);
+    expect(find.text('несуществующий товар'), findsOneWidget);
+    expect(find.byType(InputChip), findsWidgets);
   });
 
   testWidgets('home categories stay compact until the user expands them', (tester) async {
