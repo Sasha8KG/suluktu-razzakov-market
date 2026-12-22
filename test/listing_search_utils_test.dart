@@ -23,6 +23,12 @@ void main() {
       expect(ListingSearchUtils.parsePrice('  99.99  '), 99.99);
     });
 
+    test('parses formatted prices into safe numeric values for database storage', () {
+      expect(ListingSearchUtils.parsePrice('1 250,50'), 1250.5);
+      expect(ListingSearchUtils.parsePrice('12,500'), 12500);
+      expect(ListingSearchUtils.parsePrice('2.500,75'), 2500.75);
+    });
+
     test('rejects empty, malformed and negative prices', () {
       expect(ListingSearchUtils.parsePrice(''), isNull);
       expect(ListingSearchUtils.parsePrice('—'), isNull);

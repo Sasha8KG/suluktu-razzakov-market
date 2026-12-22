@@ -28,6 +28,14 @@ void main() {
       );
     });
 
+    test('returns unique storage paths and ignores invalid URLs', () {
+      const url = 'https://example.supabase.co/storage/v1/object/public/listing-photos/user-1/listing-2/photo.jpg';
+      expect(
+        ListingPhotoUtils.storagePathsFromPublicUrls([url, url, 'javascript:alert(1)']),
+        ['user-1/listing-2/photo.jpg'],
+      );
+    });
+
     test('rejects URLs that do not point to the listing photos bucket', () {
       expect(
         ListingPhotoUtils.storagePathFromPublicUrl(

@@ -1325,9 +1325,14 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     final client = _supabaseClient;
     final user = client?.auth.currentUser;
     if (client == null || user == null) return false;
+    final parsedPrice = ListingSearchUtils.parsePrice(listing.price);
+    if (parsedPrice == null || parsedPrice <= 0) {
+      _lastCloudSaveError = 'LISTING_INVALID_PRICE';
+      return false;
+    }
     final values = <String, dynamic>{
       'title': listing.title,
-      'price': num.parse(listing.price.replaceAll(',', '.')),
+      'price': parsedPrice,
       'currency': listing.currency,
       'description': listing.description,
       'category': listing.category,
@@ -1418,10 +1423,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
   Future<void> _removeUploadedListingPhotos(List<String> urls) async {
     final client = _supabaseClient;
     if (client == null || urls.isEmpty) return;
-    final paths = urls
-        .map(ListingPhotoUtils.storagePathFromPublicUrl)
-        .whereType<String>()
-        .toList();
+    final paths = ListingPhotoUtils.storagePathsFromPublicUrls(urls);
     if (paths.isEmpty) return;
     try {
       await client.storage.from('listing-photos').remove(paths);
@@ -2370,6 +2372,12 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
       return;
     }
+    if (cloudSaved && existing != null) {
+      final removedPhotoUrls = existing.photoUrls
+          .where((url) => !listingWithPhotos.photoUrls.contains(url))
+          .toList();
+      await _removeUploadedListingPhotos(removedPhotoUrls);
+    }
     setState(() {
       if (existing == null) {
         _listings.add(listingWithPhotos);
@@ -2458,6 +2466,9 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
         return;
       }
+    }
+    if (hasCloudAccount) {
+      await _removeUploadedListingPhotos(listing.photoUrls);
     }
     setState(() {
       _listings.removeWhere((item) => item.id == listing.id);
