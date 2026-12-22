@@ -349,4 +349,34 @@ void main() {
     expect(find.text('Продам автомобиль Toyota'), findsWidgets);
   });
 
+  testWidgets('home categories stay compact until the user expands them', (tester) async {
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    final collapsed = tester.widget<Wrap>(
+      find.byKey(const ValueKey('home_categories_grid')),
+    );
+    expect(collapsed.children, hasLength(4));
+    expect(find.text('Все категории'), findsOneWidget);
+
+    await tester.tap(find.text('Все категории'));
+    await tester.pumpAndSettle();
+
+    final expanded = tester.widget<Wrap>(
+      find.byKey(const ValueKey('home_categories_grid')),
+    );
+    expect(expanded.children.length, greaterThan(4));
+    expect(find.text('Свернуть'), findsOneWidget);
+
+    final firstCategory = find.byType(ChoiceChip).first;
+    await tester.tap(firstCategory);
+    await tester.pumpAndSettle();
+
+    final afterSelection = tester.widget<Wrap>(
+      find.byKey(const ValueKey('home_categories_grid')),
+    );
+    expect(afterSelection.children, hasLength(4));
+    expect(find.text('Все категории'), findsOneWidget);
+  });
+
 }

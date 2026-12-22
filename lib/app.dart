@@ -3655,9 +3655,10 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               ),
               const SizedBox(height: 12),
               Wrap(
+                key: const ValueKey('home_categories_grid'),
                 spacing: 10,
                 runSpacing: 10,
-                children: List.generate(_categoriesExpanded ? _categoryKeys.length : 8, (index) {
+                children: List.generate(_categoriesExpanded ? _categoryKeys.length : 4, (index) {
                   final key = _categoryKeys[index];
                   final selected = _selectedCategory == key;
                   return ChoiceChip(
@@ -3673,7 +3674,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                     ),
                     onSelected: (_) => setState(() {
                       _selectedCategory = selected ? null : key;
-                      if (!selected && index >= 8) _categoriesExpanded = true;
+                      _categoriesExpanded = false;
                     }),
                   );
                 }),
