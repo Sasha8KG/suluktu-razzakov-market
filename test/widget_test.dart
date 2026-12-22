@@ -349,6 +349,25 @@ void main() {
     expect(find.text('Продам автомобиль Toyota'), findsWidgets);
   });
 
+  testWidgets('home search and sorting controls expose stable targets', (tester) async {
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('home_search_field')), findsOneWidget);
+    expect(find.byKey(const ValueKey('home_sort_menu')), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('home_search_field')),
+      'несуществующий товар',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('reset_listing_filters')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('reset_listing_filters')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('reset_listing_filters')), findsNothing);
+  });
+
   testWidgets('home categories stay compact until the user expands them', (tester) async {
     await tester.pumpWidget(const SuluktuMarketApp());
     await tester.pumpAndSettle();

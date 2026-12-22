@@ -3487,11 +3487,13 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       label: t.text('search'),
                       textField: true,
                       child: TextField(
+                        key: const ValueKey('home_search_field'),
                         controller: _searchController,
                         textInputAction: TextInputAction.search,
                         textCapitalization: TextCapitalization.none,
                         autocorrect: false,
                         onChanged: (value) => setState(() => _searchQuery = value),
+                        onSubmitted: (_) => FocusScope.of(context).unfocus(),
                         decoration: InputDecoration(
                           hintText: t.text('search'),
                           prefixIcon: const Icon(Icons.search),
@@ -3616,6 +3618,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                   children: [
                                     Text(listing.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                                     Text('${listing.price} ${listing.currency}', style: Theme.of(context).textTheme.labelMedium),
+                                    Text(t.text(listing.category), maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelSmall),
                                   ],
                                 )),
                               ]),
@@ -3672,10 +3675,13 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    onSelected: (_) => setState(() {
-                      _selectedCategory = selected ? null : key;
-                      _categoriesExpanded = false;
-                    }),
+                    onSelected: (_) {
+                      FocusScope.of(context).unfocus();
+                      setState(() {
+                        _selectedCategory = selected ? null : key;
+                        _categoriesExpanded = false;
+                      });
+                    },
                   );
                 }),
               ),
@@ -3741,6 +3747,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                     ),
                   ),
                   PopupMenuButton<String>(
+                    key: const ValueKey('home_sort_menu'),
                     tooltip: t.text('sortListings'),
                     initialValue: _listingSortMode,
                     onSelected: (value) => setState(() => _listingSortMode = value),
@@ -3757,9 +3764,13 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       color: Theme.of(context).colorScheme.secondaryContainer,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Text(
-                      '${t.text('resultsFound')}: ${visibleListings.length}',
-                      style: Theme.of(context).textTheme.labelMedium,
+                    child: Semantics(
+                      liveRegion: true,
+                      label: '${t.text('resultsFound')}: ${visibleListings.length}',
+                      child: Text(
+                        '${t.text('resultsFound')}: ${visibleListings.length}',
+                        style: Theme.of(context).textTheme.labelMedium,
+                      ),
                     ),
                   ),
                 ],
@@ -3800,7 +3811,9 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                         if (_listings.isNotEmpty && visibleListings.isEmpty) ...[
                           const SizedBox(height: 12),
                           OutlinedButton.icon(
+                            key: const ValueKey('reset_listing_filters'),
                             onPressed: () {
+                              FocusScope.of(context).unfocus();
                               _searchController.clear();
                               setState(() {
                                 _searchQuery = '';
