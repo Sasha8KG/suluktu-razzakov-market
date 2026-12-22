@@ -357,16 +357,16 @@ void main() {
       find.byKey(const ValueKey('home_categories_grid')),
     );
     expect(collapsed.children, hasLength(4));
-    expect(find.text('Все категории'), findsOneWidget);
+    expect(find.text('Дагы категориялар'), findsOneWidget);
 
-    await tester.tap(find.text('Все категории'));
+    await tester.tap(find.text('Дагы категориялар'));
     await tester.pumpAndSettle();
 
     final expanded = tester.widget<Wrap>(
       find.byKey(const ValueKey('home_categories_grid')),
     );
     expect(expanded.children.length, greaterThan(4));
-    expect(find.text('Свернуть'), findsOneWidget);
+    expect(find.text('Жыйноо'), findsOneWidget);
 
     final firstCategory = find.byType(ChoiceChip).first;
     await tester.tap(firstCategory);
@@ -376,7 +376,7 @@ void main() {
       find.byKey(const ValueKey('home_categories_grid')),
     );
     expect(afterSelection.children, hasLength(4));
-    expect(find.text('Все категории'), findsOneWidget);
+    expect(find.text('Дагы категориялар'), findsOneWidget);
   });
 
 }
