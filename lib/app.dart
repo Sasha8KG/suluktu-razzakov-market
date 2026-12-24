@@ -1672,7 +1672,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
   String _searchQuery = '';
 
   static const List<String> _categoryKeys = [
-    'electronics', 'home', 'clothing', 'transport', 'services',
+    'electronics', 'home', 'clothing', 'services', 'transport',
     'service_tamada', 'service_event_halls', 'service_photo_zone',
     'service_plumbing', 'service_construction', 'service_installation',
     'service_dismantling', 'service_electrical', 'service_cleaning',
@@ -1682,8 +1682,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
   ];
 
   static const List<IconData> _categoryIcons = [
-    Icons.phone_android, Icons.chair_alt, Icons.checkroom, Icons.directions_car,
-    Icons.handyman, Icons.mic, Icons.celebration, Icons.camera_alt,
+    Icons.phone_android, Icons.chair_alt, Icons.checkroom, Icons.handyman,
+    Icons.directions_car, Icons.mic, Icons.celebration, Icons.camera_alt,
     Icons.plumbing, Icons.home_repair_service, Icons.build,
     Icons.delete_sweep, Icons.electrical_services, Icons.cleaning_services,
     Icons.restaurant, Icons.local_shipping,
@@ -1855,12 +1855,27 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     });
   }
 
+  int _listingCountForCategory(String category) {
+    if (category == 'services') {
+      return _listings.where((listing) =>
+          listing.category == 'services' || listing.category.startsWith('service_')).length;
+    }
+    return _listings.where((listing) => listing.category == category).length;
+  }
+
+  bool _listingMatchesCategory(_MarketListing listing, String category) {
+    if (category == 'services') {
+      return listing.category == 'services' || listing.category.startsWith('service_');
+    }
+    return listing.category == category;
+  }
+
   List<_MarketListing> get _visibleListings {
     final query = ListingSearchUtils.normalizeText(_searchQuery);
     final normalizedPhoneQuery = ListingSearchUtils.normalizePhone(_searchQuery);
     final localizedCategory = AppLocalizations(widget.locale);
     final filtered = _listings.where((listing) {
-      if (_selectedCategory != null && listing.category != _selectedCategory) {
+      if (_selectedCategory != null && !_listingMatchesCategory(listing, _selectedCategory!)) {
         return false;
       }
       if (_favoritesOnly && !_favoriteIds.contains(listing.id)) return false;
@@ -2008,7 +2023,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     final registeredPhone = KyrgyzPhoneFormatter.format(user?.userMetadata?['phone']?.toString() ?? user?.phone ?? '');
     final sellerPhoneController = TextEditingController(text: user == null ? (existing?.sellerPhone ?? '') : registeredPhone);
     var acceptedLegalTerms = existing != null;
-    String category = existing?.category ?? _categoryKeys.first;
+    String category = existing?.category ?? _selectedCategory ?? _categoryKeys.first;
     String currency = existing?.currency ?? 'KGS';
     final selectedPhotos = <XFile>[];
     final retainedPhotoUrls = [...?existing?.photoUrls];
@@ -3681,7 +3696,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                     label: SizedBox(
                       width: 176,
                       child: Text(
-                        '${t.text(key)} (${_listings.where((item) => item.category == key).length})',
+                        '${t.text(key)} (${_listingCountForCategory(key)})',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

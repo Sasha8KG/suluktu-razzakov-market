@@ -395,4 +395,27 @@ void main() {
     expect(find.text('Дагы категориялар'), findsOneWidget);
   });
 
+
+  testWidgets('services category is visible, counts subcategories, and filters all services', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'market_listings_v1_guest': '[{"id":"svc-1","title":"Тамада","price":"5000","category":"service_tamada"},{"id":"svc-2","title":"Сантехник","price":"2000","category":"service_plumbing"},{"id":"other-1","title":"Телефон","price":"10000","category":"electronics"}]',
+    });
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    final categories = tester.widget<Wrap>(
+      find.byKey(const ValueKey('home_categories_grid')),
+    );
+    expect(categories.children, hasLength(4));
+    expect(find.text('Кызматтар (2)'), findsOneWidget);
+
+    await tester.tap(find.text('Кызматтар (2)'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Тамада'), findsWidgets);
+    expect(find.text('Сантехник'), findsWidgets);
+    expect(find.text('Телефон'), findsNothing);
+  });
+
+
 }
