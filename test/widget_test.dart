@@ -48,7 +48,7 @@ void main() {
       find.text('Салам! Кош келиңиз'),
     );
     expect(welcome.style?.color, Colors.white);
-    expect(welcome.style?.fontWeight, FontWeight.bold);
+    expect(welcome.style?.fontWeight, FontWeight.w800);
     final search = tester.widget<TextField>(find.byType(TextField).first);
     expect(search.textCapitalization, TextCapitalization.none);
     expect(search.autocorrect, isFalse);
