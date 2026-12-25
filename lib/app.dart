@@ -1800,6 +1800,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     const values = {
       'ky': {
         'title': 'Аталышы',
+        'home': 'Башкы бет',
+        'more': 'Дагы',
         'price': 'Баасы',
         'currency': 'Валюта',
         'cabinet': 'Менин жарыяларым',
@@ -1825,6 +1827,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       },
       'ru': {
         'title': 'Название',
+        'home': 'Главная',
+        'more': 'Ещё',
         'price': 'Цена',
         'currency': 'Валюта',
         'cabinet': 'Мои объявления',
@@ -1850,6 +1854,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       },
       'uz': {
         'title': 'Nomi',
+        'home': 'Bosh sahifa',
+        'more': 'Yana',
         'price': 'Narx',
         'currency': 'Valyuta',
         'cabinet': 'Mening e’lonlarim',
@@ -1875,6 +1881,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       },
       'tg': {
         'title': 'Ном',
+        'home': 'Асосӣ',
+        'more': 'Бештар',
         'price': 'Нарх',
         'currency': 'Асъор',
         'cabinet': 'Эълонҳои ман',
@@ -3545,45 +3553,72 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               onPressed: _signOut,
               icon: const Icon(Icons.logout),
             ),
-          if (_supabaseClient?.auth.currentUser != null) ...[
-            IconButton(
-              tooltip: _formText('messagesInbox'),
-              onPressed: _showSellerInbox,
-              icon: const Icon(Icons.markunread_outlined),
-            ),
-            IconButton(
-              tooltip: t.text('myProfile'),
-              onPressed: _showProfileDialog,
-              icon: const Icon(Icons.account_circle_outlined),
-            ),
-          ],
-          IconButton(
-            tooltip: AppLocalizations(widget.locale).text('vipSubscription'),
-            onPressed: _showVipSubscriptionDialog,
-            icon: const Icon(Icons.workspace_premium_outlined),
-          ),
-          if (_isMarketplaceAdmin)
-            IconButton(
-              tooltip: AppLocalizations(widget.locale).text('dispatcherCabinet'),
-              onPressed: _showDispatcherCabinet,
-              icon: const Icon(Icons.admin_panel_settings_outlined),
-            ),
-          IconButton(
-            tooltip: t.text('refreshListings'),
-            onPressed: _isLoading ? null : _refreshMarketplace,
-            icon: const Icon(Icons.refresh),
-          ),
-          IconButton(
-            tooltip: _formText('cabinet'),
-            onPressed: _showMyListingsCabinet,
-            icon: const Icon(Icons.folder_open_outlined),
-          ),
-          IconButton(
-            key: const ValueKey('favorites_filter_button'),
-            tooltip: t.text('favorites'),
-            onPressed: () => setState(() => _favoritesOnly = !_favoritesOnly),
-            color: _favoritesOnly ? Theme.of(context).colorScheme.primary : null,
-            icon: Icon(_favoritesOnly ? Icons.favorite : Icons.favorite_border),
+          PopupMenuButton<String>(
+            tooltip: _formText('more'),
+            icon: const Icon(Icons.more_vert),
+            onSelected: (value) {
+              switch (value) {
+                case 'profile':
+                  _showProfileDialog();
+                  break;
+                case 'vip':
+                  _showVipSubscriptionDialog();
+                  break;
+                case 'admin':
+                  _showDispatcherCabinet();
+                  break;
+                case 'refresh':
+                  if (!_isLoading) _refreshMarketplace();
+                  break;
+                case 'listings':
+                  _showMyListingsCabinet();
+                  break;
+              }
+            },
+            itemBuilder: (context) => [
+              if (_supabaseClient?.auth.currentUser != null)
+                PopupMenuItem(
+                  value: 'profile',
+                  child: ListTile(
+                    leading: const Icon(Icons.account_circle_outlined),
+                    title: Text(t.text('myProfile')),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              PopupMenuItem(
+                value: 'vip',
+                child: ListTile(
+                  leading: const Icon(Icons.workspace_premium_outlined),
+                  title: Text(t.text('vipSubscription')),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              if (_isMarketplaceAdmin)
+                PopupMenuItem(
+                  value: 'admin',
+                  child: ListTile(
+                    leading: const Icon(Icons.admin_panel_settings_outlined),
+                    title: Text(t.text('dispatcherCabinet')),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              PopupMenuItem(
+                value: 'refresh',
+                child: ListTile(
+                  leading: const Icon(Icons.refresh),
+                  title: Text(t.text('refreshListings')),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'listings',
+                child: ListTile(
+                  leading: const Icon(Icons.folder_open_outlined),
+                  title: Text(_formText('cabinet')),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ],
           ),
           PopupMenuButton<String>(
             tooltip: t.text('language'),
@@ -3602,7 +3637,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               ),
             ),
           ),
-        ],
+        ]
       ),
       body: SafeArea(
         child: Center(
@@ -4135,6 +4170,40 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
           ),
         ),
       ),
+      bottomNavigationBar: MediaQuery.sizeOf(context).width < 700
+          ? NavigationBar(
+              key: const ValueKey('home_bottom_navigation'),
+              selectedIndex: _favoritesOnly ? 1 : 0,
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              destinations: [
+                NavigationDestination(
+                  icon: const Icon(Icons.home_outlined),
+                  selectedIcon: const Icon(Icons.home_rounded),
+                  label: _formText('home'),
+                ),
+                NavigationDestination(
+                  key: const ValueKey('favorites_bottom_destination'),
+                  icon: const Icon(Icons.favorite_border_rounded),
+                  selectedIcon: const Icon(Icons.favorite_rounded),
+                  label: _formText('favorites'),
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.chat_bubble_outline_rounded),
+                  selectedIcon: const Icon(Icons.chat_rounded),
+                  label: _formText('messagesInbox'),
+                ),
+              ],
+              onDestinationSelected: (index) {
+                if (index == 0) {
+                  setState(() => _favoritesOnly = false);
+                } else if (index == 1) {
+                  setState(() => _favoritesOnly = true);
+                } else {
+                  _showSellerInbox();
+                }
+              },
+            )
+          : null,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showAddListingDialog,
         icon: const Icon(Icons.add),
