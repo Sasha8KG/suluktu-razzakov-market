@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suluktu_razzakov_market/app.dart';
+import 'package:suluktu_razzakov_market/core/theme/app_theme.dart';
 
 void main() {
   setUp(() {
@@ -27,7 +28,7 @@ void main() {
     expect(find.text('Категориялар'), findsOneWidget);
   });
 
-  testWidgets('home welcome banner uses a solid full-width color', (tester) async {
+  testWidgets('home welcome banner uses the branded gradient design', (tester) async {
     await tester.pumpWidget(const SuluktuMarketApp());
     await tester.pumpAndSettle();
 
@@ -35,13 +36,16 @@ void main() {
       find.byKey(const ValueKey('home_welcome_banner')),
     );
     final decoration = banner.decoration as BoxDecoration;
-    expect(decoration.color, const Color(0xFF6739D5));
-    expect(decoration.gradient, isNull);
-    expect(decoration.borderRadius, isNull);
+    expect(decoration.gradient, AppTheme.heroGradient);
+    expect(decoration.color, isNull);
+    expect(decoration.borderRadius, BorderRadius.circular(22));
+    expect(decoration.boxShadow, isNotEmpty);
     expect(banner.padding, const EdgeInsets.symmetric(
       horizontal: 24,
-      vertical: 28,
+      vertical: 24,
     ));
+    expect(find.text('Suluktu • Razzakov'), findsOneWidget);
+    expect(find.byType(Positioned), findsWidgets);
     final welcome = tester.widget<Text>(
       find.text('Салам! Кош келиңиз'),
     );
