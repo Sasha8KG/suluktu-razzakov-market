@@ -52,6 +52,17 @@ void main() {
     expect(find.textContaining('Кызматтар'), findsOneWidget);
   });
 
+  testWidgets('mobile home has a labeled bottom navigation bar', (tester) async {
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('home_bottom_navigation')), findsOneWidget);
+    expect(find.text('Башкы бет'), findsOneWidget);
+    expect(find.text('Тандалгандар'), findsOneWidget);
+    expect(find.text('Билдирүүлөр'), findsOneWidget);
+    expect(find.byKey(const ValueKey('sign_out_button')), findsNothing);
+  });
+
   testWidgets('home welcome banner uses the branded gradient design', (tester) async {
     await tester.pumpWidget(const SuluktuMarketApp());
     await tester.pumpAndSettle();
@@ -188,10 +199,9 @@ void main() {
     expect((tester.widget<IconButton>(favoriteButton).icon as Icon).icon, Icons.favorite);
 
     await dismissTransientSnackbars(tester);
-    final favoritesFilter = find.byKey(const ValueKey('favorites_filter_button'));
-    await tester.ensureVisible(favoritesFilter);
-    expect(tester.widget<IconButton>(favoritesFilter).onPressed, isNotNull);
-    tester.widget<IconButton>(favoritesFilter).onPressed!();
+    final favoritesFilter = find.byKey(const ValueKey('favorites_bottom_destination'));
+    expect(favoritesFilter, findsOneWidget);
+    await tester.tap(favoritesFilter);
     await tester.pumpAndSettle();
     expect(find.text('Велосипед'), findsWidgets);
     expect((tester.widget<IconButton>(favoriteButton).icon as Icon).icon, Icons.favorite);
