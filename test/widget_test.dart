@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suluktu_razzakov_market/app.dart';
 import 'package:suluktu_razzakov_market/core/theme/app_theme.dart';
+import 'package:suluktu_razzakov_market/widgets/listing_shimmer.dart';
+import 'package:suluktu_razzakov_market/widgets/market_splash_screen.dart';
 
 void main() {
   setUp(() {
@@ -18,6 +20,25 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('branded splash transitions to the marketplace', (tester) async {
+    await tester.pumpWidget(const SuluktuMarketApp());
+    expect(find.text('МАРКЕТ KG'), findsOneWidget);
+    expect(find.text('Сүлүктү • Раззаков'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Салам! Кош келиңиз'), findsOneWidget);
+  });
+
+  testWidgets('listing shimmer renders lightweight feed placeholders', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: ListingShimmer(itemCount: 3)),
+      ),
+    );
+    expect(find.byKey(const ValueKey('listing_shimmer')), findsOneWidget);
+    expect(find.byType(Card), findsNWidgets(3));
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('marketplace opens in Kyrgyz by default', (tester) async {
     await tester.pumpWidget(const SuluktuMarketApp());
