@@ -18,6 +18,8 @@ import 'core/utils/listing_photo_utils.dart';
 import 'core/utils/listing_search_utils.dart';
 import 'core/utils/vip_receipt_utils.dart';
 import 'core/utils/chat_message_utils.dart';
+import 'widgets/listing_shimmer.dart';
+import 'widgets/market_splash_screen.dart';
 
 class SuluktuMarketApp extends StatefulWidget {
   const SuluktuMarketApp({super.key});
@@ -64,9 +66,11 @@ class _SuluktuMarketAppState extends State<SuluktuMarketApp> {
       // Framework controls use English; marketplace text uses the selected language.
       locale: const Locale('en'),
       supportedLocales: const [Locale('en')],
-      home: MarketHomePage(
-        locale: _locale,
-        onLocaleChanged: _setLocale,
+      home: MarketSplashScreen(
+        child: MarketHomePage(
+          locale: _locale,
+          onLocaleChanged: _setLocale,
+        ),
       ),
     );
   }
@@ -4010,10 +4014,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                 const SizedBox(height: 8),
               ],
               if (_isLoading && _listings.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
-                )
+                const ListingShimmer(itemCount: 4)
               else if (visibleListings.isEmpty)
                 Card(
                   child: Padding(
