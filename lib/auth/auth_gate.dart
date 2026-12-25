@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../app.dart';
+import '../core/theme/app_theme.dart';
 import 'auth_page.dart';
 
 class MarketAuthApp extends StatelessWidget {
@@ -12,10 +13,9 @@ class MarketAuthApp extends StatelessWidget {
     return MaterialApp(
       title: 'Сүлүктү Раззаков МАРКЕТ KG',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6739D5)),
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
       home: StreamBuilder<AuthState>(
         stream: Supabase.instance.client.auth.onAuthStateChange,
         builder: (context, snapshot) {
