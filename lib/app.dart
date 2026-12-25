@@ -3576,65 +3576,133 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               Container(
                 key: const ValueKey('home_welcome_banner'),
                 width: double.infinity,
+                clipBehavior: Clip.antiAlias,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,
-                  vertical: 28,
+                  vertical: 24,
                 ),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF6739D5),
+                decoration: BoxDecoration(
+                  gradient: AppTheme.heroGradient,
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.purple.withValues(alpha: 0.20),
+                      blurRadius: 22,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Stack(
+                  clipBehavior: Clip.none,
                   children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        t.text('welcome'),
-                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
+                    Positioned(
+                      top: -54,
+                      right: -34,
+                      child: IgnorePointer(
+                        child: Container(
+                          width: 154,
+                          height: 154,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: 0.10),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      bottom: -78,
+                      right: 82,
+                      child: IgnorePointer(
+                        child: Container(
+                          width: 118,
+                          height: 118,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: 0.08),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(30),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.28),
                             ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      t.text('tagline'),
-                      style: const TextStyle(color: Colors.white, fontSize: 16),
-                    ),
-                    const SizedBox(height: 20),
-                    Semantics(
-                      label: t.text('search'),
-                      textField: true,
-                      child: TextField(
-                        key: const ValueKey('home_search_field'),
-                        controller: _searchController,
-                        textInputAction: TextInputAction.search,
-                        textCapitalization: TextCapitalization.none,
-                        autocorrect: false,
-                        onChanged: (value) => setState(() => _searchQuery = value),
-                        onSubmitted: (_) => FocusScope.of(context).unfocus(),
-                        decoration: InputDecoration(
-                          hintText: t.text('search'),
-                          prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _searchQuery.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: t.text('clearSearch'),
-                                onPressed: () {
-                                  FocusScope.of(context).unfocus();
-                                  _searchController.clear();
-                                  setState(() => _searchQuery = '');
-                                },
-                                icon: const Icon(Icons.close),
+                          ),
+                          child: const Text(
+                            'Suluktu • Razzakov',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.35,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            t.text('welcome'),
+                            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          t.text('tagline'),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Semantics(
+                          label: t.text('search'),
+                          textField: true,
+                          child: TextField(
+                            key: const ValueKey('home_search_field'),
+                            controller: _searchController,
+                            textInputAction: TextInputAction.search,
+                            textCapitalization: TextCapitalization.none,
+                            autocorrect: false,
+                            onChanged: (value) => setState(() => _searchQuery = value),
+                            onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                            decoration: InputDecoration(
+                              hintText: t.text('search'),
+                              prefixIcon: const Icon(Icons.search),
+                              suffixIcon: _searchQuery.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      tooltip: t.text('clearSearch'),
+                                      onPressed: () {
+                                        FocusScope.of(context).unfocus();
+                                        _searchController.clear();
+                                        setState(() => _searchQuery = '');
+                                      },
+                                      icon: const Icon(Icons.close),
+                                    ),
+                              filled: true,
+                              fillColor: Colors.white,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide.none,
                               ),
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide.none,
+                            ),
+                          ),
                         ),
-                        ),
-                      ),
+                      ],
                     ),
                   ],
                 ),
