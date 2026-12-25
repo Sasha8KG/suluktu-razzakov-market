@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'core/formatters/kyrgyz_phone_formatter.dart';
+import 'core/validation/profile_completion_utils.dart';
 import 'core/config/app_localizations.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/listing_photo_utils.dart';
@@ -416,6 +417,36 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     }
 
     await _refreshPaymentAndAdminState();
+
+    // Existing accounts may predate the required name and phone fields.
+    // Complete the profile before allowing a new VIP payment request.
+    final currentUser = client.auth.currentUser;
+    final metadata = currentUser?.userMetadata ?? const <String, dynamic>{};
+    final profileName = (metadata['full_name'] ?? metadata['name'] ?? '').toString().trim();
+    final profilePhone = (metadata['phone'] ?? currentUser?.phone ?? '').toString();
+    if (!ProfileCompletionUtils.isComplete(name: profileName, phone: profilePhone)) {
+      await _showProfileDialog();
+      if (!mounted) return;
+      final updatedUser = client.auth.currentUser;
+      final updatedMetadata = updatedUser?.userMetadata ?? const <String, dynamic>{};
+      final updatedName =
+          (updatedMetadata['full_name'] ?? updatedMetadata['name'] ?? '').toString().trim();
+      final updatedPhone =
+          (updatedMetadata['phone'] ?? updatedUser?.phone ?? '').toString();
+      if (!ProfileCompletionUtils.isComplete(name: updatedName, phone: updatedPhone)) {
+        final language = widget.locale.languageCode;
+        final message = language == 'ru'
+            ? 'Для VIP-заявки заполните имя и номер телефона в профиле.'
+            : language == 'uz'
+                ? 'VIP arizasi uchun profilda ism va telefon raqamini to‘ldiring.'
+                : language == 'tg'
+                    ? 'Барои дархости VIP ном ва рақами телефонро дар профил пур кунед.'
+                    : 'VIP өтүнмөсү үчүн профилге аты-жөнүңүздү жана телефон номериңизди жазыңыз.';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+        return;
+      }
+    }
+
     String requestStatus = '';
     try {
       final rows = await client
