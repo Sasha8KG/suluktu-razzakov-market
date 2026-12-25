@@ -4185,7 +4185,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
           ),
         ),
       ),
-      bottomNavigationBar: MediaQuery.sizeOf(context).width < 900
+      bottomNavigationBar: MediaQuery.sizeOf(context).width < 600
           ? NavigationBar(
               key: const ValueKey('home_bottom_navigation'),
               selectedIndex: _favoritesOnly ? 1 : 0,
