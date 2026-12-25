@@ -3086,13 +3086,11 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                     itemBuilder: (context, index) => InteractiveViewer(
                       minScale: 1,
                       maxScale: 4,
-                      child: SizedBox.expand(
+                      child: Center(
                         child: Image.network(
                           photos[index],
-                          cacheWidth: 1200,
-                          cacheHeight: 1200,
-                          width: double.infinity,
-                          height: double.infinity,
+                          key: const ValueKey('listing_photo_fullscreen_image'),
+                          cacheWidth: 1600,
                           fit: BoxFit.contain,
                           loadingBuilder: (context, child, progress) =>
                               progress == null
@@ -3253,21 +3251,21 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                 height: double.infinity,
                                 color: Colors.black12,
                                 alignment: Alignment.center,
-                                child: Image.network(
-                                  listing.photoUrls[index],
-                                  cacheWidth: 630,
-                                  cacheHeight: 630,
-                                  width: double.infinity,
-                                  height: double.infinity,
-                                  fit: BoxFit.contain,
+                                child: Center(
+                                  child: Image.network(
+                                    listing.photoUrls[index],
+                                    key: const ValueKey('listing_photo_gallery_image'),
+                                    cacheWidth: 1000,
+                                    fit: BoxFit.contain,
                                   loadingBuilder: (context, child, progress) =>
                                       progress == null
                                           ? child
                                           : const Center(
                                               child: CircularProgressIndicator(),
                                             ),
-                                  errorBuilder: (_, __, ___) => const Center(
-                                    child: Icon(Icons.broken_image_outlined, size: 48),
+                                    errorBuilder: (_, __, ___) => const Center(
+                                      child: Icon(Icons.broken_image_outlined, size: 48),
+                                    ),
                                   ),
                                 ),
                               ),
