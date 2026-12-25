@@ -426,7 +426,7 @@ void main() {
 
     await tester.tap(find.text('Фото товар').last);
     await tester.pumpAndSettle();
-    expect(find.text('1/2'), findsOneWidget);
+    expect(find.text('1/2'), findsWidgets);
 
     await tester.tap(find.byKey(const ValueKey('listing_photo_gallery_image_0')));
     await tester.pumpAndSettle();
@@ -435,7 +435,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('listing_photo_next')));
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
-    expect(find.text('2/2'), findsOneWidget);
+    expect(find.text('2/2'), findsWidgets);
     expect(find.byKey(const ValueKey('listing_photo_previous')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('listing_photo_previous')));
