@@ -3553,6 +3553,21 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               onPressed: _signOut,
               icon: const Icon(Icons.logout),
             ),
+          if (MediaQuery.sizeOf(context).width >= 900) ...[
+            if (_supabaseClient?.auth.currentUser != null)
+              IconButton(
+                tooltip: _formText('messagesInbox'),
+                onPressed: _showSellerInbox,
+                icon: const Icon(Icons.markunread_outlined),
+              ),
+            IconButton(
+              key: const ValueKey('favorites_filter_button'),
+              tooltip: t.text('favorites'),
+              onPressed: () => setState(() => _favoritesOnly = !_favoritesOnly),
+              color: _favoritesOnly ? Theme.of(context).colorScheme.primary : null,
+              icon: Icon(_favoritesOnly ? Icons.favorite : Icons.favorite_border),
+            ),
+          ],
           PopupMenuButton<String>(
             tooltip: _formText('more'),
             icon: const Icon(Icons.more_vert),
@@ -4170,7 +4185,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
           ),
         ),
       ),
-      bottomNavigationBar: MediaQuery.sizeOf(context).width < 700
+      bottomNavigationBar: MediaQuery.sizeOf(context).width < 900
           ? NavigationBar(
               key: const ValueKey('home_bottom_navigation'),
               selectedIndex: _favoritesOnly ? 1 : 0,
