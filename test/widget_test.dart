@@ -38,12 +38,10 @@ void main() {
     final decoration = banner.decoration as BoxDecoration;
     expect(decoration.gradient, AppTheme.heroGradient);
     expect(decoration.color, isNull);
-    expect(decoration.borderRadius, BorderRadius.circular(22));
+    expect(decoration.borderRadius, BorderRadius.circular(28));
     expect(decoration.boxShadow, isNotEmpty);
-    expect(banner.padding, const EdgeInsets.symmetric(
-      horizontal: 24,
-      vertical: 24,
-    ));
+    expect(banner.padding, isNull);
+    expect(banner.child, isA<Stack>());
     expect(find.text('Suluktu • Razzakov'), findsOneWidget);
     expect(find.byType(Positioned), findsWidgets);
     final welcome = tester.widget<Text>(
@@ -482,6 +480,12 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    // A restarted home screen starts at the top; build the lazy list item again.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('home_sort_menu')));
     await tester.pumpAndSettle();
 
     expect(
