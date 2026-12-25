@@ -417,5 +417,32 @@ void main() {
     expect(find.text('Телефон'), findsNothing);
   });
 
+  testWidgets('photo viewer supports accessible previous and next navigation', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'market_listings_v1_guest': '[{"id":"photo-test","title":"Фото товар","price":"1500","category":"electronics","photo_urls":["https://example.com/photo-one.jpg","https://example.com/photo-two.jpg"]}]',
+    });
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Фото товар').last);
+    await tester.pumpAndSettle();
+    expect(find.text('1/2'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('listing_photo_gallery_image_0')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('listing_photo_next')), findsOneWidget);
+    expect(find.byTooltip('Следующее фото'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('listing_photo_next')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 300));
+    expect(find.text('2/2'), findsOneWidget);
+    expect(find.byKey(const ValueKey('listing_photo_previous')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('listing_photo_previous')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 300));
+    expect(find.text('1/2'), findsOneWidget);
+    expect(find.byTooltip('Закрыть'), findsOneWidget);
+  });
+
 
 }
