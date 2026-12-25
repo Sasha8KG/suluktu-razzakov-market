@@ -11,12 +11,15 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'core/formatters/kyrgyz_phone_formatter.dart';
+import 'core/validation/profile_completion_utils.dart';
 import 'core/config/app_localizations.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/listing_photo_utils.dart';
 import 'core/utils/listing_search_utils.dart';
 import 'core/utils/vip_receipt_utils.dart';
 import 'core/utils/chat_message_utils.dart';
+import 'widgets/listing_shimmer.dart';
+import 'widgets/market_splash_screen.dart';
 
 class SuluktuMarketApp extends StatefulWidget {
   const SuluktuMarketApp({super.key});
@@ -63,9 +66,11 @@ class _SuluktuMarketAppState extends State<SuluktuMarketApp> {
       // Framework controls use English; marketplace text uses the selected language.
       locale: const Locale('en'),
       supportedLocales: const [Locale('en')],
-      home: MarketHomePage(
-        locale: _locale,
-        onLocaleChanged: _setLocale,
+      home: MarketSplashScreen(
+        child: MarketHomePage(
+          locale: _locale,
+          onLocaleChanged: _setLocale,
+        ),
       ),
     );
   }
@@ -189,6 +194,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       });
     }
     _loadListings();
+    unawaited(_restoreHomePreferences(accountKey: _activeAccountKey));
     _refreshVipStatus();
     _refreshPaymentAndAdminState();
     _featuredAutoScrollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
@@ -223,6 +229,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     _activeAccountKey = accountKey;
     setState(() {
       _isLoading = true;
+      _categoriesExpanded = false;
+      _listingSortMode = 'newest';
       _listings.clear();
       _favoriteIds.clear();
       _favoritesOnly = false;
@@ -237,8 +245,43 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       _vipUntil = null;
     });
     await _loadListings(accountKey: accountKey);
+    await _restoreHomePreferences(accountKey: accountKey);
     await _refreshVipStatus();
     await _refreshPaymentAndAdminState();
+  }
+
+  Future<void> _restoreHomePreferences({String? accountKey}) async {
+    final targetAccountKey = accountKey ?? _accountKey;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final savedSort = preferences.getString('market_home_sort_v1_$targetAccountKey');
+      final savedExpanded = preferences.getBool('market_categories_expanded_v1_$targetAccountKey');
+      if (!mounted || _activeAccountKey != targetAccountKey) return;
+      setState(() {
+        _listingSortMode = const ['newest', 'priceLow', 'priceHigh'].contains(savedSort)
+            ? savedSort!
+            : 'newest';
+        _categoriesExpanded = savedExpanded ?? false;
+      });
+    } catch (_) {
+      // Preferences are optional; keep the safe compact/newest defaults.
+    }
+  }
+
+  Future<void> _persistHomePreferences({String? accountKey}) async {
+    final targetAccountKey = accountKey ?? _accountKey;
+    final sortMode = _listingSortMode;
+    final categoriesExpanded = _categoriesExpanded;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString('market_home_sort_v1_$targetAccountKey', sortMode);
+      await preferences.setBool(
+        'market_categories_expanded_v1_$targetAccountKey',
+        categoriesExpanded,
+      );
+    } catch (_) {
+      // A preference write must never block marketplace browsing.
+    }
   }
 
   Future<void> _refreshVipStatus() async {
@@ -378,6 +421,36 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     }
 
     await _refreshPaymentAndAdminState();
+
+    // Existing accounts may predate the required name and phone fields.
+    // Complete the profile before allowing a new VIP payment request.
+    final currentUser = client.auth.currentUser;
+    final metadata = currentUser?.userMetadata ?? const <String, dynamic>{};
+    final profileName = (metadata['full_name'] ?? metadata['name'] ?? '').toString().trim();
+    final profilePhone = (metadata['phone'] ?? currentUser?.phone ?? '').toString();
+    if (!ProfileCompletionUtils.isComplete(name: profileName, phone: profilePhone)) {
+      await _showProfileDialog();
+      if (!mounted) return;
+      final updatedUser = client.auth.currentUser;
+      final updatedMetadata = updatedUser?.userMetadata ?? const <String, dynamic>{};
+      final updatedName =
+          (updatedMetadata['full_name'] ?? updatedMetadata['name'] ?? '').toString().trim();
+      final updatedPhone =
+          (updatedMetadata['phone'] ?? updatedUser?.phone ?? '').toString();
+      if (!ProfileCompletionUtils.isComplete(name: updatedName, phone: updatedPhone)) {
+        final language = widget.locale.languageCode;
+        final message = language == 'ru'
+            ? 'Для VIP-заявки заполните имя и номер телефона в профиле.'
+            : language == 'uz'
+                ? 'VIP arizasi uchun profilda ism va telefon raqamini to‘ldiring.'
+                : language == 'tg'
+                    ? 'Барои дархости VIP ном ва рақами телефонро дар профил пур кунед.'
+                    : 'VIP өтүнмөсү үчүн профилге аты-жөнүңүздү жана телефон номериңизди жазыңыз.';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+        return;
+      }
+    }
+
     String requestStatus = '';
     try {
       final rows = await client
@@ -1534,8 +1607,15 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                 TextField(
                   controller: phoneController,
                   keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.telephoneNumber],
+                  maxLength: 16,
                   inputFormatters: const [KyrgyzPhoneFormatter()],
-                  decoration: InputDecoration(labelText: phoneLabel),
+                  decoration: InputDecoration(
+                    labelText: phoneLabel,
+                    counterText: '',
+                    hintText: '+996 555 123 456',
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Align(
@@ -1563,7 +1643,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               onPressed: busy ? null : () async {
                 final fullName = nameController.text.trim();
                 final phone = KyrgyzPhoneFormatter.format(phoneController.text);
-                if (fullName.isEmpty || KyrgyzPhoneFormatter.subscriberDigits(phone).length != 9) {
+                if (!ProfileCompletionUtils.isComplete(name: fullName, phone: phone)) {
                   setDialogState(() => feedback = lang == 'ru'
                       ? 'Заполните имя и номер телефона.'
                       : lang == 'uz' ? 'Ism va telefon raqamini kiriting.'
@@ -1720,6 +1800,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     const values = {
       'ky': {
         'title': 'Аталышы',
+        'home': 'Башкы бет',
+        'more': 'Дагы',
         'price': 'Баасы',
         'currency': 'Валюта',
         'cabinet': 'Менин жарыяларым',
@@ -1745,6 +1827,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       },
       'ru': {
         'title': 'Название',
+        'home': 'Главная',
+        'more': 'Ещё',
         'price': 'Цена',
         'currency': 'Валюта',
         'cabinet': 'Мои объявления',
@@ -1770,6 +1854,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       },
       'uz': {
         'title': 'Nomi',
+        'home': 'Bosh sahifa',
+        'more': 'Yana',
         'price': 'Narx',
         'currency': 'Valyuta',
         'cabinet': 'Mening e’lonlarim',
@@ -1795,6 +1881,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       },
       'tg': {
         'title': 'Ном',
+        'home': 'Асосӣ',
+        'more': 'Бештар',
         'price': 'Нарх',
         'currency': 'Асъор',
         'cabinet': 'Эълонҳои ман',
@@ -3458,45 +3546,94 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
           child: Text('МАРКЕТ KG', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
         ),
         actions: [
-          if (_supabaseClient?.auth.currentUser != null) ...[
+          if (_supabaseClient?.auth.currentUser != null)
             IconButton(
-              tooltip: _formText('messagesInbox'),
-              onPressed: _showSellerInbox,
-              icon: const Icon(Icons.markunread_outlined),
+              key: const ValueKey('sign_out_button'),
+              tooltip: t.text('signOut'),
+              onPressed: _signOut,
+              icon: const Icon(Icons.logout),
             ),
+          if (MediaQuery.sizeOf(context).width >= 600) ...[
+            if (_supabaseClient?.auth.currentUser != null)
+              IconButton(
+                tooltip: _formText('messagesInbox'),
+                onPressed: _showSellerInbox,
+                icon: const Icon(Icons.markunread_outlined),
+              ),
             IconButton(
-              tooltip: t.text('myProfile'),
-              onPressed: _showProfileDialog,
-              icon: const Icon(Icons.account_circle_outlined),
+              key: const ValueKey('favorites_filter_button'),
+              tooltip: t.text('favorites'),
+              onPressed: () => setState(() => _favoritesOnly = !_favoritesOnly),
+              color: _favoritesOnly ? Theme.of(context).colorScheme.primary : null,
+              icon: Icon(_favoritesOnly ? Icons.favorite : Icons.favorite_border),
             ),
           ],
-          IconButton(
-            tooltip: AppLocalizations(widget.locale).text('vipSubscription'),
-            onPressed: _showVipSubscriptionDialog,
-            icon: const Icon(Icons.workspace_premium_outlined),
-          ),
-          if (_isMarketplaceAdmin)
-            IconButton(
-              tooltip: AppLocalizations(widget.locale).text('dispatcherCabinet'),
-              onPressed: _showDispatcherCabinet,
-              icon: const Icon(Icons.admin_panel_settings_outlined),
-            ),
-          IconButton(
-            tooltip: t.text('refreshListings'),
-            onPressed: _isLoading ? null : _refreshMarketplace,
-            icon: const Icon(Icons.refresh),
-          ),
-          IconButton(
-            tooltip: _formText('cabinet'),
-            onPressed: _showMyListingsCabinet,
-            icon: const Icon(Icons.folder_open_outlined),
-          ),
-          IconButton(
-            key: const ValueKey('favorites_filter_button'),
-            tooltip: t.text('favorites'),
-            onPressed: () => setState(() => _favoritesOnly = !_favoritesOnly),
-            color: _favoritesOnly ? Theme.of(context).colorScheme.primary : null,
-            icon: Icon(_favoritesOnly ? Icons.favorite : Icons.favorite_border),
+          PopupMenuButton<String>(
+            tooltip: _formText('more'),
+            icon: const Icon(Icons.more_vert),
+            onSelected: (value) {
+              switch (value) {
+                case 'profile':
+                  _showProfileDialog();
+                  break;
+                case 'vip':
+                  _showVipSubscriptionDialog();
+                  break;
+                case 'admin':
+                  _showDispatcherCabinet();
+                  break;
+                case 'refresh':
+                  if (!_isLoading) _refreshMarketplace();
+                  break;
+                case 'listings':
+                  _showMyListingsCabinet();
+                  break;
+              }
+            },
+            itemBuilder: (context) => [
+              if (_supabaseClient?.auth.currentUser != null)
+                PopupMenuItem(
+                  value: 'profile',
+                  child: ListTile(
+                    leading: const Icon(Icons.account_circle_outlined),
+                    title: Text(t.text('myProfile')),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              PopupMenuItem(
+                value: 'vip',
+                child: ListTile(
+                  leading: const Icon(Icons.workspace_premium_outlined),
+                  title: Text(t.text('vipSubscription')),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              if (_isMarketplaceAdmin)
+                PopupMenuItem(
+                  value: 'admin',
+                  child: ListTile(
+                    leading: const Icon(Icons.admin_panel_settings_outlined),
+                    title: Text(t.text('dispatcherCabinet')),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              PopupMenuItem(
+                value: 'refresh',
+                child: ListTile(
+                  leading: const Icon(Icons.refresh),
+                  title: Text(t.text('refreshListings')),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'listings',
+                child: ListTile(
+                  leading: const Icon(Icons.folder_open_outlined),
+                  title: Text(_formText('cabinet')),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ],
           ),
           PopupMenuButton<String>(
             tooltip: t.text('language'),
@@ -3515,14 +3652,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               ),
             ),
           ),
-          if (_supabaseClient?.auth.currentUser != null)
-            IconButton(
-              key: const ValueKey('sign_out_button'),
-              tooltip: t.text('signOut'),
-              onPressed: _signOut,
-              icon: const Icon(Icons.logout),
-            ),
-        ],
+        ]
       ),
       body: SafeArea(
         child: Center(
@@ -3538,69 +3668,141 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               Container(
                 key: const ValueKey('home_welcome_banner'),
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 28,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  gradient: AppTheme.heroGradient,
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.purple.withOpacity(0.35),
+                      blurRadius: 28,
+                      offset: const Offset(0, 14),
+                    ),
+                  ],
                 ),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF6739D5),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Stack(
                   children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        t.text('welcome'),
-                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
+                    Positioned(
+                      right: -50,
+                      top: -60,
+                      child: _decorCircle(170),
+                    ),
+                    Positioned(
+                      right: 40,
+                      bottom: -80,
+                      child: _decorCircle(130),
+                    ),
+                    Positioned(
+                      left: -40,
+                      bottom: -30,
+                      child: _decorCircle(90),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 30,
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      t.text('tagline'),
-                      style: const TextStyle(color: Colors.white, fontSize: 16),
-                    ),
-                    const SizedBox(height: 20),
-                    Semantics(
-                      label: t.text('search'),
-                      textField: true,
-                      child: TextField(
-                        key: const ValueKey('home_search_field'),
-                        controller: _searchController,
-                        textInputAction: TextInputAction.search,
-                        textCapitalization: TextCapitalization.none,
-                        autocorrect: false,
-                        onChanged: (value) => setState(() => _searchQuery = value),
-                        onSubmitted: (_) => FocusScope.of(context).unfocus(),
-                        decoration: InputDecoration(
-                          hintText: t.text('search'),
-                          prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _searchQuery.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: t.text('clearSearch'),
-                                onPressed: () {
-                                  FocusScope.of(context).unfocus();
-                                  _searchController.clear();
-                                  setState(() => _searchQuery = '');
-                                },
-                                icon: const Icon(Icons.close),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.18),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.local_fire_department_rounded,
+                                  color: Colors.white,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Suluktu • Razzakov',
+                                  style: TextStyle(
+                                    color: Colors.white.withOpacity(0.95),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              t.text('welcome'),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .headlineMedium
+                                  ?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.1,
+                                  ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            t.text('tagline'),
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.85),
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          Semantics(
+                            label: t.text('search'),
+                            textField: true,
+                            child: TextField(
+                              key: const ValueKey('home_search_field'),
+                              controller: _searchController,
+                              textInputAction: TextInputAction.search,
+                              textCapitalization: TextCapitalization.none,
+                              autocorrect: false,
+                              onChanged: (value) =>
+                                  setState(() => _searchQuery = value),
+                              onSubmitted: (_) =>
+                                  FocusScope.of(context).unfocus(),
+                              decoration: InputDecoration(
+                                hintText: t.text('search'),
+                                prefixIcon: const Icon(Icons.search_rounded),
+                                suffixIcon: _searchQuery.isEmpty
+                                    ? null
+                                    : IconButton(
+                                        tooltip: t.text('clearSearch'),
+                                        onPressed: () {
+                                          FocusScope.of(context).unfocus();
+                                          _searchController.clear();
+                                          setState(() => _searchQuery = '');
+                                        },
+                                        icon: const Icon(Icons.close_rounded),
+                                      ),
+                                filled: true,
+                                fillColor: Colors.white,
+                                contentPadding:
+                                    const EdgeInsets.symmetric(vertical: 14),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                  borderSide: BorderSide.none,
+                                ),
                               ),
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide.none,
-                        ),
-                        ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
+
               if (_isVipActive) ...[
                 const SizedBox(height: 16),
                 Card(
@@ -3730,7 +3932,10 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                         child: Text(_formText('all')),
                       ),
                       TextButton(
-                        onPressed: () => setState(() => _categoriesExpanded = !_categoriesExpanded),
+                        onPressed: () {
+                          setState(() => _categoriesExpanded = !_categoriesExpanded);
+                          unawaited(_persistHomePreferences());
+                        },
                         child: Text(_formText(_categoriesExpanded ? 'categoriesCollapse' : 'categoriesExpand')),
                       ),
                     ],
@@ -3747,21 +3952,34 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                   final selected = _selectedCategory == key;
                   return ChoiceChip(
                     selected: selected,
-                    avatar: Icon(_categoryIcons[index], size: 18),
-                    label: SizedBox(
-                      width: 176,
-                      child: Text(
-                        '${t.text(key)} (${_listingCountForCategory(key)})',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                    showCheckmark: false,
+                    avatar: Icon(
+                      _categoryIcons[index],
+                      size: 20,
+                      color: selected
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    label: Text(
+                      '${t.text(key)} (${_listingCountForCategory(key)})',
+                      maxLines: 2,
+                      softWrap: true,
+                      overflow: TextOverflow.visible,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 13,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                       ),
                     ),
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
                     onSelected: (_) {
                       FocusScope.of(context).unfocus();
                       setState(() {
                         _selectedCategory = selected ? null : key;
                         _categoriesExpanded = false;
                       });
+                      unawaited(_persistHomePreferences());
                     },
                   );
                 }),
@@ -3824,7 +4042,10 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                     key: const ValueKey('home_sort_menu'),
                     tooltip: t.text('sortListings'),
                     initialValue: _listingSortMode,
-                    onSelected: (value) => setState(() => _listingSortMode = value),
+                    onSelected: (value) {
+                      setState(() => _listingSortMode = value);
+                      unawaited(_persistHomePreferences());
+                    },
                     icon: const Icon(Icons.sort),
                     itemBuilder: (context) => [
                       PopupMenuItem(value: 'newest', child: Text(t.text('sortNewest'))),
@@ -3855,10 +4076,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                 const SizedBox(height: 8),
               ],
               if (_isLoading && _listings.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
-                )
+                const ListingShimmer(itemCount: 4)
               else if (visibleListings.isEmpty)
                 Card(
                   child: Padding(
@@ -3967,6 +4185,40 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
           ),
         ),
       ),
+      bottomNavigationBar: MediaQuery.sizeOf(context).width < 600
+          ? NavigationBar(
+              key: const ValueKey('home_bottom_navigation'),
+              selectedIndex: _favoritesOnly ? 1 : 0,
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              destinations: [
+                NavigationDestination(
+                  icon: const Icon(Icons.home_outlined),
+                  selectedIcon: const Icon(Icons.home_rounded),
+                  label: _formText('home'),
+                ),
+                NavigationDestination(
+                  key: const ValueKey('favorites_bottom_destination'),
+                  icon: const Icon(Icons.favorite_border_rounded),
+                  selectedIcon: const Icon(Icons.favorite_rounded),
+                  label: _formText('favorites'),
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.chat_bubble_outline_rounded),
+                  selectedIcon: const Icon(Icons.chat_rounded),
+                  label: _formText('messagesInbox'),
+                ),
+              ],
+              onDestinationSelected: (index) {
+                if (index == 0) {
+                  setState(() => _favoritesOnly = false);
+                } else if (index == 1) {
+                  setState(() => _favoritesOnly = true);
+                } else {
+                  _showSellerInbox();
+                }
+              },
+            )
+          : null,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showAddListingDialog,
         icon: const Icon(Icons.add),
@@ -3975,3 +4227,12 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     );
   }
 }
+
+Widget _decorCircle(double size) => Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withOpacity(0.08),
+      ),
+    );

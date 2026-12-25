@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suluktu_razzakov_market/app.dart';
+import 'package:suluktu_razzakov_market/core/theme/app_theme.dart';
+import 'package:suluktu_razzakov_market/widgets/listing_shimmer.dart';
 
 void main() {
   setUp(() {
@@ -18,6 +20,25 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('branded splash transitions to the marketplace', (tester) async {
+    await tester.pumpWidget(const SuluktuMarketApp());
+    expect(find.text('МАРКЕТ KG'), findsOneWidget);
+    expect(find.text('Сүлүктү • Раззаков'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Салам! Кош келиңиз'), findsOneWidget);
+  });
+
+  testWidgets('listing shimmer renders lightweight feed placeholders', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: ListingShimmer(itemCount: 3)),
+      ),
+    );
+    expect(find.byKey(const ValueKey('listing_shimmer')), findsOneWidget);
+    expect(find.byType(Card), findsNWidgets(3));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('marketplace opens in Kyrgyz by default', (tester) async {
     await tester.pumpWidget(const SuluktuMarketApp());
     await tester.pumpAndSettle();
@@ -25,9 +46,28 @@ void main() {
     expect(find.text('МАРКЕТ KG'), findsOneWidget);
     expect(find.text('Салам! Кош келиңиз'), findsOneWidget);
     expect(find.text('Категориялар'), findsOneWidget);
+    expect(find.textContaining('Электроника'), findsOneWidget);
+    expect(find.textContaining('Үй жана бакча'), findsOneWidget);
+    expect(find.textContaining('Кийим-кече'), findsOneWidget);
+    expect(find.textContaining('Кызматтар'), findsOneWidget);
   });
 
-  testWidgets('home welcome banner uses a solid full-width color', (tester) async {
+  testWidgets('mobile home has a labeled bottom navigation bar', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('home_bottom_navigation')), findsOneWidget);
+    expect(find.text('Башкы бет'), findsOneWidget);
+    expect(find.text('Тандалгандар'), findsOneWidget);
+    expect(find.text('Билдирүүлөр'), findsOneWidget);
+  });
+
+  testWidgets('home welcome banner uses the branded gradient design', (tester) async {
     await tester.pumpWidget(const SuluktuMarketApp());
     await tester.pumpAndSettle();
 
@@ -35,18 +75,19 @@ void main() {
       find.byKey(const ValueKey('home_welcome_banner')),
     );
     final decoration = banner.decoration as BoxDecoration;
-    expect(decoration.color, const Color(0xFF6739D5));
-    expect(decoration.gradient, isNull);
-    expect(decoration.borderRadius, isNull);
-    expect(banner.padding, const EdgeInsets.symmetric(
-      horizontal: 24,
-      vertical: 28,
-    ));
+    expect(decoration.gradient, AppTheme.heroGradient);
+    expect(decoration.color, isNull);
+    expect(decoration.borderRadius, BorderRadius.circular(28));
+    expect(decoration.boxShadow, isNotEmpty);
+    expect(banner.padding, isNull);
+    expect(banner.child, isA<Stack>());
+    expect(find.text('Suluktu • Razzakov'), findsOneWidget);
+    expect(find.byType(Positioned), findsWidgets);
     final welcome = tester.widget<Text>(
       find.text('Салам! Кош келиңиз'),
     );
     expect(welcome.style?.color, Colors.white);
-    expect(welcome.style?.fontWeight, FontWeight.bold);
+    expect(welcome.style?.fontWeight, FontWeight.w800);
     final search = tester.widget<TextField>(find.byType(TextField).first);
     expect(search.textCapitalization, TextCapitalization.none);
     expect(search.autocorrect, isFalse);
@@ -354,6 +395,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('home_search_field')), findsOneWidget);
+
+    // The sort controls are below the hero and category section in the scroll view.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('home_sort_menu')), findsOneWidget);
 
     await tester.enterText(
@@ -409,6 +454,11 @@ void main() {
     expect(categories.children, hasLength(4));
     expect(find.text('Кызматтар (2)'), findsOneWidget);
 
+    // Scroll the category row into the visible test viewport before tapping it.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Кызматтар (2)'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Кызматтар (2)'));
     await tester.pumpAndSettle();
 
@@ -443,6 +493,70 @@ void main() {
     expect(find.text('1/2'), findsWidgets);
     expect(find.byTooltip('Жабуу'), findsOneWidget);
   });
+
+
+  testWidgets('selected listing sort is restored after app restart', (tester) async {
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    // Sorting is lower on the home page and may not be built until scrolled into view.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('home_sort_menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('home_sort_menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Адегенде арзандары').last);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<PopupMenuButton<String>>(
+        find.byKey(const ValueKey('home_sort_menu')),
+      ).initialValue,
+      'priceLow',
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    // A restarted home screen starts at the top; build the lazy list item again.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('home_sort_menu')));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<PopupMenuButton<String>>(
+        find.byKey(const ValueKey('home_sort_menu')),
+      ).initialValue,
+      'priceLow',
+    );
+  });
+
+  testWidgets('expanded categories remain expanded after app restart', (tester) async {
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Дагы категориялар'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Wrap>(find.byKey(const ValueKey('home_categories_grid'))).children.length,
+      greaterThan(4),
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<Wrap>(find.byKey(const ValueKey('home_categories_grid'))).children.length,
+      greaterThan(4),
+    );
+  });
+
 
 
 }
