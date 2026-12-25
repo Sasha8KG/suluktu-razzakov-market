@@ -3902,15 +3902,27 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                   final selected = _selectedCategory == key;
                   return ChoiceChip(
                     selected: selected,
-                    avatar: Icon(_categoryIcons[index], size: 18),
-                    label: SizedBox(
-                      width: 176,
-                      child: Text(
-                        '${t.text(key)} (${_listingCountForCategory(key)})',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                    showCheckmark: false,
+                    avatar: Icon(
+                      _categoryIcons[index],
+                      size: 20,
+                      color: selected
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    label: Text(
+                      '${t.text(key)} (${_listingCountForCategory(key)})',
+                      maxLines: 2,
+                      softWrap: true,
+                      overflow: TextOverflow.visible,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 13,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                       ),
                     ),
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
                     onSelected: (_) {
                       FocusScope.of(context).unfocus();
                       setState(() {
