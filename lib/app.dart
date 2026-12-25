@@ -3538,6 +3538,13 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
           child: Text('МАРКЕТ KG', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
         ),
         actions: [
+          if (_supabaseClient?.auth.currentUser != null)
+            IconButton(
+              key: const ValueKey('sign_out_button'),
+              tooltip: t.text('signOut'),
+              onPressed: _signOut,
+              icon: const Icon(Icons.logout),
+            ),
           if (_supabaseClient?.auth.currentUser != null) ...[
             IconButton(
               tooltip: _formText('messagesInbox'),
@@ -3595,13 +3602,6 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               ),
             ),
           ),
-          if (_supabaseClient?.auth.currentUser != null)
-            IconButton(
-              key: const ValueKey('sign_out_button'),
-              tooltip: t.text('signOut'),
-              onPressed: _signOut,
-              icon: const Icon(Icons.logout),
-            ),
         ],
       ),
       body: SafeArea(
