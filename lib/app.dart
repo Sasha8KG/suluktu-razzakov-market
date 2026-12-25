@@ -1603,8 +1603,15 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                 TextField(
                   controller: phoneController,
                   keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.telephoneNumber],
+                  maxLength: 16,
                   inputFormatters: const [KyrgyzPhoneFormatter()],
-                  decoration: InputDecoration(labelText: phoneLabel),
+                  decoration: InputDecoration(
+                    labelText: phoneLabel,
+                    counterText: '',
+                    hintText: '+996 555 123 456',
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Align(
@@ -1632,7 +1639,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               onPressed: busy ? null : () async {
                 final fullName = nameController.text.trim();
                 final phone = KyrgyzPhoneFormatter.format(phoneController.text);
-                if (fullName.isEmpty || KyrgyzPhoneFormatter.subscriberDigits(phone).length != 9) {
+                if (!ProfileCompletionUtils.isComplete(name: fullName, phone: phone)) {
                   setDialogState(() => feedback = lang == 'ru'
                       ? 'Заполните имя и номер телефона.'
                       : lang == 'uz' ? 'Ism va telefon raqamini kiriting.'
