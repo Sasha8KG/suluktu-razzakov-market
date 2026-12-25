@@ -1741,7 +1741,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       'favorites': 'Тандалгандар',
       'noFavorites': 'Тандалган жарыялар азырынча жок.',
         'noFavoriteMatches': 'Тандалган жарыялар учурдагы издөө же чыпкаларга туура келбейт.',
-      'sellerPhone': 'Сатуучунун телефону', 'invalidPhone': 'Телефон номерин туура жазыңыз', 'sellerContact': 'Сатуучу менен байланышуу', 'noSellerPhone': 'Сатуучу телефон номерин көрсөткөн эмес.', 'copyPhone': 'Номерди көчүрүү', 'phoneCopied': 'Телефон номери көчүрүлдү', 'callSeller': 'Чалуу', 'publishedAt': 'Жарыяланган күнү', 'tapPhoto': 'Сүрөттү чоңойтуу үчүн басыңыз', 'noDescription': 'Сүрөттөмө берилген эмес.', 'contactOpenError': 'Байланыш колдонмосун ачуу мүмкүн болгон жок.', 'registeredPhoneOnly': 'Бул талаада каттоодо көрсөткөн өз номериңиз колдонулат.', 'phoneWillSync': 'Бул жарыядагы эски номер профилиңиздеги номерден айырмаланат. Сактаганда профилдеги номер колдонулат.', 'profilePhoneMissing': 'Адегенде профилде Кыргызстан номерин сактаңыз.', 'legalTerms': 'Мен жарыялоо эрежелерине макулмун.', 'legalTermsDetail': 'Мыйзамсыз товарларды сатпайм. Мыйзам бузулган учурда Кыргыз Республикасынын мыйзамдары боюнча жеке жоопкерчилик тартам.', 'acceptTermsRequired': 'Жарыяны жарыялоо үчүн шарттарга макул болуңуз.', 'featuredListings': 'Актуалдуу жарыялар', 'noFeaturedListings': 'Азырынча актуалдуу жарыялар жок.', 'categoriesExpand': 'Дагы категориялар', 'categoriesCollapse': 'Жыйноо', 'messagesInbox': 'Билдирүүлөр', 'messageSeller': 'Жеке билдирүү', 'sellerRating': 'Сатуучунун рейтинги', 'responseTime': 'Орточо жооп берүү убактысы', 'sendMessage': 'Жөнөтүү', 'messageHint': 'Билдирүү жазыңыз', 'chatEmpty': 'Азырынча билдирүү жок.', 'rateSeller': 'Жооп берүү ылдамдыгын баалаңыз', 'ratingSaved': 'Баалооңуз сакталды.', 'signInToMessage': 'Сатуучуга жазуу үчүн аккаунтка кириңиз.', 'cannotMessageSelf': 'Өз жарыяңызга билдирүү жаза албайсыз.', 'responseUnknown': 'Жооп берүү убактысы азырынча белгисиз.', 'listingSubjectChanged': 'Жарыянын темасын өзгөртүүгө болбойт. Башка товарды сатуу үчүн жаңы жарыя түзүңүз.'
+      'sellerPhone': 'Сатуучунун телефону', 'invalidPhone': 'Телефон номерин туура жазыңыз', 'sellerContact': 'Сатуучу менен байланышуу', 'noSellerPhone': 'Сатуучу телефон номерин көрсөткөн эмес.', 'copyPhone': 'Номерди көчүрүү', 'phoneCopied': 'Телефон номери көчүрүлдү', 'callSeller': 'Чалуу', 'publishedAt': 'Жарыяланган күнү', 'tapPhoto': 'Сүрөттү чоңойтуу үчүн басыңыз', 'photoPrevious': 'Мурунку сүрөт', 'photoNext': 'Кийинки сүрөт', 'photoClose': 'Жабуу', 'photoUnavailable': 'Сүрөттү жүктөө мүмкүн болгон жок', 'photoPosition': 'Сүрөт', 'noDescription': 'Сүрөттөмө берилген эмес.', 'contactOpenError': 'Байланыш колдонмосун ачуу мүмкүн болгон жок.', 'registeredPhoneOnly': 'Бул талаада каттоодо көрсөткөн өз номериңиз колдонулат.', 'phoneWillSync': 'Бул жарыядагы эски номер профилиңиздеги номерден айырмаланат. Сактаганда профилдеги номер колдонулат.', 'profilePhoneMissing': 'Адегенде профилде Кыргызстан номерин сактаңыз.', 'legalTerms': 'Мен жарыялоо эрежелерине макулмун.', 'legalTermsDetail': 'Мыйзамсыз товарларды сатпайм. Мыйзам бузулган учурда Кыргыз Республикасынын мыйзамдары боюнча жеке жоопкерчилик тартам.', 'acceptTermsRequired': 'Жарыяны жарыялоо үчүн шарттарга макул болуңуз.', 'featuredListings': 'Актуалдуу жарыялар', 'noFeaturedListings': 'Азырынча актуалдуу жарыялар жок.', 'categoriesExpand': 'Дагы категориялар', 'categoriesCollapse': 'Жыйноо', 'messagesInbox': 'Билдирүүлөр', 'messageSeller': 'Жеке билдирүү', 'sellerRating': 'Сатуучунун рейтинги', 'responseTime': 'Орточо жооп берүү убактысы', 'sendMessage': 'Жөнөтүү', 'messageHint': 'Билдирүү жазыңыз', 'chatEmpty': 'Азырынча билдирүү жок.', 'rateSeller': 'Жооп берүү ылдамдыгын баалаңыз', 'ratingSaved': 'Баалооңуз сакталды.', 'signInToMessage': 'Сатуучуга жазуу үчүн аккаунтка кириңиз.', 'cannotMessageSelf': 'Өз жарыяңызга билдирүү жаза албайсыз.', 'responseUnknown': 'Жооп берүү убактысы азырынча белгисиз.', 'listingSubjectChanged': 'Жарыянын темасын өзгөртүүгө болбойт. Башка товарды сатуу үчүн жаңы жарыя түзүңүз.'
       },
       'ru': {
         'title': 'Название',
@@ -1766,7 +1766,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       'favorites': 'Избранное',
       'noFavorites': 'В избранном пока нет объявлений.',
         'noFavoriteMatches': 'Избранные объявления не подходят под текущий поиск или фильтры.',
-      'sellerPhone': 'Телефон продавца', 'invalidPhone': 'Введите корректный номер телефона', 'sellerContact': 'Связаться с продавцом', 'noSellerPhone': 'Продавец не указал номер телефона.', 'copyPhone': 'Копировать номер', 'phoneCopied': 'Номер телефона скопирован', 'callSeller': 'Позвонить', 'publishedAt': 'Дата публикации', 'tapPhoto': 'Нажмите на фото, чтобы увеличить', 'noDescription': 'Описание не указано.', 'contactOpenError': 'Не удалось открыть приложение для связи.', 'registeredPhoneOnly': 'Здесь используется только номер, указанный при регистрации.', 'phoneWillSync': 'Номер в объявлении отличается от номера в профиле. При сохранении будет использован номер из профиля.', 'profilePhoneMissing': 'Сначала сохраните номер Кыргызстана в профиле.', 'legalTerms': 'Я согласен с условиями публикации.', 'legalTermsDetail': 'Я не буду продавать запрещённые товары. За нарушение закона несу личную ответственность по законодательству Кыргызской Республики.', 'acceptTermsRequired': 'Для публикации необходимо согласиться с условиями.', 'featuredListings': 'Актуальные объявления', 'noFeaturedListings': 'Пока нет актуальных объявлений.', 'categoriesExpand': 'Все категории', 'categoriesCollapse': 'Свернуть', 'messagesInbox': 'Сообщения', 'messageSeller': 'Написать в личку', 'sellerRating': 'Рейтинг продавца', 'responseTime': 'Среднее время ответа', 'sendMessage': 'Отправить', 'messageHint': 'Напишите сообщение', 'chatEmpty': 'Сообщений пока нет.', 'rateSeller': 'Оцените скорость ответа', 'ratingSaved': 'Ваша оценка сохранена.', 'signInToMessage': 'Войдите в аккаунт, чтобы написать продавцу.', 'cannotMessageSelf': 'Нельзя написать самому себе.', 'responseUnknown': 'Время ответа пока неизвестно.', 'listingSubjectChanged': 'Нельзя менять предмет продажи в уже опубликованном объявлении. Для другого товара или недвижимости создайте новое объявление.'
+      'sellerPhone': 'Телефон продавца', 'invalidPhone': 'Введите корректный номер телефона', 'sellerContact': 'Связаться с продавцом', 'noSellerPhone': 'Продавец не указал номер телефона.', 'copyPhone': 'Копировать номер', 'phoneCopied': 'Номер телефона скопирован', 'callSeller': 'Позвонить', 'publishedAt': 'Дата публикации', 'tapPhoto': 'Нажмите на фото, чтобы увеличить', 'photoPrevious': 'Предыдущее фото', 'photoNext': 'Следующее фото', 'photoClose': 'Закрыть', 'photoUnavailable': 'Не удалось загрузить фотографию', 'photoPosition': 'Фото', 'noDescription': 'Описание не указано.', 'contactOpenError': 'Не удалось открыть приложение для связи.', 'registeredPhoneOnly': 'Здесь используется только номер, указанный при регистрации.', 'phoneWillSync': 'Номер в объявлении отличается от номера в профиле. При сохранении будет использован номер из профиля.', 'profilePhoneMissing': 'Сначала сохраните номер Кыргызстана в профиле.', 'legalTerms': 'Я согласен с условиями публикации.', 'legalTermsDetail': 'Я не буду продавать запрещённые товары. За нарушение закона несу личную ответственность по законодательству Кыргызской Республики.', 'acceptTermsRequired': 'Для публикации необходимо согласиться с условиями.', 'featuredListings': 'Актуальные объявления', 'noFeaturedListings': 'Пока нет актуальных объявлений.', 'categoriesExpand': 'Все категории', 'categoriesCollapse': 'Свернуть', 'messagesInbox': 'Сообщения', 'messageSeller': 'Написать в личку', 'sellerRating': 'Рейтинг продавца', 'responseTime': 'Среднее время ответа', 'sendMessage': 'Отправить', 'messageHint': 'Напишите сообщение', 'chatEmpty': 'Сообщений пока нет.', 'rateSeller': 'Оцените скорость ответа', 'ratingSaved': 'Ваша оценка сохранена.', 'signInToMessage': 'Войдите в аккаунт, чтобы написать продавцу.', 'cannotMessageSelf': 'Нельзя написать самому себе.', 'responseUnknown': 'Время ответа пока неизвестно.', 'listingSubjectChanged': 'Нельзя менять предмет продажи в уже опубликованном объявлении. Для другого товара или недвижимости создайте новое объявление.'
       },
       'uz': {
         'title': 'Nomi',
@@ -1791,7 +1791,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       'favorites': 'Saralanganlar',
       'noFavorites': 'Hozircha saralangan e’lonlar yo‘q.',
         'noFavoriteMatches': 'Saralangan e’lonlar joriy qidiruv yoki filtrlarga mos kelmadi.',
-      'sellerPhone': 'Sotuvchining telefoni', 'invalidPhone': 'Telefon raqamini to‘g‘ri kiriting', 'sellerContact': 'Sotuvchi bilan bog‘lanish', 'noSellerPhone': 'Sotuvchi telefon raqamini ko‘rsatmagan.', 'copyPhone': 'Raqamni nusxalash', 'phoneCopied': 'Telefon raqami nusxalandi', 'callSeller': 'Qo‘ng‘iroq qilish', 'publishedAt': 'E’lon sanasi', 'tapPhoto': 'Kattalashtirish uchun rasmni bosing', 'noDescription': 'Tavsif kiritilmagan.', 'contactOpenError': 'Aloqa ilovasini ochib bo‘lmadi.', 'registeredPhoneOnly': 'Bu yerda faqat ro‘yxatdan o‘tishda ko‘rsatilgan raqamingiz ishlatiladi.', 'phoneWillSync': 'E’londagi eski raqam profilingizdagi raqamdan farq qiladi. Saqlashda profildagi raqam ishlatiladi.', 'profilePhoneMissing': 'Avval profilda Qirg‘iziston raqamini saqlang.', 'legalTerms': 'E’lon joylash shartlariga roziman.', 'legalTermsDetail': 'Taqiqlangan mahsulotlarni sotmayman. Qonun buzilgan taqdirda Qirg‘iz Respublikasi qonunlariga muvofiq shaxsan javob beraman.', 'acceptTermsRequired': 'E’lon joylash uchun shartlarga rozilik bering.', 'featuredListings': 'Dolzarb e’lonlar', 'noFeaturedListings': 'Hozircha dolzarb e’lonlar yo‘q.', 'categoriesExpand': 'Barcha kategoriyalar', 'categoriesCollapse': 'Yig‘ish', 'messagesInbox': 'Xabarlar', 'messageSeller': 'Shaxsiy xabar', 'sellerRating': 'Sotuvchi reytingi', 'responseTime': 'O‘rtacha javob vaqti', 'sendMessage': 'Yuborish', 'messageHint': 'Xabar yozing', 'chatEmpty': 'Hozircha xabar yo‘q.', 'rateSeller': 'Javob tezligini baholang', 'ratingSaved': 'Bahoyingiz saqlandi.', 'signInToMessage': 'Sotuvchiga yozish uchun hisobga kiring.', 'cannotMessageSelf': 'O‘zingizga xabar yubora olmaysiz.', 'responseUnknown': 'Javob vaqti hozircha noma’lum.', 'listingSubjectChanged': 'Joylangan e’londagi sotilayotgan mahsulotni o‘zgartirib bo‘lmaydi. Boshqa mahsulot yoki uy-joy uchun yangi e’lon yarating.'
+      'sellerPhone': 'Sotuvchining telefoni', 'invalidPhone': 'Telefon raqamini to‘g‘ri kiriting', 'sellerContact': 'Sotuvchi bilan bog‘lanish', 'noSellerPhone': 'Sotuvchi telefon raqamini ko‘rsatmagan.', 'copyPhone': 'Raqamni nusxalash', 'phoneCopied': 'Telefon raqami nusxalandi', 'callSeller': 'Qo‘ng‘iroq qilish', 'publishedAt': 'E’lon sanasi', 'tapPhoto': 'Kattalashtirish uchun rasmni bosing', 'photoPrevious': 'Oldingi rasm', 'photoNext': 'Keyingi rasm', 'photoClose': 'Yopish', 'photoUnavailable': 'Rasmni yuklab bo‘lmadi', 'photoPosition': 'Rasm', 'noDescription': 'Tavsif kiritilmagan.', 'contactOpenError': 'Aloqa ilovasini ochib bo‘lmadi.', 'registeredPhoneOnly': 'Bu yerda faqat ro‘yxatdan o‘tishda ko‘rsatilgan raqamingiz ishlatiladi.', 'phoneWillSync': 'E’londagi eski raqam profilingizdagi raqamdan farq qiladi. Saqlashda profildagi raqam ishlatiladi.', 'profilePhoneMissing': 'Avval profilda Qirg‘iziston raqamini saqlang.', 'legalTerms': 'E’lon joylash shartlariga roziman.', 'legalTermsDetail': 'Taqiqlangan mahsulotlarni sotmayman. Qonun buzilgan taqdirda Qirg‘iz Respublikasi qonunlariga muvofiq shaxsan javob beraman.', 'acceptTermsRequired': 'E’lon joylash uchun shartlarga rozilik bering.', 'featuredListings': 'Dolzarb e’lonlar', 'noFeaturedListings': 'Hozircha dolzarb e’lonlar yo‘q.', 'categoriesExpand': 'Barcha kategoriyalar', 'categoriesCollapse': 'Yig‘ish', 'messagesInbox': 'Xabarlar', 'messageSeller': 'Shaxsiy xabar', 'sellerRating': 'Sotuvchi reytingi', 'responseTime': 'O‘rtacha javob vaqti', 'sendMessage': 'Yuborish', 'messageHint': 'Xabar yozing', 'chatEmpty': 'Hozircha xabar yo‘q.', 'rateSeller': 'Javob tezligini baholang', 'ratingSaved': 'Bahoyingiz saqlandi.', 'signInToMessage': 'Sotuvchiga yozish uchun hisobga kiring.', 'cannotMessageSelf': 'O‘zingizga xabar yubora olmaysiz.', 'responseUnknown': 'Javob vaqti hozircha noma’lum.', 'listingSubjectChanged': 'Joylangan e’londagi sotilayotgan mahsulotni o‘zgartirib bo‘lmaydi. Boshqa mahsulot yoki uy-joy uchun yangi e’lon yarating.'
       },
       'tg': {
         'title': 'Ном',
@@ -1816,7 +1816,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       'favorites': 'Маҳбубҳо',
       'noFavorites': 'Ҳоло эълони маҳбуб нест.',
         'noFavoriteMatches': 'Эълонҳои маҳбуб ба ҷустуҷӯ ё филтрҳои ҷорӣ мувофиқат намекунанд.',
-      'sellerPhone': 'Телефони фурӯшанда', 'invalidPhone': 'Рақами телефонро дуруст ворид кунед', 'sellerContact': 'Тамос бо фурӯшанда', 'noSellerPhone': 'Фурӯшанда рақами телефонро нишон надодааст.', 'copyPhone': 'Нусхабардории рақам', 'phoneCopied': 'Рақами телефон нусхабардорӣ шуд', 'callSeller': 'Занг задан', 'publishedAt': 'Санаи нашр', 'tapPhoto': 'Барои калон кардан ба сурат пахш кунед', 'noDescription': 'Тавсиф нишон дода нашудааст.', 'contactOpenError': 'Кушодани барномаи тамос имкон нашуд.', 'registeredPhoneOnly': 'Дар ин майдон танҳо рақами ҳангоми бақайдгирӣ воридшуда истифода мешавад.', 'phoneWillSync': 'Рақами кӯҳнаи эълон аз рақами профил фарқ мекунад. Ҳангоми захира рақами профил истифода мешавад.', 'profilePhoneMissing': 'Аввал рақами Қирғизистонро дар профил захира кунед.', 'legalTerms': 'Ман ба шартҳои нашр розӣ ҳастам.', 'legalTermsDetail': 'Моли ғайриқонунӣ намефурӯшам. Дар сурати вайрон кардани қонун тибқи қонунгузории Ҷумҳурии Қирғизистон шахсан ҷавобгар мешавам.', 'acceptTermsRequired': 'Барои нашр ба шартҳо розӣ шавед.', 'featuredListings': 'Эълонҳои муҳим', 'noFeaturedListings': 'Ҳоло эълони муҳим нест.', 'categoriesExpand': 'Ҳамаи категорияҳо', 'categoriesCollapse': 'Пинҳон кардан', 'messagesInbox': 'Паёмҳо', 'messageSeller': 'Паёми шахсӣ', 'sellerRating': 'Рейтинги фурӯшанда', 'responseTime': 'Вақти миёнаи ҷавоб', 'sendMessage': 'Фиристодан', 'messageHint': 'Паём нависед', 'chatEmpty': 'Ҳоло паём нест.', 'rateSeller': 'Суръати ҷавобро баҳогузорӣ кунед', 'ratingSaved': 'Баҳои шумо захира шуд.', 'signInToMessage': 'Барои навиштан ба фурӯшанда ворид шавед.', 'cannotMessageSelf': 'Ба худ паём фиристода наметавонед.', 'responseUnknown': 'Вақти ҷавоб ҳоло маълум нест.', 'listingSubjectChanged': 'Мавзӯи фурӯшро дар эълони нашршуда иваз кардан мумкин нест. Барои моли дигар ё амволи ғайриманқул эълони нав созед.'
+      'sellerPhone': 'Телефони фурӯшанда', 'invalidPhone': 'Рақами телефонро дуруст ворид кунед', 'sellerContact': 'Тамос бо фурӯшанда', 'noSellerPhone': 'Фурӯшанда рақами телефонро нишон надодааст.', 'copyPhone': 'Нусхабардории рақам', 'phoneCopied': 'Рақами телефон нусхабардорӣ шуд', 'callSeller': 'Занг задан', 'publishedAt': 'Санаи нашр', 'tapPhoto': 'Барои калон кардан ба сурат пахш кунед', 'photoPrevious': 'Сурати қаблӣ', 'photoNext': 'Сурати навбатӣ', 'photoClose': 'Пӯшидан', 'photoUnavailable': 'Суратро бор кардан нашуд', 'photoPosition': 'Сурат', 'noDescription': 'Тавсиф нишон дода нашудааст.', 'contactOpenError': 'Кушодани барномаи тамос имкон нашуд.', 'registeredPhoneOnly': 'Дар ин майдон танҳо рақами ҳангоми бақайдгирӣ воридшуда истифода мешавад.', 'phoneWillSync': 'Рақами кӯҳнаи эълон аз рақами профил фарқ мекунад. Ҳангоми захира рақами профил истифода мешавад.', 'profilePhoneMissing': 'Аввал рақами Қирғизистонро дар профил захира кунед.', 'legalTerms': 'Ман ба шартҳои нашр розӣ ҳастам.', 'legalTermsDetail': 'Моли ғайриқонунӣ намефурӯшам. Дар сурати вайрон кардани қонун тибқи қонунгузории Ҷумҳурии Қирғизистон шахсан ҷавобгар мешавам.', 'acceptTermsRequired': 'Барои нашр ба шартҳо розӣ шавед.', 'featuredListings': 'Эълонҳои муҳим', 'noFeaturedListings': 'Ҳоло эълони муҳим нест.', 'categoriesExpand': 'Ҳамаи категорияҳо', 'categoriesCollapse': 'Пинҳон кардан', 'messagesInbox': 'Паёмҳо', 'messageSeller': 'Паёми шахсӣ', 'sellerRating': 'Рейтинги фурӯшанда', 'responseTime': 'Вақти миёнаи ҷавоб', 'sendMessage': 'Фиристодан', 'messageHint': 'Паём нависед', 'chatEmpty': 'Ҳоло паём нест.', 'rateSeller': 'Суръати ҷавобро баҳогузорӣ кунед', 'ratingSaved': 'Баҳои шумо захира шуд.', 'signInToMessage': 'Барои навиштан ба фурӯшанда ворид шавед.', 'cannotMessageSelf': 'Ба худ паём фиристода наметавонед.', 'responseUnknown': 'Вақти ҷавоб ҳоло маълум нест.', 'listingSubjectChanged': 'Мавзӯи фурӯшро дар эълони нашршуда иваз кардан мумкин нест. Барои моли дигар ё амволи ғайриманқул эълони нав созед.'
       },
     };
     return values[widget.locale.languageCode]?[key] ??
@@ -3089,7 +3089,9 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       child: Center(
                         child: Image.network(
                           photos[index],
-                          key: const ValueKey('listing_photo_fullscreen_image'),
+                          key: ValueKey('listing_photo_fullscreen_image_$index'),
+                          semanticLabel: '${_formText('photoPosition')} ${index + 1} / ${photos.length}',
+                          gaplessPlayback: true,
                           cacheWidth: 1600,
                           fit: BoxFit.contain,
                           loadingBuilder: (context, child, progress) =>
@@ -3100,14 +3102,55 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                         color: Colors.white,
                                       ),
                                     ),
-                          errorBuilder: (_, __, ___) => const Center(
-                            child: Icon(
-                              Icons.broken_image_outlined,
-                              color: Colors.white,
-                              size: 64,
+                          errorBuilder: (_, __, ___) => Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.broken_image_outlined, color: Colors.white, size: 64),
+                                const SizedBox(height: 8),
+                                Text(
+                                  _formText('photoUnavailable'),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                              ],
                             ),
                           ),
                         ),
+                      ),
+                    ),
+                  ),
+                if (photos.length > 1 && currentIndex > 0)
+                  Positioned(
+                    left: 8,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: IconButton.filledTonal(
+                        key: const ValueKey('listing_photo_previous'),
+                        tooltip: _formText('photoPrevious'),
+                        onPressed: () => pageController.previousPage(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOut,
+                        ),
+                        icon: const Icon(Icons.chevron_left),
+                      ),
+                    ),
+                  ),
+                if (photos.length > 1 && currentIndex < photos.length - 1)
+                  Positioned(
+                    right: 8,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: IconButton.filledTonal(
+                        key: const ValueKey('listing_photo_next'),
+                        tooltip: _formText('photoNext'),
+                        onPressed: () => pageController.nextPage(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOut,
+                        ),
+                        icon: const Icon(Icons.chevron_right),
                       ),
                     ),
                   ),
@@ -3126,11 +3169,15 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                           color: Colors.black54,
                           borderRadius: BorderRadius.circular(20),
                         ),
-                        child: Text(
-                          '${currentIndex + 1}/${photos.length}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
+                        child: Semantics(
+                          liveRegion: true,
+                          label: '${_formText('photoPosition')} ${currentIndex + 1} / ${photos.length}',
+                          child: Text(
+                            '${currentIndex + 1}/${photos.length}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ),
@@ -3140,6 +3187,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                   top: 8,
                   right: 8,
                   child: IconButton.filledTonal(
+                    tooltip: _formText('photoClose'),
                     onPressed: () => Navigator.pop(viewerContext),
                     icon: const Icon(Icons.close),
                   ),
@@ -3254,7 +3302,9 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                 child: Center(
                                   child: Image.network(
                                     listing.photoUrls[index],
-                                    key: const ValueKey('listing_photo_gallery_image'),
+                                    key: ValueKey('listing_photo_gallery_image_$index'),
+                                    semanticLabel: '${listing.title}, ${_formText('photoPosition')} ${index + 1} / ${listing.photoUrls.length}',
+                                    gaplessPlayback: true,
                                     cacheWidth: 1000,
                                     fit: BoxFit.contain,
                                   loadingBuilder: (context, child, progress) =>
@@ -3263,8 +3313,15 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                           : const Center(
                                               child: CircularProgressIndicator(),
                                             ),
-                                    errorBuilder: (_, __, ___) => const Center(
-                                      child: Icon(Icons.broken_image_outlined, size: 48),
+                                    errorBuilder: (_, __, ___) => Center(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(Icons.broken_image_outlined, size: 48),
+                                          const SizedBox(height: 6),
+                                          Text(_formText('photoUnavailable'), textAlign: TextAlign.center),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
