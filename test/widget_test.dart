@@ -445,4 +445,77 @@ void main() {
   });
 
 
+  testWidgets('selected listing sort is restored after app restart', (tester) async {
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('home_sort_menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Адегенде арзандары').last);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<PopupMenuButton<String>>(
+        find.byKey(const ValueKey('home_sort_menu')),
+      ).initialValue,
+      'priceLow',
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<PopupMenuButton<String>>(
+        find.byKey(const ValueKey('home_sort_menu')),
+      ).initialValue,
+      'priceLow',
+    );
+  });
+
+  testWidgets('expanded categories remain expanded after app restart', (tester) async {
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Дагы категориялар'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Wrap>(find.byKey(const ValueKey('home_categories_grid'))).children.length,
+      greaterThan(4),
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<Wrap>(find.byKey(const ValueKey('home_categories_grid'))).children.length,
+      greaterThan(4),
+    );
+  });
+
+  testWidgets('invalid saved sort mode falls back safely while restoring category preference', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'market_home_sort_v1_guest': 'unsupported-sort',
+      'market_categories_expanded_v1_guest': true,
+    });
+
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<PopupMenuButton<String>>(
+        find.byKey(const ValueKey('home_sort_menu')),
+      ).initialValue,
+      'newest',
+    );
+    expect(
+      tester.widget<Wrap>(find.byKey(const ValueKey('home_categories_grid'))).children.length,
+      greaterThan(4),
+    );
+  });
+
+
 }
