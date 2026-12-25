@@ -3553,7 +3553,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               onPressed: _signOut,
               icon: const Icon(Icons.logout),
             ),
-          if (MediaQuery.sizeOf(context).width >= 900) ...[
+          if (MediaQuery.sizeOf(context).width >= 600) ...[
             if (_supabaseClient?.auth.currentUser != null)
               IconButton(
                 tooltip: _formText('messagesInbox'),
