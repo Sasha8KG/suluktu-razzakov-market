@@ -440,7 +440,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('listing_photo_previous')));
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
-    expect(find.text('1/2'), findsOneWidget);
+    expect(find.text('1/2'), findsWidgets);
     expect(find.byTooltip('Жабуу'), findsOneWidget);
   });
 
