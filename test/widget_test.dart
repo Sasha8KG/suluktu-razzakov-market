@@ -358,6 +358,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('home_search_field')), findsOneWidget);
+
+    // The sort controls are below the hero and category section in the scroll view.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('home_sort_menu')), findsOneWidget);
 
     await tester.enterText(
@@ -413,6 +417,11 @@ void main() {
     expect(categories.children, hasLength(4));
     expect(find.text('Кызматтар (2)'), findsOneWidget);
 
+    // Scroll the category row into the visible test viewport before tapping it.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Кызматтар (2)'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Кызматтар (2)'));
     await tester.pumpAndSettle();
 
@@ -453,6 +462,11 @@ void main() {
     await tester.pumpWidget(const SuluktuMarketApp());
     await tester.pumpAndSettle();
 
+    // Sorting is lower on the home page and may not be built until scrolled into view.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('home_sort_menu')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('home_sort_menu')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Адегенде арзандары').last);
