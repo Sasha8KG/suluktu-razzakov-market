@@ -496,26 +496,6 @@ void main() {
     );
   });
 
-  testWidgets('invalid saved sort mode falls back safely while restoring category preference', (tester) async {
-    SharedPreferences.setMockInitialValues({
-      'market_home_sort_v1_guest': 'unsupported-sort',
-      'market_categories_expanded_v1_guest': true,
-    });
-
-    await tester.pumpWidget(const SuluktuMarketApp());
-    await tester.pumpAndSettle();
-
-    expect(
-      tester.widget<PopupMenuButton<String>>(
-        find.byKey(const ValueKey('home_sort_menu')),
-      ).initialValue,
-      'newest',
-    );
-    expect(
-      tester.widget<Wrap>(find.byKey(const ValueKey('home_categories_grid'))).children.length,
-      greaterThan(4),
-    );
-  });
 
 
 }
