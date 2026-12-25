@@ -431,7 +431,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('listing_photo_gallery_image_0')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('listing_photo_next')), findsOneWidget);
-    expect(find.byTooltip('Следующее фото'), findsOneWidget);
+    expect(find.byTooltip('Кийинки сүрөт'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('listing_photo_next')));
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
@@ -441,7 +441,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('listing_photo_previous')));
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
     expect(find.text('1/2'), findsOneWidget);
-    expect(find.byTooltip('Закрыть'), findsOneWidget);
+    expect(find.byTooltip('Жабуу'), findsOneWidget);
   });
 
 
