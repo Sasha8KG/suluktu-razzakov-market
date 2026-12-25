@@ -189,6 +189,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       });
     }
     _loadListings();
+    unawaited(_restoreHomePreferences(accountKey: _activeAccountKey));
     _refreshVipStatus();
     _refreshPaymentAndAdminState();
     _featuredAutoScrollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
@@ -223,6 +224,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     _activeAccountKey = accountKey;
     setState(() {
       _isLoading = true;
+      _categoriesExpanded = false;
+      _listingSortMode = 'newest';
       _listings.clear();
       _favoriteIds.clear();
       _favoritesOnly = false;
@@ -237,8 +240,43 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       _vipUntil = null;
     });
     await _loadListings(accountKey: accountKey);
+    await _restoreHomePreferences(accountKey: accountKey);
     await _refreshVipStatus();
     await _refreshPaymentAndAdminState();
+  }
+
+  Future<void> _restoreHomePreferences({String? accountKey}) async {
+    final targetAccountKey = accountKey ?? _accountKey;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final savedSort = preferences.getString('market_home_sort_v1_$targetAccountKey');
+      final savedExpanded = preferences.getBool('market_categories_expanded_v1_$targetAccountKey');
+      if (!mounted || _activeAccountKey != targetAccountKey) return;
+      setState(() {
+        _listingSortMode = const ['newest', 'priceLow', 'priceHigh'].contains(savedSort)
+            ? savedSort!
+            : 'newest';
+        _categoriesExpanded = savedExpanded ?? false;
+      });
+    } catch (_) {
+      // Preferences are optional; keep the safe compact/newest defaults.
+    }
+  }
+
+  Future<void> _persistHomePreferences({String? accountKey}) async {
+    final targetAccountKey = accountKey ?? _accountKey;
+    final sortMode = _listingSortMode;
+    final categoriesExpanded = _categoriesExpanded;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString('market_home_sort_v1_$targetAccountKey', sortMode);
+      await preferences.setBool(
+        'market_categories_expanded_v1_$targetAccountKey',
+        categoriesExpanded,
+      );
+    } catch (_) {
+      // A preference write must never block marketplace browsing.
+    }
   }
 
   Future<void> _refreshVipStatus() async {
@@ -3730,7 +3768,10 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                         child: Text(_formText('all')),
                       ),
                       TextButton(
-                        onPressed: () => setState(() => _categoriesExpanded = !_categoriesExpanded),
+                        onPressed: () {
+                          setState(() => _categoriesExpanded = !_categoriesExpanded);
+                          unawaited(_persistHomePreferences());
+                        },
                         child: Text(_formText(_categoriesExpanded ? 'categoriesCollapse' : 'categoriesExpand')),
                       ),
                     ],
@@ -3762,6 +3803,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                         _selectedCategory = selected ? null : key;
                         _categoriesExpanded = false;
                       });
+                      unawaited(_persistHomePreferences());
                     },
                   );
                 }),
@@ -3824,7 +3866,10 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                     key: const ValueKey('home_sort_menu'),
                     tooltip: t.text('sortListings'),
                     initialValue: _listingSortMode,
-                    onSelected: (value) => setState(() => _listingSortMode = value),
+                    onSelected: (value) {
+                      setState(() => _listingSortMode = value);
+                      unawaited(_persistHomePreferences());
+                    },
                     icon: const Icon(Icons.sort),
                     itemBuilder: (context) => [
                       PopupMenuItem(value: 'newest', child: Text(t.text('sortNewest'))),
