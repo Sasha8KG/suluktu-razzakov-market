@@ -46,6 +46,10 @@ void main() {
     expect(find.text('МАРКЕТ KG'), findsOneWidget);
     expect(find.text('Салам! Кош келиңиз'), findsOneWidget);
     expect(find.text('Категориялар'), findsOneWidget);
+    expect(find.textContaining('Электроника'), findsOneWidget);
+    expect(find.textContaining('Үй жана бакча'), findsOneWidget);
+    expect(find.textContaining('Кийим-кече'), findsOneWidget);
+    expect(find.textContaining('Кызматтар'), findsOneWidget);
   });
 
   testWidgets('home welcome banner uses the branded gradient design', (tester) async {
