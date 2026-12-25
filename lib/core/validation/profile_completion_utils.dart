@@ -5,7 +5,9 @@ class ProfileCompletionUtils {
   const ProfileCompletionUtils._();
 
   static bool isComplete({required String name, required String phone}) {
-    return name.trim().length >= 2 &&
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+    final hasKyrgyzCountryCode = digits.startsWith('996') && digits.length == 12;
+    return name.trim().length >= 2 && hasKyrgyzCountryCode &&
         KyrgyzPhoneFormatter.subscriberDigits(phone).length == 9;
   }
 }
