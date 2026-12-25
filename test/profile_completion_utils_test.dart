@@ -36,7 +36,7 @@ void main() {
     });
 
     test('rejects incomplete or non-Kyrgyz phone numbers', () {
-      for (final phone in ['', '+996', '+996 555 123', '+7 555 123 456']) {
+      for (final phone in ['', '+996', '+996 555 123', '+7 555 123 456', '555 123 456', '+996 0555 123 456']) {
         expect(
           ProfileCompletionUtils.isComplete(
             name: 'Айбек',
