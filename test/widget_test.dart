@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suluktu_razzakov_market/app.dart';
 import 'package:suluktu_razzakov_market/core/theme/app_theme.dart';
 import 'package:suluktu_razzakov_market/widgets/listing_shimmer.dart';
-import 'package:suluktu_razzakov_market/widgets/market_splash_screen.dart';
 
 void main() {
   setUp(() {
