@@ -3032,7 +3032,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       ),
                     ],
                   ),
-                  if (isBuyer && messages.any((message) => message['sender_id'] == sellerId)) ...[
+                  if (isBuyer && ChatMessageUtils.canRateSeller(messages, sellerId)) ...[
                   const Divider(),
                   Align(alignment: Alignment.centerLeft, child: Text(_formText('rateSeller'))),
                   Row(
