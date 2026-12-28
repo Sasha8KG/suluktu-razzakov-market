@@ -3457,7 +3457,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       const SizedBox(height: 8),
                       if (listing.sellerPhone.trim().isEmpty)
                         Text(_formText('noSellerPhone'))
-                      else ...[
+                      else
                         Row(
                           children: [
                             Expanded(child: SelectableText(listing.sellerPhone)),
@@ -3477,26 +3477,32 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                             ),
                           ],
                         ),
+                      if ((listing.sellerId != null && !isOwner) ||
+                          listing.sellerPhone.trim().isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            FilledButton.icon(
-                              onPressed: () => _openSellerChat(listing),
-                              icon: const Icon(Icons.message_outlined),
-                              label: Text(_formText('messageSeller')),
-                            ),
-                            FilledButton.icon(
-                              onPressed: () => _openSellerContact(listing.sellerPhone, whatsapp: false),
-                              icon: const Icon(Icons.call),
-                              label: Text(_formText('callSeller')),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: () => _openSellerContact(listing.sellerPhone, whatsapp: true),
-                              icon: const Icon(Icons.chat),
-                              label: const Text('WhatsApp'),
-                            ),
+                            if (listing.sellerId != null && !isOwner)
+                              FilledButton.icon(
+                                key: const ValueKey('message_seller_button'),
+                                onPressed: () => _openSellerChat(listing),
+                                icon: const Icon(Icons.message_outlined),
+                                label: Text(_formText('messageSeller')),
+                              ),
+                            if (listing.sellerPhone.trim().isNotEmpty) ...[
+                              FilledButton.icon(
+                                onPressed: () => _openSellerContact(listing.sellerPhone, whatsapp: false),
+                                icon: const Icon(Icons.call),
+                                label: Text(_formText('callSeller')),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: () => _openSellerContact(listing.sellerPhone, whatsapp: true),
+                                icon: const Icon(Icons.chat),
+                                label: const Text('WhatsApp'),
+                              ),
+                            ],
                           ],
                         ),
                       ],
