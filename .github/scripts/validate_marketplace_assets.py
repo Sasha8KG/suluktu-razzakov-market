@@ -15,7 +15,7 @@ def fail(message: str) -> None:
     print(f"MARKETPLACE VALIDATION FAILED: {message}", file=sys.stderr)
     raise SystemExit(1)
 
-category_match = re.search(
+    match = re.search(r"(\d+)(?:\+(\d+))?x(\d+)(?:\+(\d+))?", result.stdout)
     r"static const List<String> _categoryKeys = \[(.*?)\];", APP, re.S
 )
 if not category_match:
