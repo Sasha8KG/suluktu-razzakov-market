@@ -23,4 +23,36 @@ void main() {
     expect(ChatMessageUtils.bubbleMaxWidth(1200), 420);
     expect(ChatMessageUtils.bubbleMaxWidth(100), 120);
   });
+
+  group('ChatMessageUtils.canRateSeller', () {
+    test('allows rating after the seller has replied', () {
+      expect(
+        ChatMessageUtils.canRateSeller([
+          {'sender_id': 'buyer-1'},
+          {'sender_id': 'seller-1'},
+        ], 'seller-1'),
+        isTrue,
+      );
+    });
+
+    test('does not allow rating before a seller reply', () {
+      expect(
+        ChatMessageUtils.canRateSeller([
+          {'sender_id': 'buyer-1'},
+        ], 'seller-1'),
+        isFalse,
+      );
+    });
+
+    test('does not mistake another participant for the seller', () {
+      expect(
+        ChatMessageUtils.canRateSeller([
+          {'sender_id': 'buyer-1'},
+          {'sender_id': 'other-user'},
+        ], 'seller-1'),
+        isFalse,
+      );
+    });
+  });
+
 }
