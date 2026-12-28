@@ -56,8 +56,14 @@ for density, pixels in expected.items():
     if not icon.is_file() or icon.stat().st_size == 0:
         fail(f"Missing or empty launcher icon: {icon.relative_to(ROOT)}")
     result = subprocess.run(["file", str(icon)], check=True, capture_output=True, text=True)
-    if f"{pixels}x{pixels}" not in result.stdout:
-        fail(f"Expected {pixels}x{pixels} launcher icon for {density}: {result.stdout.strip()}")
+    # file(1) may report WebP alpha dimensions as "47+1x47+1" instead of "48x48".
+    match = re.search(r"(\\d+)(?:\\+(\\d+))?x(\\d+)(?:\\+(\\d+))?", result.stdout)
+    if not match:
+        fail(f"Could not read launcher icon dimensions for {density}: {result.stdout.strip()}")
+    width = int(match.group(1)) + int(match.group(2) or 0)
+    height = int(match.group(3)) + int(match.group(4) or 0)
+    if (width, height) != (pixels, pixels):
+        fail(f"Expected {pixels}x{pixels} launcher icon for {density}, got {width}x{height}: {result.stdout.strip()}")
 
 print(
     f"Marketplace validation passed: {len(app_categories)} categories match SQL, "
