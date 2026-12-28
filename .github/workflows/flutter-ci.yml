@@ -18,6 +18,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Validate category translations and Android launcher assets
+        run: python3 .github/scripts/validate_marketplace_assets.py
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
