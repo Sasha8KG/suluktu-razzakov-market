@@ -17,6 +17,18 @@ app_path = ROOT / "lib/app.dart"
 localizations_path = ROOT / "lib/core/config/app_localizations.dart"
 migration_path = ROOT / "supabase/migrations/202612280001_allow_service_subcategories.sql"
 
+# Supabase CLI requires every migration version prefix to be unique.
+migration_dir = ROOT / "supabase/migrations"
+migration_versions = {}
+for migration in sorted(migration_dir.glob("*.sql")):
+    version = migration.name.split("_", 1)[0]
+    if version in migration_versions:
+        fail(
+            f"Duplicate Supabase migration version {version}: "
+            f"{migration_versions[version].name} and {migration.name}"
+        )
+    migration_versions[version] = migration
+
 for path in (app_path, localizations_path, migration_path):
     if not path.is_file():
         fail(f"Required source file is missing: {path.relative_to(ROOT)}")
