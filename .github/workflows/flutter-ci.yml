@@ -121,23 +121,57 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build release APK
+      - name: Build release APK (retry temporary Maven rate limits)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          flutter build apk --release \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+          set -o pipefail
+          for attempt in 1 2 3; do
+            log_file="$(mktemp)"
+            if flutter build apk --release \
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+              --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" 2>&1 | tee "$log_file"; then
+              rm -f "$log_file"
+              exit 0
+            else
+              build_status=$?
+            fi
+            if grep -Eiq '429|Too Many Requests|Could not GET|temporarily unavailable' "$log_file" && [ "$attempt" -lt 3 ]; then
+              echo "Temporary dependency repository failure; retry $((attempt + 1))/3 after $((attempt * 30)) seconds."
+              rm -f "$log_file"
+              sleep $((attempt * 30))
+            else
+              rm -f "$log_file"
+              exit "$build_status"
+            fi
+          done
 
-      - name: Build Play Store App Bundle (AAB)
+      - name: Build Play Store App Bundle (AAB) (retry temporary Maven rate limits)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          flutter build appbundle --release \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+          set -o pipefail
+          for attempt in 1 2 3; do
+            log_file="$(mktemp)"
+            if flutter build appbundle --release \
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+              --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" 2>&1 | tee "$log_file"; then
+              rm -f "$log_file"
+              exit 0
+            else
+              build_status=$?
+            fi
+            if grep -Eiq '429|Too Many Requests|Could not GET|temporarily unavailable' "$log_file" && [ "$attempt" -lt 3 ]; then
+              echo "Temporary dependency repository failure; retry $((attempt + 1))/3 after $((attempt * 30)) seconds."
+              rm -f "$log_file"
+              sleep $((attempt * 30))
+            else
+              rm -f "$log_file"
+              exit "$build_status"
+            fi
+          done
 
       - name: Upload Android test artifacts
         uses: actions/upload-artifact@v4
