@@ -61,6 +61,7 @@ jobs:
             rm -f "$target_dir/ic_launcher.png" "$target_dir/ic_launcher.webp"
             cp "$source_file" "$target_dir/ic_launcher.webp"
             test -s "$target_dir/ic_launcher.webp"
+            file "$target_dir/ic_launcher.webp"
           done
           # Remove Flutter's generated adaptive icon so Android uses the supplied branded icon.
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
