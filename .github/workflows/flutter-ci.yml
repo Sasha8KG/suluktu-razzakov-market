@@ -50,6 +50,23 @@ jobs:
       - name: Generate Android platform files
         run: flutter create --platforms=android --project-name=suluktu_razzakov_market .
 
+      - name: Install custom launcher icons in all five Android densities
+        run: |
+          set -euo pipefail
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            source_file="assets/android-icons/mipmap-${density}/ic_launcher.webp"
+            target_dir="android/app/src/main/res/mipmap-${density}"
+            test -s "$source_file"
+            mkdir -p "$target_dir"
+            rm -f "$target_dir/ic_launcher.png" "$target_dir/ic_launcher.webp"
+            cp "$source_file" "$target_dir/ic_launcher.webp"
+            test -s "$target_dir/ic_launcher.webp"
+          done
+          # Remove Flutter's generated adaptive icon so Android uses the supplied branded icon.
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          grep -q 'android:icon="@mipmap/ic_launcher"' android/app/src/main/AndroidManifest.xml
+          echo "Installed custom launcher icons for mdpi, hdpi, xhdpi, xxhdpi and xxxhdpi."
+
       - name: Ensure Maven Central is available for Gradle plugins
         run: |
           python3 - <<'PY'
@@ -129,8 +146,8 @@ jobs:
           set -o pipefail
           for attempt in 1 2 3; do
             log_file="$(mktemp)"
-            if flutter build apk --release \
-              --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            if flutter build apk --release \\
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \\
               --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" 2>&1 | tee "$log_file"; then
               rm -f "$log_file"
               exit 0
@@ -155,8 +172,8 @@ jobs:
           set -o pipefail
           for attempt in 1 2 3; do
             log_file="$(mktemp)"
-            if flutter build appbundle --release \
-              --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            if flutter build appbundle --release \\
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \\
               --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" 2>&1 | tee "$log_file"; then
               rm -f "$log_file"
               exit 0
