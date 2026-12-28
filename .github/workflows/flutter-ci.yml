@@ -85,7 +85,7 @@ jobs:
           block_end = source.find("}", insert_at)
           block = source[insert_at:block_end]
           if "mavenCentral()" not in block:
-              source = source[:insert_at] + "\\n        mavenCentral()" + source[insert_at:]
+              source = source[:insert_at] + "\n        mavenCentral()" + source[insert_at:]
           path.write_text(source)
           print("Verified Maven Central in Gradle plugin repositories.")
           PY
@@ -146,8 +146,8 @@ jobs:
           set -o pipefail
           for attempt in 1 2 3; do
             log_file="$(mktemp)"
-            if flutter build apk --release \\
-              --dart-define=SUPABASE_URL="$SUPABASE_URL" \\
+            if flutter build apk --release \
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \
               --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" 2>&1 | tee "$log_file"; then
               rm -f "$log_file"
               exit 0
@@ -172,8 +172,8 @@ jobs:
           set -o pipefail
           for attempt in 1 2 3; do
             log_file="$(mktemp)"
-            if flutter build appbundle --release \\
-              --dart-define=SUPABASE_URL="$SUPABASE_URL" \\
+            if flutter build appbundle --release \
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \
               --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" 2>&1 | tee "$log_file"; then
               rm -f "$log_file"
               exit 0
