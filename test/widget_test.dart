@@ -467,6 +467,20 @@ void main() {
     expect(find.text('Телефон'), findsNothing);
   });
 
+  testWidgets('seller with no phone number can still be contacted by private message', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'market_listings_v1_guest': '[{"id":"seller-no-phone","title":"Объявление без телефона","price":"1000","category":"electronics","user_id":"seller-account","seller_phone":""}]',
+    });
+    await tester.pumpWidget(const SuluktuMarketApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Объявление без телефона').last);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('message_seller_button')), findsOneWidget);
+    expect(find.text('Жеке билдирүү'), findsOneWidget);
+  });
+
   testWidgets('photo viewer supports accessible previous and next navigation', (tester) async {
     SharedPreferences.setMockInitialValues({
       'market_listings_v1_guest': '[{"id":"photo-test","title":"Фото товар","price":"1500","category":"electronics","photo_urls":["https://example.com/photo-one.jpg","https://example.com/photo-two.jpg"]}]',
