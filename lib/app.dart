@@ -4265,26 +4265,72 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                         child: listing.photoUrls.isNotEmpty
                           ? ClipRRect(
                               borderRadius: BorderRadius.circular(8),
-                              child: Image.network(
-                                listing.photoUrls.first,
-                                width: 52,
-                                height: 52,
-                                cacheWidth: 180,
-                                cacheHeight: 180,
-                                fit: BoxFit.cover,
-                                loadingBuilder: (context, child, progress) =>
-                                    progress == null
-                                        ? child
-                                        : const SizedBox(
-                                            width: 52,
-                                            height: 52,
-                                            child: Center(
-                                              child: CircularProgressIndicator(strokeWidth: 2),
-                                            ),
+                              child: Stack(
+                                children: [
+                                  Image.network(
+                                    listing.photoUrls.first,
+                                    width: 52,
+                                    height: 52,
+                                    cacheWidth: 180,
+                                    cacheHeight: 180,
+                                    fit: BoxFit.cover,
+                                    loadingBuilder: (context, child, progress) =>
+                                        progress == null
+                                            ? child
+                                            : const SizedBox(
+                                                width: 52,
+                                                height: 52,
+                                                child: Center(
+                                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                                ),
+                                              ),
+                                    errorBuilder: (_, __, ___) => const SizedBox(
+                                      width: 52,
+                                      height: 52,
+                                      child: CircleAvatar(
+                                        child: Icon(Icons.broken_image_outlined),
+                                      ),
+                                    ),
+                                  ),
+                                  if (_isVipSeller(listing))
+                                    Positioned(
+                                      left: 2,
+                                      top: 2,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFFFD76A),
+                                          borderRadius: BorderRadius.circular(5),
+                                          border: Border.all(
+                                            color: const Color(0xFF9A6800),
+                                            width: 0.7,
                                           ),
-                                errorBuilder: (_, __, ___) => const CircleAvatar(
-                                  child: Icon(Icons.broken_image_outlined),
-                                ),
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.workspace_premium,
+                                              size: 9,
+                                              color: Color(0xFF805500),
+                                            ),
+                                            SizedBox(width: 2),
+                                            Text(
+                                              'VIP',
+                                              style: TextStyle(
+                                                color: Color(0xFF805500),
+                                                fontSize: 8,
+                                                fontWeight: FontWeight.w900,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             )
                           : const CircleAvatar(child: Icon(Icons.inventory_2_outlined)),
