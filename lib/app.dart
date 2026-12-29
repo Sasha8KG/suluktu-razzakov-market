@@ -3018,6 +3018,17 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(dialogContext).textTheme.bodySmall,
                       ),
+                      if (_isVipSeller(listing)) ...[
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            _vipBadge('vipSellerBadge'),
+                            _vipBadge('vipListingBadge'),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
