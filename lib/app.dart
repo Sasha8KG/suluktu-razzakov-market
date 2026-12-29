@@ -3432,7 +3432,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${listing.price} ${listing.currency}',
+                '${ListingSearchUtils.formatPrice(listing.price)} ${listing.currency}',
                 style: Theme.of(dialogContext).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: Theme.of(dialogContext).colorScheme.primary,
