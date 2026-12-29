@@ -1339,7 +1339,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                       ],
                                       const SizedBox(height: 5),
                                       Text(
-                                        '${listing.price} ${listing.currency}',
+                                        '${ListingSearchUtils.formatPrice(listing.price)} ${listing.currency}',
                                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                           fontWeight: FontWeight.bold,
                                           color: Theme.of(context).colorScheme.primary,
@@ -4081,7 +4081,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(listing.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                                    Text('${listing.price} ${listing.currency}', style: Theme.of(context).textTheme.labelMedium),
+                                    Text('${ListingSearchUtils.formatPrice(listing.price)} ${listing.currency}', style: Theme.of(context).textTheme.labelMedium),
                                   ],
                                 )),
                               ]),
@@ -4401,8 +4401,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                         children: [
                           Text(
                             listing.createdAt == null
-                                ? '${t.text(listing.category)} • ${listing.price} ${listing.currency}'
-                                : '${t.text(listing.category)} • ${listing.price} ${listing.currency}\n${_formText('publishedAt')}: ${_formatDate(listing.createdAt!)}',
+                                ? '${t.text(listing.category)} • ${ListingSearchUtils.formatPrice(listing.price)} ${listing.currency}'
+                                : '${t.text(listing.category)} • ${ListingSearchUtils.formatPrice(listing.price)} ${listing.currency}\n${_formText('publishedAt')}: ${_formatDate(listing.createdAt!)}',
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
                           ),
