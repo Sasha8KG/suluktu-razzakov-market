@@ -47,6 +47,14 @@ void main() {
       expect(ListingSearchUtils.parsePrice('-250'), isNull);
     });
 
+    test('formats prices with grouped thousands and localized decimals', () {
+      expect(ListingSearchUtils.formatPrice('125000'), '125 000');
+      expect(ListingSearchUtils.formatPrice('1250.5'), '1 250,5');
+      expect(ListingSearchUtils.formatPrice('1.250,50'), '1 250,5');
+      expect(ListingSearchUtils.formatPrice('99'), '99');
+      expect(ListingSearchUtils.formatPrice('—'), '—');
+    });
+
     test('groups KGS and USD instead of comparing unlike currencies', () {
       expect(ListingSearchUtils.currencyGroup('KGS'), lessThan(ListingSearchUtils.currencyGroup('USD')));
       expect(ListingSearchUtils.currencyGroup('USD'), lessThan(ListingSearchUtils.currencyGroup('EUR')));
