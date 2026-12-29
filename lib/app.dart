@@ -1289,7 +1289,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                           height: 76,
                                           cacheWidth: 228,
                                           cacheHeight: 228,
-                                          fit: BoxFit.cover,
+                                          fit: BoxFit.contain,
                                           loadingBuilder: (context, child, progress) =>
                                               progress == null
                                                   ? child
@@ -2273,7 +2273,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                 height: 76,
                                 cacheWidth: 228,
                                 cacheHeight: 228,
-                                fit: BoxFit.cover,
+                                fit: BoxFit.contain,
                                 loadingBuilder: (context, child, progress) =>
                                     progress == null
                                         ? child
@@ -2308,7 +2308,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                           children: [
                             ClipRRect(
                               borderRadius: BorderRadius.circular(8),
-                              child: Image.file(File(photo.path), width: 76, height: 76, fit: BoxFit.cover),
+                              child: Image.file(File(photo.path), width: 76, height: 76, fit: BoxFit.contain),
                             ),
                             Positioned(
                               right: 0,
@@ -2331,7 +2331,9 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                               final remaining = photoLimit - retainedPhotoUrls.length - selectedPhotos.length;
                               final picked = await ImagePicker().pickMultiImage(
                                 limit: remaining,
-                                imageQuality: 70,
+                                // Keep the source orientation and aspect ratio; these are
+                                // maximum bounds, not a forced square crop.
+                                imageQuality: 80,
                                 maxWidth: 1280,
                                 maxHeight: 1280,
                               );
@@ -4014,7 +4016,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                           height: 58,
                                           cacheWidth: 174,
                                           cacheHeight: 174,
-                                          fit: BoxFit.cover,
+                                          fit: BoxFit.contain,
                                           loadingBuilder: (context, child, progress) => progress == null
                                               ? child
                                               : Container(
@@ -4315,7 +4317,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                     height: 52,
                                     cacheWidth: 180,
                                     cacheHeight: 180,
-                                    fit: BoxFit.cover,
+                                    fit: BoxFit.contain,
                                     loadingBuilder: (context, child, progress) =>
                                         progress == null
                                             ? child
