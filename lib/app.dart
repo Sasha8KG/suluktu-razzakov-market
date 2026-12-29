@@ -1326,6 +1326,17 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                         overflow: TextOverflow.ellipsis,
                                         style: Theme.of(context).textTheme.titleMedium,
                                       ),
+                                      if (_isVipSeller(listing)) ...[
+                                        const SizedBox(height: 5),
+                                        Wrap(
+                                          spacing: 6,
+                                          runSpacing: 4,
+                                          children: [
+                                            _vipBadge('vipSellerBadge'),
+                                            _vipBadge('vipListingBadge'),
+                                          ],
+                                        ),
+                                      ],
                                       const SizedBox(height: 5),
                                       Text(
                                         '${listing.price} ${listing.currency}',
