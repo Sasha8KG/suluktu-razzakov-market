@@ -7,18 +7,17 @@ import 'auth/auth_gate.dart';
 void _installVisibleWidgetErrorFallback() {
   ErrorWidget.builder = (FlutterErrorDetails details) {
     final errorText = details.exceptionAsString();
+    final stackText = details.stack?.toString() ?? 'Stack trace unavailable';
     debugPrint('MARKET_KG_WIDGET_BUILD_ERROR: $errorText');
-    if (details.stack != null) {
-      debugPrintStack(stackTrace: details.stack);
-    }
+    debugPrint(stackText);
 
     final languageCode =
         WidgetsBinding.instance.platformDispatcher.locale.languageCode;
     final message = switch (languageCode) {
-      'ky' => 'Экранды көрсөтүүдө ката кетти. Катанын маалыматы төмөндө:',
-      'uz' => 'Ekranni ko‘rsatishda xatolik yuz berdi. Xato tafsiloti:',
-      'tg' => 'Ҳангоми намоиши экран хато рух дод. Тафсилоти хато:',
-      _ => 'Не удалось отобразить экран. Текст ошибки для диагностики:',
+      'ky' => 'Экранды көрсөтүүдө ката кетти. Маалыматты иштеп чыгуучуга жөнөтүңүз:',
+      'uz' => 'Ekranni ko‘rsatishda xatolik. Tafsilotni dasturchiga yuboring:',
+      'tg' => 'Ҳангоми намоиши экран хато. Тафсилотро ба таҳиягар фиристед:',
+      _ => 'Ошибка отображения экрана. Текст и место ошибки для диагностики:',
     };
 
     return Material(
@@ -39,10 +38,10 @@ void _installVisibleWidgetErrorFallback() {
               ),
               const SizedBox(height: 16),
               SelectableText(
-                errorText,
+                '$errorText\n\n$stackText',
                 style: const TextStyle(
                   color: Color(0xFF9B1C1C),
-                  fontSize: 13,
+                  fontSize: 12,
                 ),
               ),
             ],
