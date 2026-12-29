@@ -2,7 +2,7 @@ class ListingSearchUtils {
   const ListingSearchUtils._();
 
   static String normalizeText(String value) =>
-      value.trim().toLowerCase().replaceAll(RegExp(r'\\s+'), ' ');
+      value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
   /// Matches every query word, regardless of the order in which words appear.
   static bool matchesQuery(String query, Iterable<String> fields) {
@@ -15,7 +15,7 @@ class ListingSearchUtils {
 
   /// Keeps digits only and removes the Kyrgyz country code or local trunk zero.
   static String normalizePhone(String value) {
-    var digits = value.replaceAll(RegExp(r'\\D'), '');
+    var digits = value.replaceAll(RegExp(r'\D'), '');
     if (digits.startsWith('996')) digits = digits.substring(3);
     if (digits.startsWith('0')) digits = digits.substring(1);
     return digits;
