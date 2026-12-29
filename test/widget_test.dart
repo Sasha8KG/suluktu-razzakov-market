@@ -210,52 +210,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Велосипед'), findsWidgets);
     expect((tester.widget<IconButton>(favoriteButton).icon as Icon).icon, Icons.favorite);
-  });
 
-  testWidgets('favorite selection is restored after app restart', (tester) async {
-    await tester.pumpWidget(const SuluktuMarketApp());
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Жарыя кошуу'));
-    await tester.pumpAndSettle();
-    final terms = find.byKey(const ValueKey('accept_listing_terms'));
-    await tester.ensureVisible(terms);
-    await tester.tap(terms);
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).at(0), 'Ноутбук');
-    await tester.enterText(find.byType(TextFormField).at(1), '25000');
-    await tester.tap(find.text('Сактоо'));
-    await tester.pumpAndSettle();
-    await dismissTransientSnackbars(tester);
-
-    await tester.scrollUntilVisible(
-      find.text('Ноутбук'),
-      400,
-      scrollable: find.byType(Scrollable).first,
-    );
-    final favoriteButton = find.byKey(const ValueKey('favorite_button'));
-    await tester.ensureVisible(favoriteButton);
-    await tester.pumpAndSettle();
-    tester.widget<IconButton>(favoriteButton).onPressed!();
-    await tester.pumpAndSettle();
-    await dismissTransientSnackbars(tester);
-    expect(
-      (tester.widget<IconButton>(favoriteButton).icon as Icon).icon,
-      Icons.favorite,
-    );
-
+    // Restart with the same mocked preferences to verify the favorite is restored.
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SuluktuMarketApp());
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Ноутбук'),
+      find.text('Велосипед'),
       400,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
 
     final restoredFavoriteButton =
         find.byKey(const ValueKey('favorite_button'));
+    expect(restoredFavoriteButton, findsOneWidget);
     expect(
       (tester.widget<IconButton>(restoredFavoriteButton).icon as Icon).icon,
       Icons.favorite,
