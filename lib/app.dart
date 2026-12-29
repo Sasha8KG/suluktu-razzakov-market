@@ -4006,27 +4006,69 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                 if (listing.photoUrls.isNotEmpty)
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(8),
-                                    child: Image.network(
-                                      listing.photoUrls.first,
-                                      width: 58,
-                                      height: 58,
-                                      cacheWidth: 174,
-                                      cacheHeight: 174,
-                                      fit: BoxFit.cover,
-                                      loadingBuilder: (context, child, progress) => progress == null
-                                          ? child
-                                          : Container(
-                                              width: 58,
-                                              height: 58,
-                                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                                              child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                                    child: Stack(
+                                      children: [
+                                        Image.network(
+                                          listing.photoUrls.first,
+                                          width: 58,
+                                          height: 58,
+                                          cacheWidth: 174,
+                                          cacheHeight: 174,
+                                          fit: BoxFit.cover,
+                                          loadingBuilder: (context, child, progress) => progress == null
+                                              ? child
+                                              : Container(
+                                                  width: 58,
+                                                  height: 58,
+                                                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                                  child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                                                ),
+                                          errorBuilder: (_, __, ___) => Container(
+                                            width: 58,
+                                            height: 58,
+                                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                            child: const Icon(Icons.image_not_supported_outlined),
+                                          ),
+                                        ),
+                                        if (_isVipSeller(listing))
+                                          Positioned(
+                                            left: 2,
+                                            top: 2,
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 4,
+                                                vertical: 2,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFFFD76A),
+                                                borderRadius: BorderRadius.circular(5),
+                                                border: Border.all(
+                                                  color: const Color(0xFF9A6800),
+                                                  width: 0.7,
+                                                ),
+                                              ),
+                                              child: const Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    Icons.workspace_premium,
+                                                    size: 9,
+                                                    color: Color(0xFF805500),
+                                                  ),
+                                                  SizedBox(width: 2),
+                                                  Text(
+                                                    'VIP',
+                                                    style: TextStyle(
+                                                      color: Color(0xFF805500),
+                                                      fontSize: 8,
+                                                      fontWeight: FontWeight.w900,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
                                             ),
-                                      errorBuilder: (_, __, ___) => Container(
-                                        width: 58,
-                                        height: 58,
-                                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                                        child: const Icon(Icons.image_not_supported_outlined),
-                                      ),
+                                          ),
+                                      ],
                                     ),
                                   )
                                 else
