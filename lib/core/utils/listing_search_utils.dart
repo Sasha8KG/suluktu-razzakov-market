@@ -43,6 +43,39 @@ class ListingSearchUtils {
     return parsed != null && parsed.isFinite && parsed >= 0 ? parsed : null;
   }
 
+  /// Formats a price for display without changing the stored/input value.
+  /// Uses a space for thousands and a comma for fractional digits.
+  static String formatPrice(String raw) {
+    final parsed = parsePrice(raw);
+    if (parsed == null) return raw.trim();
+
+    final fixed = parsed.toStringAsFixed(2);
+    final parts = fixed.split('.');
+    final whole = parts.first;
+    final grouped = StringBuffer();
+    for (var index = 0; index < whole.length; index++) {
+      if (index > 0 && (whole.length - index) % 3 == 0) {
+        grouped.write(' ');
+      }
+      grouped.write(whole[index]);
+    }
+    final fraction = parts.length > 1
+        ? parts[1].replaceFirst(RegExp(r'0+
+    switch (currency.trim().toUpperCase()) {
+      case 'KGS':
+        return 0;
+      case 'USD':
+        return 1;
+      default:
+        return 2;
+    }
+  }
+}
+), '')
+        : '';
+    return fraction.isEmpty ? grouped.toString() : '${grouped.toString()},$fraction';
+  }
+
   /// Stable display grouping; currency groups are not exchange-rate converted.
   static int currencyGroup(String currency) {
     switch (currency.trim().toUpperCase()) {
