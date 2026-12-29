@@ -6,9 +6,8 @@ import 'auth/auth_gate.dart';
 
 void _installVisibleWidgetErrorFallback() {
   ErrorWidget.builder = (FlutterErrorDetails details) {
-    // Keep the original exception in device logs so the real cause can be
-    // diagnosed instead of leaving users with Flutter's blank grey box.
-    debugPrint('MARKET_KG_WIDGET_BUILD_ERROR: ${details.exceptionAsString()}');
+    final errorText = details.exceptionAsString();
+    debugPrint('MARKET_KG_WIDGET_BUILD_ERROR: $errorText');
     if (details.stack != null) {
       debugPrintStack(stackTrace: details.stack);
     }
@@ -16,25 +15,37 @@ void _installVisibleWidgetErrorFallback() {
     final languageCode =
         WidgetsBinding.instance.platformDispatcher.locale.languageCode;
     final message = switch (languageCode) {
-      'ky' => 'Экранды көрсөтүүдө ката кетти. Колдонмону кайра ачып көрүңүз.',
-      'uz' => 'Ekranni ko‘rsatishda xatolik yuz berdi. Ilovani qayta oching.',
-      'tg' => 'Ҳангоми намоиши экран хато рух дод. Барномаро аз нав кушоед.',
-      _ => 'Не удалось отобразить часть экрана. Закройте и снова откройте приложение.',
+      'ky' => 'Экранды көрсөтүүдө ката кетти. Катанын маалыматы төмөндө:',
+      'uz' => 'Ekranni ko‘rsatishda xatolik yuz berdi. Xato tafsiloti:',
+      'tg' => 'Ҳангоми намоиши экран хато рух дод. Тафсилоти хато:',
+      _ => 'Не удалось отобразить экран. Текст ошибки для диагностики:',
     };
 
     return Material(
       color: const Color(0xFFF7F5FC),
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            message,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Color(0xFF292536),
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                message,
+                style: const TextStyle(
+                  color: Color(0xFF292536),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 16),
+              SelectableText(
+                errorText,
+                style: const TextStyle(
+                  color: Color(0xFF9B1C1C),
+                  fontSize: 13,
+                ),
+              ),
+            ],
           ),
         ),
       ),
