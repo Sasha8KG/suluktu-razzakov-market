@@ -2331,9 +2331,9 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                               final remaining = photoLimit - retainedPhotoUrls.length - selectedPhotos.length;
                               final picked = await ImagePicker().pickMultiImage(
                                 limit: remaining,
-                                imageQuality: 75,
-                                maxWidth: 1600,
-                                maxHeight: 1600,
+                                imageQuality: 70,
+                                maxWidth: 1280,
+                                maxHeight: 1280,
                               );
                               if (picked.isNotEmpty) {
                                 setDialogState(() {
