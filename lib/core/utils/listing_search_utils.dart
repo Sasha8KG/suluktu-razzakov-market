@@ -2,7 +2,7 @@ class ListingSearchUtils {
   const ListingSearchUtils._();
 
   static String normalizeText(String value) =>
-      value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+      value.trim().toLowerCase().replaceAll(RegExp(r'\\s+'), ' ');
 
   /// Matches every query word, regardless of the order in which words appear.
   static bool matchesQuery(String query, Iterable<String> fields) {
@@ -15,7 +15,7 @@ class ListingSearchUtils {
 
   /// Keeps digits only and removes the Kyrgyz country code or local trunk zero.
   static String normalizePhone(String value) {
-    var digits = value.replaceAll(RegExp(r'\D'), '');
+    var digits = value.replaceAll(RegExp(r'\\D'), '');
     if (digits.startsWith('996')) digits = digits.substring(3);
     if (digits.startsWith('0')) digits = digits.substring(1);
     return digits;
@@ -59,20 +59,10 @@ class ListingSearchUtils {
       }
       grouped.write(whole[index]);
     }
-    final fraction = parts.length > 1
-        ? parts[1].replaceFirst(RegExp(r'0+
-    switch (currency.trim().toUpperCase()) {
-      case 'KGS':
-        return 0;
-      case 'USD':
-        return 1;
-      default:
-        return 2;
+    var fraction = parts.length > 1 ? parts[1] : '';
+    while (fraction.endsWith('0')) {
+      fraction = fraction.substring(0, fraction.length - 1);
     }
-  }
-}
-), '')
-        : '';
     return fraction.isEmpty ? grouped.toString() : '${grouped.toString()},$fraction';
   }
 
