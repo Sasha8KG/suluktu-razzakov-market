@@ -165,6 +165,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
   StreamSubscription<AuthState>? _authSubscription;
   String _activeAccountKey = 'guest';
   bool _isVipActive = false;
+  final Set<String> _vipSellerIds = <String>{};
   bool _isMarketplaceAdmin = false;
   String _mbankPhone = '';
   String _paymentQrUrl = '';
@@ -238,6 +239,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       _searchQuery = '';
       _searchController.clear();
       _isVipActive = false;
+      _vipSellerIds.clear();
       _isMarketplaceAdmin = false;
       _mbankPhone = '';
       _paymentQrUrl = '';
@@ -318,6 +320,69 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
         _vipUntil = null;
       });
     }
+  }
+
+  Future<void> _refreshVipSellerIds() async {
+    final client = _supabaseClient;
+    final sellerIds = _listings
+        .map((listing) => listing.sellerId)
+        .whereType<String>()
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList();
+    if (client == null || sellerIds.isEmpty) {
+      if (mounted && _vipSellerIds.isNotEmpty) {
+        setState(_vipSellerIds.clear);
+      }
+      return;
+    }
+    try {
+      final rows = await client.rpc(
+        'get_public_vip_seller_ids',
+        params: {'p_seller_ids': sellerIds},
+      ) as List;
+      final activeIds = rows.map((row) {
+        if (row is Map) return row['seller_id'].toString();
+        return row.toString();
+      }).where((id) => id.isNotEmpty).toSet();
+      if (!mounted) return;
+      setState(() {
+        _vipSellerIds
+          ..clear()
+          ..addAll(activeIds);
+      });
+    } catch (_) {
+      // VIP badges are optional presentation; never block listing browsing.
+    }
+  }
+
+  bool _isVipSeller(_MarketListing listing) =>
+      listing.sellerId != null && _vipSellerIds.contains(listing.sellerId);
+
+  Widget _vipBadge(String localizationKey) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF3CD),
+        border: Border.all(color: const Color(0xFFD6A32A)),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.workspace_premium, size: 13, color: Color(0xFF9A6800)),
+          const SizedBox(width: 3),
+          Text(
+            _formText(localizationKey),
+            style: const TextStyle(
+              color: Color(0xFF805500),
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _showFirstLoginLanguageGuide() async {
@@ -1403,6 +1468,9 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       if (mounted && requestedAccountKey == _accountKey) {
         setState(() => _isLoading = false);
       }
+    }
+    if (mounted && requestedAccountKey == _accountKey) {
+      await _refreshVipSellerIds();
     }
   }
 
@@ -2530,6 +2598,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       _searchQuery = '';
     });
     final saved = await _saveListings();
+    await _refreshVipSellerIds();
     if (cloudSaved && existing == null) {
       await _refreshVipStatus();
     }
@@ -2616,6 +2685,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     });
     await _saveListings();
     await _saveFavorites();
+    await _refreshVipSellerIds();
     if (!mounted) return;
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -3318,6 +3388,17 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                 ),
               ),
               const SizedBox(height: 10),
+              if (_isVipSeller(listing)) ...[
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    _vipBadge('vipSellerBadge'),
+                    _vipBadge('vipListingBadge'),
+                  ],
+                ),
+                const SizedBox(height: 10),
+              ],
               Row(
                 children: [
                   const Icon(Icons.category_outlined, size: 18),
@@ -4159,18 +4240,38 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                             )
                           : const CircleAvatar(child: Icon(Icons.inventory_2_outlined)),
                       ),
-                      title: Text(
-                        listing.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                      title: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              listing.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (_isVipSeller(listing)) ...[
+                            const SizedBox(width: 6),
+                            _vipBadge('vipSellerBadge'),
+                          ],
+                        ],
                       ),
-                      isThreeLine: listing.createdAt != null,
-                      subtitle: Text(
-                        listing.createdAt == null
-                            ? '${t.text(listing.category)} • ${listing.price} ${listing.currency}'
-                            : '${t.text(listing.category)} • ${listing.price} ${listing.currency}\n${_formText('publishedAt')}: ${_formatDate(listing.createdAt!)}',
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
+                      isThreeLine: listing.createdAt != null || _isVipSeller(listing),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            listing.createdAt == null
+                                ? '${t.text(listing.category)} • ${listing.price} ${listing.currency}'
+                                : '${t.text(listing.category)} • ${listing.price} ${listing.currency}\n${_formText('publishedAt')}: ${_formatDate(listing.createdAt!)}',
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (_isVipSeller(listing)) ...[
+                            const SizedBox(height: 4),
+                            _vipBadge('vipListingBadge'),
+                          ],
+                        ],
                       ),
                       trailing: IconButton(
                         key: const ValueKey('favorite_button'),
