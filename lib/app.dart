@@ -2844,7 +2844,26 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                           : previewBody;
                       return ListTile(
                         leading: const CircleAvatar(child: Icon(Icons.chat_bubble_outline)),
-                        title: Text(listing.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        title: _isVipSeller(listing)
+                            ? Wrap(
+                                spacing: 6,
+                                runSpacing: 2,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    listing.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  _vipBadge('vipSellerBadge'),
+                                  _vipBadge('vipListingBadge'),
+                                ],
+                              )
+                            : Text(
+                                listing.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                         subtitle: Text(preview, maxLines: 2, overflow: TextOverflow.ellipsis),
                         trailing: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
