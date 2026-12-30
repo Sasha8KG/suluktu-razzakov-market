@@ -94,8 +94,15 @@ begin
   set is_vip = false, vip_until = now()
   where user_id = p_user_id;
   if not found then raise exception 'PROFILE_NOT_FOUND'; end if;
+
+  -- Existing VIP listings stop being unlimited when VIP is revoked.
+  -- Give currently active listings a final 20-day period after revocation.
+  update public.listings
+  set expires_at = coalesce(expires_at, now() + interval '20 days')
+  where user_id = p_user_id
+    and (expires_at is null or expires_at > now());
 end;
-$$;
+$;
 
 create or replace function public.admin_list_regular_users()
 returns table (
