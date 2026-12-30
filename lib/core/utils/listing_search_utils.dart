@@ -13,6 +13,42 @@ class ListingSearchUtils {
     return words.every(searchableText.contains);
   }
 
+  /// Scores a matching listing so title matches appear before description-only matches.
+  /// The score is deterministic and does not depend on currency or listing age.
+  static int relevanceScore(
+    String query, {
+    required String title,
+    required String description,
+    required String category,
+  }) {
+    final normalizedQuery = normalizeText(query);
+    if (normalizedQuery.isEmpty) return 0;
+
+    final normalizedTitle = normalizeText(title);
+    final normalizedDescription = normalizeText(description);
+    final normalizedCategory = normalizeText(category);
+    var score = 0;
+
+    if (normalizedTitle == normalizedQuery) {
+      score += 1000;
+    } else if (normalizedTitle.startsWith(normalizedQuery)) {
+      score += 700;
+    } else if (normalizedTitle.contains(normalizedQuery)) {
+      score += 500;
+    }
+
+    for (final word in normalizedQuery.split(' ').where((item) => item.isNotEmpty)) {
+      if (normalizedTitle.contains(word)) {
+        score += 120;
+      } else if (normalizedCategory.contains(word)) {
+        score += 60;
+      } else if (normalizedDescription.contains(word)) {
+        score += 20;
+      }
+    }
+    return score;
+  }
+
   /// Keeps digits only and removes the Kyrgyz country code or local trunk zero.
   static String normalizePhone(String value) {
     var digits = value.replaceAll(RegExp(r'\D'), '');
