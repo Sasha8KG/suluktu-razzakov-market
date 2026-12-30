@@ -2052,6 +2052,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _isAppActive = state == AppLifecycleState.resumed;
+    if (_isAppActive) unawaited(_refreshAccountAccess());
     if (!_isAppActive) _isFeaturedUserScrolling = false;
     if (!_isAppActive && _featuredScrollController.hasClients) {
       _featuredScrollController.jumpTo(_featuredScrollController.offset);
