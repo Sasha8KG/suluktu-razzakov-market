@@ -2277,12 +2277,14 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
           title: a.title,
           description: a.description,
           category: localizedCategory.text(a.category),
+          phone: a.sellerPhone,
         );
         final bScore = ListingSearchUtils.relevanceScore(
           query,
           title: b.title,
           description: b.description,
           category: localizedCategory.text(b.category),
+          phone: b.sellerPhone,
         );
         final relevanceComparison = bScore.compareTo(aScore);
         if (relevanceComparison != 0) return relevanceComparison;
