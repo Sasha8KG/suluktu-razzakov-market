@@ -19,6 +19,30 @@ void main() {
       expect(ListingSearchUtils.matchesQuery('  ', ['any listing']), isTrue);
     });
 
+    test('ranks exact and title matches above description-only matches', () {
+      final exact = ListingSearchUtils.relevanceScore(
+        'Samsung S23',
+        title: 'Samsung S23',
+        description: '',
+        category: 'phones',
+      );
+      final titleMatch = ListingSearchUtils.relevanceScore(
+        'Samsung S23',
+        title: 'Samsung S23 Ultra',
+        description: '',
+        category: 'phones',
+      );
+      final descriptionMatch = ListingSearchUtils.relevanceScore(
+        'Samsung S23',
+        title: 'Modern smartphone',
+        description: 'Samsung S23 in good condition',
+        category: 'phones',
+      );
+
+      expect(exact, greaterThan(titleMatch));
+      expect(titleMatch, greaterThan(descriptionMatch));
+    });
+
     test('normalizes Kyrgyz phone numbers with country code and trunk zero', () {
       expect(ListingSearchUtils.normalizePhone('+996 555 123 456'), '555123456');
       expect(ListingSearchUtils.normalizePhone('0555-123-456'), '555123456');
