@@ -20,6 +20,7 @@ class ListingSearchUtils {
     required String title,
     required String description,
     required String category,
+    String phone = '',
   }) {
     final normalizedQuery = normalizeText(query);
     if (normalizedQuery.isEmpty) return 0;
@@ -27,7 +28,17 @@ class ListingSearchUtils {
     final normalizedTitle = normalizeText(title);
     final normalizedDescription = normalizeText(description);
     final normalizedCategory = normalizeText(category);
+    final normalizedPhoneQuery = normalizePhone(query);
+    final normalizedListingPhone = normalizePhone(phone);
     var score = 0;
+
+    if (normalizedPhoneQuery.length >= 3 && normalizedListingPhone.isNotEmpty) {
+      if (normalizedListingPhone == normalizedPhoneQuery) {
+        score += 900;
+      } else if (normalizedListingPhone.contains(normalizedPhoneQuery)) {
+        score += 450;
+      }
+    }
 
     if (normalizedTitle == normalizedQuery) {
       score += 1000;
