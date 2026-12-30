@@ -871,7 +871,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
           insetPadding: EdgeInsets.zero,
-          constraints: const BoxConstraints.expand(),
+          constraints: BoxConstraints.tight(MediaQuery.sizeOf(dialogContext)),
           shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
           scrollable: true,
           title: Text(t.text('dispatcherCabinet')),
@@ -2407,7 +2407,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           insetPadding: EdgeInsets.zero,
-          constraints: const BoxConstraints.expand(),
+          constraints: BoxConstraints.tight(MediaQuery.sizeOf(context)),
           shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
           title: Text(existing == null
               ? widget.locale.languageCode == 'ru'
