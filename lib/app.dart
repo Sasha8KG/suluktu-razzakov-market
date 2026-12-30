@@ -167,6 +167,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
   bool _isVipActive = false;
   final Set<String> _vipSellerIds = <String>{};
   bool _isMarketplaceAdmin = false;
+  bool _isAccountBlocked = false;
+  String _accountRestrictionReason = '';
   String _mbankPhone = '';
   String _paymentQrUrl = '';
   num _vipPrice = 1000;
@@ -195,6 +197,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       });
     }
     _loadListings();
+    unawaited(_refreshAccountAccess());
     unawaited(_restoreHomePreferences(accountKey: _activeAccountKey));
     _refreshVipStatus();
     _refreshPaymentAndAdminState();
@@ -246,6 +249,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       _vipPrice = 1000;
       _vipUntil = null;
     });
+    await _refreshAccountAccess();
+    if (_isAccountBlocked) return;
     await _loadListings(accountKey: accountKey);
     await _restoreHomePreferences(accountKey: accountKey);
     await _refreshVipStatus();
@@ -430,6 +435,29 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     return words[widget.locale.languageCode]![part]!;
   }
 
+
+  Future<void> _refreshAccountAccess() async {
+    final client = _supabaseClient;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) {
+      if (mounted) setState(() {
+        _isAccountBlocked = false;
+        _accountRestrictionReason = '';
+      });
+      return;
+    }
+    try {
+      final raw = await client.rpc('get_marketplace_account_status');
+      final status = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+      if (!mounted || _accountKey != user.id) return;
+      setState(() {
+        _isAccountBlocked = status['is_blocked'] == true;
+        _accountRestrictionReason = status['reason']?.toString() ?? '';
+      });
+    } catch (_) {
+      // Keep access if the optional restriction migration is not installed yet.
+    }
+  }
 
   Future<void> _refreshPaymentAndAdminState() async {
     final client = _supabaseClient;
@@ -736,8 +764,58 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
   Future<List<Map<String, dynamic>>> _loadAdminVipRequests() async {
     final raw = await _supabaseClient!.rpc('admin_list_vip_payment_requests');
     if (raw is! List) return const [];
+    return raw.map((row) => Map<String, dynamic>.from(row as Map)).where((row) => row['request_status']?.toString() != 'approved').toList();
+  }
+
+  Future<List<Map<String, dynamic>>> _loadAdminActiveVipMembers() async {
+    final raw = await _supabaseClient!.rpc('admin_list_active_vip_members');
+    if (raw is! List) return const [];
     return raw.map((row) => Map<String, dynamic>.from(row as Map)).toList();
   }
+
+  Future<List<Map<String, dynamic>>> _loadAdminRegularUsers() async {
+    final raw = await _supabaseClient!.rpc('admin_list_regular_users');
+    if (raw is! List) return const [];
+    return raw.map((row) => Map<String, dynamic>.from(row as Map)).toList();
+  }
+
+  Future<String?> _askUserRestrictionReason() async {
+    final controller = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(AppLocalizations(widget.locale).text('blockUser')),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 500,
+          maxLines: 3,
+          decoration: InputDecoration(labelText: AppLocalizations(widget.locale).text('restrictionReason')),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_formText('cancel'))),
+          FilledButton(
+            onPressed: () { if (controller.text.trim().length >= 3) Navigator.pop(dialogContext, controller.text.trim()); },
+            child: Text(AppLocalizations(widget.locale).text('confirmBlock')),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return reason;
+  }
+
+  Future<bool> _confirmUserUnblock() async => await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(AppLocalizations(widget.locale).text('unblockUser')),
+          content: Text(AppLocalizations(widget.locale).text('confirmUnblockUser')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(_formText('cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(AppLocalizations(widget.locale).text('unblockUser'))),
+          ],
+        ),
+      ) ?? false;
 
   Widget _adminInfoRow(IconData icon, String value) {
     return Padding(
@@ -2208,6 +2286,9 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
+          insetPadding: EdgeInsets.zero,
+          constraints: const BoxConstraints.expand(),
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
           title: Text(existing == null
               ? widget.locale.languageCode == 'ru'
                   ? 'Новое объявление'
@@ -2218,7 +2299,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                           : 'Жаңы жарыя'
               : _formText('edit')),
           content: SizedBox(
-            width: 420,
+            width: double.infinity,
             child: Form(
               key: formKey,
               child: SingleChildScrollView(
@@ -3675,6 +3756,32 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
   Widget build(BuildContext context) {
     final t = AppLocalizations(widget.locale);
     final visibleListings = _visibleListings;
+
+    if (_isAccountBlocked) {
+      final t = AppLocalizations(widget.locale);
+      return Scaffold(
+        appBar: AppBar(title: Text(t.text('accountBlocked'))),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.gpp_bad_outlined, size: 64, color: Theme.of(context).colorScheme.error),
+                const SizedBox(height: 16),
+                Text(t.text('accountBlockedMessage'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+                if (_accountRestrictionReason.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(_accountRestrictionReason, textAlign: TextAlign.center),
+                ],
+                const SizedBox(height: 20),
+                FilledButton.icon(onPressed: _signOut, icon: const Icon(Icons.logout), label: Text(t.text('signOut'))),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
