@@ -2270,31 +2270,48 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       return matchesText || matchesPhone;
     }).toList();
 
-    if (_listingSortMode == 'newest') {
-      filtered.sort(_compareListingDates);
-      return filtered;
-    }
+    filtered.sort((a, b) {
+      if (query.isNotEmpty) {
+        final aScore = ListingSearchUtils.relevanceScore(
+          query,
+          title: a.title,
+          description: a.description,
+          category: localizedCategory.text(a.category),
+        );
+        final bScore = ListingSearchUtils.relevanceScore(
+          query,
+          title: b.title,
+          description: b.description,
+          category: localizedCategory.text(b.category),
+        );
+        final relevanceComparison = bScore.compareTo(aScore);
+        if (relevanceComparison != 0) return relevanceComparison;
+      }
+      return _compareListingsBySelectedSort(a, b);
+    });
+    return filtered;
+  }
+
+  int _compareListingsBySelectedSort(_MarketListing a, _MarketListing b) {
+    if (_listingSortMode == 'newest') return _compareListingDates(a, b);
 
     // Prices in KGS and USD are grouped separately; they are never compared
     // as if the two currencies had the same value.
-    filtered.sort((a, b) {
-      final currencyComparison = ListingSearchUtils.currencyGroup(a.currency)
-          .compareTo(ListingSearchUtils.currencyGroup(b.currency));
-      if (currencyComparison != 0) return currencyComparison;
+    final currencyComparison = ListingSearchUtils.currencyGroup(a.currency)
+        .compareTo(ListingSearchUtils.currencyGroup(b.currency));
+    if (currencyComparison != 0) return currencyComparison;
 
-      final aPrice = ListingSearchUtils.parsePrice(a.price);
-      final bPrice = ListingSearchUtils.parsePrice(b.price);
-      if (aPrice == null && bPrice != null) return 1;
-      if (aPrice != null && bPrice == null) return -1;
-      if (aPrice != null && bPrice != null) {
-        final comparison = aPrice.compareTo(bPrice);
-        if (comparison != 0) {
-          return _listingSortMode == 'priceHigh' ? -comparison : comparison;
-        }
+    final aPrice = ListingSearchUtils.parsePrice(a.price);
+    final bPrice = ListingSearchUtils.parsePrice(b.price);
+    if (aPrice == null && bPrice != null) return 1;
+    if (aPrice != null && bPrice == null) return -1;
+    if (aPrice != null && bPrice != null) {
+      final comparison = aPrice.compareTo(bPrice);
+      if (comparison != 0) {
+        return _listingSortMode == 'priceHigh' ? -comparison : comparison;
       }
-      return _compareListingDates(a, b);
-    });
-    return filtered;
+    }
+    return _compareListingDates(a, b);
   }
 
   int _compareListingDates(_MarketListing a, _MarketListing b) {
