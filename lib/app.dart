@@ -848,11 +848,15 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     final priceController = TextEditingController(text: _vipPrice.toString());
     var qrUrl = _paymentQrUrl;
     var requests = <Map<String, dynamic>>[];
+    var activeVipMembers = <Map<String, dynamic>>[];
+    var regularUsers = <Map<String, dynamic>>[];
     var busy = false;
     String? feedback;
     final t = AppLocalizations(widget.locale);
     try {
       requests = await _loadAdminVipRequests();
+      activeVipMembers = await _loadAdminActiveVipMembers();
+      regularUsers = await _loadAdminRegularUsers();
     } catch (_) {
       feedback = t.text('requestFailed');
     }
@@ -866,10 +870,13 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
+          insetPadding: EdgeInsets.zero,
+          constraints: const BoxConstraints.expand(),
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
           scrollable: true,
           title: Text(t.text('dispatcherCabinet')),
           content: SizedBox(
-            width: 620,
+            width: double.infinity,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1054,6 +1061,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                               setDialogState(() => busy = true);
                               try {
                                 requests = await _loadAdminVipRequests();
+                                 activeVipMembers = await _loadAdminActiveVipMembers();
+                                 regularUsers = await _loadAdminRegularUsers();
                                 setDialogState(() {
                                   busy = false;
                                   feedback = null;
@@ -1185,6 +1194,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                                 params: {'p_request_id': requestId},
                                               );
                                               requests = await _loadAdminVipRequests();
+                                               activeVipMembers = await _loadAdminActiveVipMembers();
+                                               regularUsers = await _loadAdminRegularUsers();
                                               setDialogState(() {
                                                 busy = false;
                                                 feedback = t.text('requestApproved');
@@ -1235,6 +1246,115 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       ),
                     );
                   }),
+                const Divider(height: 28),
+                ExpansionTile(
+                  initiallyExpanded: true,
+                  leading: const Icon(Icons.workspace_premium_outlined),
+                  title: Text('${t.text('activeVipMembers')} (${activeVipMembers.length})'),
+                  children: activeVipMembers.isEmpty
+                      ? [ListTile(title: Text(t.text('noActiveVipMembers')))]
+                      : activeVipMembers.map((member) {
+                          final userId = member['user_id']?.toString() ?? '';
+                          final name = member['full_name']?.toString().trim() ?? '';
+                          final email = member['email']?.toString().trim() ?? '';
+                          final phone = member['phone']?.toString().trim() ?? '';
+                          final until = DateTime.tryParse(member['vip_until']?.toString() ?? '');
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              leading: const CircleAvatar(child: Icon(Icons.workspace_premium, color: Color(0xFFB88719))),
+                              title: Text(name.isEmpty ? t.text('unknownUser') : name),
+                              subtitle: Text([
+                                if (email.isNotEmpty) email,
+                                if (phone.isNotEmpty) phone,
+                                if (until != null) '${t.text('vipUntil')}: ${_formatDate(until)}',
+                              ].join('\n')),
+                              isThreeLine: phone.isNotEmpty || until != null,
+                              trailing: IconButton(
+                                tooltip: t.text('revokeVip'),
+                                onPressed: busy || userId.isEmpty ? null : () async {
+                                  final confirmed = await showDialog<bool>(
+                                    context: dialogContext,
+                                    builder: (confirmContext) => AlertDialog(
+                                      title: Text(t.text('revokeVip')),
+                                      content: Text(t.text('confirmRevokeVip')),
+                                      actions: [
+                                        TextButton(onPressed: () => Navigator.pop(confirmContext, false), child: Text(_formText('cancel'))),
+                                        FilledButton(onPressed: () => Navigator.pop(confirmContext, true), child: Text(t.text('revokeVip'))),
+                                      ],
+                                    ),
+                                  );
+                                  if (confirmed != true) return;
+                                  setDialogState(() => busy = true);
+                                  try {
+                                    await client.rpc('admin_revoke_vip_subscription', params: {'p_user_id': userId});
+                                    activeVipMembers = await _loadAdminActiveVipMembers();
+                                    regularUsers = await _loadAdminRegularUsers();
+                                    setDialogState(() { busy = false; feedback = t.text('vipRevoked'); });
+                                  } catch (error) {
+                                    setDialogState(() { busy = false; feedback = '${t.text('requestFailed')}\n$error'; });
+                                  }
+                                },
+                                icon: const Icon(Icons.workspace_premium_outlined),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                ),
+                const Divider(height: 12),
+                ExpansionTile(
+                  leading: const Icon(Icons.people_alt_outlined),
+                  title: Text('${t.text('regularUsers')} (${regularUsers.length})'),
+                  children: regularUsers.isEmpty
+                      ? [ListTile(title: Text(t.text('noRegularUsers')))]
+                      : regularUsers.map((member) {
+                          final userId = member['user_id']?.toString() ?? '';
+                          final name = member['full_name']?.toString().trim() ?? '';
+                          final email = member['email']?.toString().trim() ?? '';
+                          final phone = member['phone']?.toString().trim() ?? '';
+                          final blocked = member['is_blocked'] == true;
+                          final reason = member['restriction_reason']?.toString().trim() ?? '';
+                          final created = DateTime.tryParse(member['created_at']?.toString() ?? '');
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              isThreeLine: true,
+                              leading: CircleAvatar(child: Icon(blocked ? Icons.block : Icons.person_outline)),
+                              title: Text(name.isEmpty ? t.text('unknownUser') : name),
+                              subtitle: Text([
+                                if (email.isNotEmpty) email,
+                                if (phone.isNotEmpty) phone,
+                                if (created != null) '${t.text('registeredAt')}: ${_formatDate(created)}',
+                                if (blocked) '${t.text('blockedStatus')}: $reason',
+                              ].join('\n')),
+                              trailing: TextButton(
+                                onPressed: busy || userId.isEmpty ? null : () async {
+                                  String? restrictionReason;
+                                  if (!blocked) {
+                                    restrictionReason = await _askUserRestrictionReason();
+                                    if (restrictionReason == null || restrictionReason.trim().length < 3) return;
+                                  } else if (!await _confirmUserUnblock()) {
+                                    return;
+                                  }
+                                  setDialogState(() => busy = true);
+                                  try {
+                                    await client.rpc('admin_set_user_access', params: {
+                                      'p_user_id': userId,
+                                      'p_blocked': !blocked,
+                                      'p_reason': restrictionReason ?? '',
+                                    });
+                                    regularUsers = await _loadAdminRegularUsers();
+                                    setDialogState(() { busy = false; feedback = t.text(blocked ? 'userUnblocked' : 'userBlocked'); });
+                                  } catch (error) {
+                                    setDialogState(() { busy = false; feedback = '${t.text('requestFailed')}\n$error'; });
+                                  }
+                                },
+                                child: Text(t.text(blocked ? 'unblockUser' : 'blockUser')),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                ),
               ],
             ),
           ),
