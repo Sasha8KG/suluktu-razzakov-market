@@ -43,6 +43,25 @@ void main() {
       expect(titleMatch, greaterThan(descriptionMatch));
     });
 
+    test('ranks exact seller phone matches above partial phone matches', () {
+      final exact = ListingSearchUtils.relevanceScore(
+        '+996 555 123 456',
+        title: 'Phone for sale',
+        description: '',
+        category: 'electronics',
+        phone: '0555 123 456',
+      );
+      final partial = ListingSearchUtils.relevanceScore(
+        '555 123',
+        title: 'Phone for sale',
+        description: '',
+        category: 'electronics',
+        phone: '+996 555 123 456',
+      );
+
+      expect(exact, greaterThan(partial));
+    });
+
     test('normalizes Kyrgyz phone numbers with country code and trunk zero', () {
       expect(ListingSearchUtils.normalizePhone('+996 555 123 456'), '555123456');
       expect(ListingSearchUtils.normalizePhone('0555-123-456'), '555123456');
