@@ -3452,7 +3452,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       : const Icon(Icons.refresh),
                 ),
               ],
-            ),
+            )),
             body: SafeArea(
               child: SizedBox(
               width: double.infinity,
