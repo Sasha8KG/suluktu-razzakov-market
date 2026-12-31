@@ -3064,8 +3064,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
           title: Text(_formText('messagesInbox')),
           insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
           content: SizedBox(
-            width: (MediaQuery.sizeOf(dialogContext).width * 0.88).clamp(0.0, 520.0),
-            height: (MediaQuery.sizeOf(dialogContext).height * 0.58).clamp(260.0, 560.0),
+            width: (MediaQuery.sizeOf(dialogContext).width * 0.88).clamp(0.0, 520.0).toDouble(),
+            height: (MediaQuery.sizeOf(dialogContext).height * 0.58).clamp(260.0, 560.0).toDouble(),
             child: items.isEmpty
                 ? Center(child: Text(_formText('chatEmpty')))
                 : ListView.separated(
