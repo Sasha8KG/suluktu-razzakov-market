@@ -779,6 +779,35 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     return raw.map((row) => Map<String, dynamic>.from(row as Map)).toList();
   }
 
+  Future<bool> _confirmAdminUserDeletion(
+    String userId,
+    String name,
+    String email,
+  ) async {
+    final t = AppLocalizations(widget.locale);
+    final identity = [name.trim(), email.trim()].where((value) => value.isNotEmpty).join('\\n');
+    return await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(t.text('deleteUser')),
+        content: Text(
+          '${identity.isEmpty ? t.text('unknownUser') : identity}\\n\\n${t.text('confirmDeleteUser')}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(_formText('cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(t.text('deleteUser')),
+          ),
+        ],
+      ),
+    ) ?? false;
+  }
+
   Future<String?> _askUserRestrictionReason() async {
     final controller = TextEditingController();
     final reason = await showDialog<String>(
@@ -1284,32 +1313,55 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                 if (until != null) '${t.text('vipUntil')}: ${_formatDate(until)}',
                               ].join('\n')),
                               isThreeLine: phone.isNotEmpty || until != null,
-                              trailing: IconButton(
-                                tooltip: t.text('revokeVip'),
-                                onPressed: busy || userId.isEmpty ? null : () async {
-                                  final confirmed = await showDialog<bool>(
-                                    context: dialogContext,
-                                    builder: (confirmContext) => AlertDialog(
-                                      title: Text(t.text('revokeVip')),
-                                      content: Text(t.text('confirmRevokeVip')),
-                                      actions: [
-                                        TextButton(onPressed: () => Navigator.pop(confirmContext, false), child: Text(_formText('cancel'))),
-                                        FilledButton(onPressed: () => Navigator.pop(confirmContext, true), child: Text(t.text('revokeVip'))),
-                                      ],
-                                    ),
-                                  );
-                                  if (confirmed != true) return;
-                                  setDialogState(() => busy = true);
-                                  try {
-                                    await client.rpc('admin_revoke_vip_subscription', params: {'p_user_id': userId});
-                                    activeVipMembers = await _loadAdminActiveVipMembers();
-                                    regularUsers = await _loadAdminRegularUsers();
-                                    setDialogState(() { busy = false; feedback = t.text('vipRevoked'); });
-                                  } catch (error) {
-                                    setDialogState(() { busy = false; feedback = '${t.text('requestFailed')}\n$error'; });
-                                  }
-                                },
-                                icon: const Icon(Icons.workspace_premium_outlined),
+                              trailing: Wrap(
+                                spacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  FilledButton.tonalIcon(
+                                    onPressed: busy || userId.isEmpty ? null : () async {
+                                      final confirmed = await showDialog<bool>(
+                                        context: dialogContext,
+                                        builder: (confirmContext) => AlertDialog(
+                                          title: Text(t.text('revokeVip')),
+                                          content: Text(t.text('confirmRevokeVip')),
+                                          actions: [
+                                            TextButton(onPressed: () => Navigator.pop(confirmContext, false), child: Text(_formText('cancel'))),
+                                            FilledButton(onPressed: () => Navigator.pop(confirmContext, true), child: Text(t.text('revokeVip'))),
+                                          ],
+                                        ),
+                                      );
+                                      if (confirmed != true) return;
+                                      setDialogState(() => busy = true);
+                                      try {
+                                        await client.rpc('admin_revoke_vip_subscription', params: {'p_user_id': userId});
+                                        activeVipMembers = await _loadAdminActiveVipMembers();
+                                        regularUsers = await _loadAdminRegularUsers();
+                                        setDialogState(() { busy = false; feedback = t.text('vipRevoked'); });
+                                      } catch (error) {
+                                        setDialogState(() { busy = false; feedback = '${t.text('requestFailed')}\n$error'; });
+                                      }
+                                    },
+                                    icon: const Icon(Icons.workspace_premium_outlined),
+                                    label: Text(t.text('revokeVip')),
+                                  ),
+                                  IconButton(
+                                    tooltip: t.text('deleteUser'),
+                                    onPressed: busy || userId.isEmpty ? null : () async {
+                                      final confirmed = await _confirmAdminUserDeletion(userId, name, email);
+                                      if (!confirmed) return;
+                                      setDialogState(() => busy = true);
+                                      try {
+                                        await client.rpc('admin_delete_user', params: {'p_user_id': userId});
+                                        activeVipMembers = await _loadAdminActiveVipMembers();
+                                        regularUsers = await _loadAdminRegularUsers();
+                                        setDialogState(() { busy = false; feedback = t.text('userDeleted'); });
+                                      } catch (error) {
+                                        setDialogState(() { busy = false; feedback = '${t.text('requestFailed')}\n$error'; });
+                                      }
+                                    },
+                                    icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                  ),
+                                ],
                               ),
                             ),
                           );
@@ -1341,29 +1393,52 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                 if (created != null) '${t.text('registeredAt')}: ${_formatDate(created)}',
                                 if (blocked) '${t.text('blockedStatus')}: $reason',
                               ].join('\n')),
-                              trailing: TextButton(
-                                onPressed: busy || userId.isEmpty ? null : () async {
-                                  String? restrictionReason;
-                                  if (!blocked) {
-                                    restrictionReason = await _askUserRestrictionReason();
-                                    if (restrictionReason == null || restrictionReason.trim().length < 3) return;
-                                  } else if (!await _confirmUserUnblock()) {
-                                    return;
-                                  }
-                                  setDialogState(() => busy = true);
-                                  try {
-                                    await client.rpc('admin_set_user_access', params: {
-                                      'p_user_id': userId,
-                                      'p_blocked': !blocked,
-                                      'p_reason': restrictionReason ?? '',
-                                    });
-                                    regularUsers = await _loadAdminRegularUsers();
-                                    setDialogState(() { busy = false; feedback = t.text(blocked ? 'userUnblocked' : 'userBlocked'); });
-                                  } catch (error) {
-                                    setDialogState(() { busy = false; feedback = '${t.text('requestFailed')}\n$error'; });
-                                  }
-                                },
-                                child: Text(t.text(blocked ? 'unblockUser' : 'blockUser')),
+                              trailing: Wrap(
+                                spacing: 2,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  TextButton(
+                                    onPressed: busy || userId.isEmpty ? null : () async {
+                                      String? restrictionReason;
+                                      if (!blocked) {
+                                        restrictionReason = await _askUserRestrictionReason();
+                                        if (restrictionReason == null || restrictionReason.trim().length < 3) return;
+                                      } else if (!await _confirmUserUnblock()) {
+                                        return;
+                                      }
+                                      setDialogState(() => busy = true);
+                                      try {
+                                        await client.rpc('admin_set_user_access', params: {
+                                          'p_user_id': userId,
+                                          'p_blocked': !blocked,
+                                          'p_reason': restrictionReason ?? '',
+                                        });
+                                        regularUsers = await _loadAdminRegularUsers();
+                                        setDialogState(() { busy = false; feedback = t.text(blocked ? 'userUnblocked' : 'userBlocked'); });
+                                      } catch (error) {
+                                        setDialogState(() { busy = false; feedback = '${t.text('requestFailed')}\n$error'; });
+                                      }
+                                    },
+                                    child: Text(t.text(blocked ? 'unblockUser' : 'blockUser')),
+                                  ),
+                                  IconButton(
+                                    tooltip: t.text('deleteUser'),
+                                    onPressed: busy || userId.isEmpty ? null : () async {
+                                      final confirmed = await _confirmAdminUserDeletion(userId, name, email);
+                                      if (!confirmed) return;
+                                      setDialogState(() => busy = true);
+                                      try {
+                                        await client.rpc('admin_delete_user', params: {'p_user_id': userId});
+                                        activeVipMembers = await _loadAdminActiveVipMembers();
+                                        regularUsers = await _loadAdminRegularUsers();
+                                        setDialogState(() { busy = false; feedback = t.text('userDeleted'); });
+                                      } catch (error) {
+                                        setDialogState(() { busy = false; feedback = '${t.text('requestFailed')}\n$error'; });
+                                      }
+                                    },
+                                    icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                  ),
+                                ],
                               ),
                             ),
                           );
