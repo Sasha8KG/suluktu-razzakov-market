@@ -894,6 +894,236 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     );
   }
 
+  Future<void> _showAdminConversationMessages(Map<String, dynamic> conversation) async {
+    final client = _supabaseClient;
+    if (client == null || !_isMarketplaceAdmin) return;
+    final conversationId = conversation['conversation_id']?.toString() ?? '';
+    if (conversationId.isEmpty) return;
+    final t = AppLocalizations(widget.locale);
+    try {
+      final raw = await client.rpc(
+        'admin_read_marketplace_conversation',
+        params: {'p_conversation_id': conversationId},
+      );
+      final messages = raw is List
+          ? raw.map((row) => Map<String, dynamic>.from(row as Map)).toList()
+          : <Map<String, dynamic>>[];
+      if (!mounted) return;
+      final buyerId = conversation['buyer_id']?.toString() ?? '';
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => Scaffold(
+          appBar: AppBar(
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  conversation['listing_title']?.toString().isNotEmpty == true
+                      ? conversation['listing_title'].toString()
+                      : t.text('adminConversations'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  '${conversation['buyer_name'] ?? ''} ↔ ${conversation['seller_name'] ?? ''}',
+                  style: Theme.of(dialogContext).textTheme.labelSmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          body: SafeArea(
+            child: messages.isEmpty
+                ? Center(child: Text(_formText('chatEmpty')))
+                : ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+                    itemCount: messages.length,
+                    itemBuilder: (context, index) {
+                      final message = messages[index];
+                      final fromBuyer = message['sender_id']?.toString() == buyerId;
+                      final sender = message['sender_name']?.toString() ?? '';
+                      return Align(
+                        alignment: fromBuyer ? Alignment.centerLeft : Alignment.centerRight,
+                        child: Container(
+                          constraints: BoxConstraints(
+                            maxWidth: ChatMessageUtils.bubbleMaxWidth(MediaQuery.sizeOf(context).width),
+                          ),
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: fromBuyer
+                                ? Theme.of(context).colorScheme.surfaceContainerHighest
+                                : Theme.of(context).colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(sender, style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
+                              const SizedBox(height: 4),
+                              SelectableText(message['body']?.toString() ?? ''),
+                              const SizedBox(height: 4),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  _formatMessageTime(message['created_at']),
+                                  style: Theme.of(context).textTheme.labelSmall,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${t.text('requestFailed')}\n$error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _showAdminConversations() async {
+    final client = _supabaseClient;
+    if (client == null || !_isMarketplaceAdmin) return;
+    final t = AppLocalizations(widget.locale);
+    var loading = true;
+    String? error;
+    var conversations = <Map<String, dynamic>>[];
+    String filter = 'all';
+
+    Future<void> loadConversations(void Function(void Function()) update) async {
+      update(() { loading = true; error = null; });
+      try {
+        final raw = await client.rpc('admin_list_marketplace_conversations');
+        conversations = raw is List
+            ? raw.map((row) => Map<String, dynamic>.from(row as Map)).toList()
+            : <Map<String, dynamic>>[];
+      } catch (exception) {
+        error = exception.toString();
+      } finally {
+        update(() => loading = false);
+      }
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          final visible = conversations.where((conversation) {
+            final vip = conversation['buyer_is_vip'] == true || conversation['seller_is_vip'] == true;
+            return filter == 'all' || (filter == 'vip' ? vip : !vip);
+          }).toList();
+          if (loading && conversations.isEmpty && error == null) {
+            Future.microtask(() => loadConversations(setDialogState));
+          }
+          return Scaffold(
+            appBar: AppBar(
+              title: Text(t.text('adminConversations')),
+              actions: [
+                IconButton(
+                  tooltip: t.text('refreshRequests'),
+                  onPressed: loading ? null : () => loadConversations(setDialogState),
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            body: SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                    child: SegmentedButton<String>(
+                      segments: [
+                        ButtonSegment(value: 'all', label: Text(t.text('allConversations'))),
+                        ButtonSegment(value: 'regular', label: Text(t.text('regularConversations'))),
+                        ButtonSegment(value: 'vip', label: Text(t.text('vipConversations'))),
+                      ],
+                      selected: {filter},
+                      onSelectionChanged: loading
+                          ? null
+                          : (selection) => setDialogState(() => filter = selection.first),
+                    ),
+                  ),
+                  if (loading) const LinearProgressIndicator(),
+                  if (error != null)
+                    Expanded(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text('${t.text('requestFailed')}\n$error', textAlign: TextAlign.center),
+                        ),
+                      ),
+                    )
+                  else if (!loading && visible.isEmpty)
+                    Expanded(child: Center(child: Text(t.text('noConversations'))))
+                  else
+                    Expanded(
+                      child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                        itemCount: visible.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 6),
+                        itemBuilder: (context, index) {
+                          final item = visible[index];
+                          final buyerVip = item['buyer_is_vip'] == true;
+                          final sellerVip = item['seller_is_vip'] == true;
+                          final vip = buyerVip || sellerVip;
+                          final buyerName = item['buyer_name']?.toString() ?? '';
+                          final sellerName = item['seller_name']?.toString() ?? '';
+                          final last = item['last_message']?.toString() ?? '';
+                          return Card(
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                              leading: CircleAvatar(
+                                child: Icon(vip ? Icons.workspace_premium_outlined : Icons.forum_outlined),
+                              ),
+                              title: Text(
+                                item['listing_title']?.toString().isNotEmpty == true
+                                    ? item['listing_title'].toString()
+                                    : t.text('adminConversations'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SizedBox(height: 3),
+                                  Text('${t.text('buyerLabel')}: $buyerName${buyerVip ? ' • VIP' : ''}'),
+                                  Text('${t.text('sellerLabel')}: $sellerName${sellerVip ? ' • VIP' : ''}'),
+                                  if (last.isNotEmpty) ...[
+                                    const SizedBox(height: 4),
+                                    Text(last, maxLines: 2, overflow: TextOverflow.ellipsis),
+                                  ],
+                                  if (item['last_message_at'] != null)
+                                    Text(
+                                      _formatMessageTime(item['last_message_at']),
+                                      style: Theme.of(context).textTheme.labelSmall,
+                                    ),
+                                ],
+                              ),
+                              isThreeLine: true,
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () => _showAdminConversationMessages(item),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _showDispatcherCabinet() async {
     final client = _supabaseClient;
     if (client == null || client.auth.currentUser == null) return;
@@ -950,6 +1180,16 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Card(
+                  child: ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.forum_outlined)),
+                    title: Text(t.text('adminConversations')),
+                    subtitle: Text(t.text('adminConversationsHint')),
+                    trailing: const Icon(Icons.open_in_new),
+                    onTap: busy ? null : _showAdminConversations,
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Text(t.text('paymentSettings'),
                     style: Theme.of(dialogContext).textTheme.titleMedium),
                 const SizedBox(height: 8),
