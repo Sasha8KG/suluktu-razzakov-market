@@ -1579,73 +1579,106 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                           final phone = member['phone']?.toString().trim() ?? '';
                           final until = DateTime.tryParse(member['vip_until']?.toString() ?? '');
                           return Card(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            child: ListTile(
-                              leading: const CircleAvatar(child: Icon(Icons.workspace_premium, color: Color(0xFFB88719))),
-                              title: Text(name.isEmpty ? t.text('unknownUser') : name),
-                              subtitle: Text([
-                                if (email.isNotEmpty) email,
-                                if (phone.isNotEmpty) phone,
-                                if (until != null) '${t.text('vipUntil')}: ${_formatDate(until)}',
-                              ].join('\n')),
-                              isThreeLine: phone.isNotEmpty || until != null,
-                              trailing: Wrap(
-                                spacing: 4,
-                                crossAxisAlignment: WrapCrossAlignment.center,
+                            margin: const EdgeInsets.only(bottom: 10),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  FilledButton.tonalIcon(
-                                    onPressed: busy || userId.isEmpty ? null : () async {
-                                      final confirmed = await showDialog<bool>(
-                                        context: dialogContext,
-                                        builder: (confirmContext) => AlertDialog(
-                                          title: Text(t.text('revokeVip')),
-                                          content: Text(t.text('confirmRevokeVip')),
-                                          actions: [
-                                            TextButton(onPressed: () => Navigator.pop(confirmContext, false), child: Text(_formText('cancel'))),
-                                            FilledButton(onPressed: () => Navigator.pop(confirmContext, true), child: Text(t.text('revokeVip'))),
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const CircleAvatar(
+                                        child: Icon(Icons.workspace_premium, color: Color(0xFFB88719)),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              name.isEmpty ? t.text('unknownUser') : name,
+                                              style: Theme.of(dialogContext).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                                              softWrap: true,
+                                            ),
+                                            if (email.isNotEmpty) ...[
+                                              const SizedBox(height: 4),
+                                              SelectableText(email, softWrap: true),
+                                            ],
+                                            if (phone.isNotEmpty) ...[
+                                              const SizedBox(height: 3),
+                                              SelectableText(phone),
+                                            ],
+                                            if (until != null) ...[
+                                              const SizedBox(height: 3),
+                                              Text('${t.text('vipUntil')}: ${_formatDate(until)}'),
+                                            ],
                                           ],
                                         ),
-                                      );
-                                      if (confirmed != true) return;
-                                      final moderationReason = await _askAdminActionReason('revokeVip');
-                                      if (moderationReason == null) return;
-                                      setDialogState(() => busy = true);
-                                      try {
-                                        await client.rpc('admin_revoke_vip_subscription', params: {
-                                          'p_user_id': userId,
-                                          'p_reason': moderationReason,
-                                        });
-                                        activeVipMembers = await _loadAdminActiveVipMembers();
-                                        regularUsers = await _loadAdminRegularUsers();
-                                        setDialogState(() { busy = false; feedback = t.text('vipRevoked'); });
-                                      } catch (error) {
-                                        setDialogState(() { busy = false; feedback = '${t.text('requestFailed')}\n$error'; });
-                                      }
-                                    },
-                                    icon: const Icon(Icons.workspace_premium_outlined),
-                                    label: Text(t.text('revokeVip')),
+                                      ),
+                                    ],
                                   ),
-                                  IconButton(
-                                    tooltip: t.text('deleteUser'),
-                                    onPressed: busy || userId.isEmpty ? null : () async {
-                                      final moderationReason = await _askAdminActionReason('deleteUser');
-                                      if (moderationReason == null) return;
-                                      final confirmed = await _confirmAdminUserDeletion(userId, name, email);
-                                      if (!confirmed) return;
-                                      setDialogState(() => busy = true);
-                                      try {
-                                        await client.rpc('admin_delete_user', params: {
-                                          'p_user_id': userId,
-                                          'p_reason': moderationReason,
-                                        });
-                                        activeVipMembers = await _loadAdminActiveVipMembers();
-                                        regularUsers = await _loadAdminRegularUsers();
-                                        setDialogState(() { busy = false; feedback = t.text('userDeleted'); });
-                                      } catch (error) {
-                                        setDialogState(() { busy = false; feedback = '${t.text('requestFailed')}\n$error'; });
-                                      }
-                                    },
-                                    icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                  const SizedBox(height: 12),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    children: [
+                                      FilledButton.tonalIcon(
+                                        onPressed: busy || userId.isEmpty ? null : () async {
+                                          final confirmed = await showDialog<bool>(
+                                            context: dialogContext,
+                                            builder: (confirmContext) => AlertDialog(
+                                              title: Text(t.text('revokeVip')),
+                                              content: Text(t.text('confirmRevokeVip')),
+                                              actions: [
+                                                TextButton(onPressed: () => Navigator.pop(confirmContext, false), child: Text(_formText('cancel'))),
+                                                FilledButton(onPressed: () => Navigator.pop(confirmContext, true), child: Text(t.text('revokeVip'))),
+                                              ],
+                                            ),
+                                          );
+                                          if (confirmed != true) return;
+                                          final moderationReason = await _askAdminActionReason('revokeVip');
+                                          if (moderationReason == null) return;
+                                          setDialogState(() => busy = true);
+                                          try {
+                                            await client.rpc('admin_revoke_vip_subscription', params: {
+                                              'p_user_id': userId,
+                                              'p_reason': moderationReason,
+                                            });
+                                            activeVipMembers = await _loadAdminActiveVipMembers();
+                                            regularUsers = await _loadAdminRegularUsers();
+                                            setDialogState(() { busy = false; feedback = t.text('vipRevoked'); });
+                                          } catch (error) {
+                                            setDialogState(() { busy = false; feedback = '${t.text('requestFailed')}\n$error'; });
+                                          }
+                                        },
+                                        icon: const Icon(Icons.workspace_premium_outlined),
+                                        label: Text(t.text('revokeVip')),
+                                      ),
+                                      OutlinedButton.icon(
+                                        onPressed: busy || userId.isEmpty ? null : () async {
+                                          final moderationReason = await _askAdminActionReason('deleteUser');
+                                          if (moderationReason == null) return;
+                                          final confirmed = await _confirmAdminUserDeletion(userId, name, email);
+                                          if (!confirmed) return;
+                                          setDialogState(() => busy = true);
+                                          try {
+                                            await client.rpc('admin_delete_user', params: {
+                                              'p_user_id': userId,
+                                              'p_reason': moderationReason,
+                                            });
+                                            activeVipMembers = await _loadAdminActiveVipMembers();
+                                            regularUsers = await _loadAdminRegularUsers();
+                                            setDialogState(() { busy = false; feedback = t.text('userDeleted'); });
+                                          } catch (error) {
+                                            setDialogState(() { busy = false; feedback = '${t.text('requestFailed')}\n$error'; });
+                                          }
+                                        },
+                                        icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                        label: Text(t.text('deleteUser')),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
@@ -3641,13 +3674,23 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
             }
 
             return Scaffold(
-            appBar: AppBar(title: Row(
+            appBar: AppBar(
+            toolbarHeight: _isVipSeller(listing) ? 100 : 72,
+            titleSpacing: 16,
+            title: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(_formText('messageSeller')),
+                      Text(
+                        _formText('messageSeller'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
                       Text(
                         listing.title,
                         maxLines: 1,
@@ -3655,13 +3698,10 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                         style: Theme.of(dialogContext).textTheme.bodySmall,
                       ),
                       if (_isVipSeller(listing)) ...[
-                        const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
-                            _vipBadge('vipListingBadge'),
-                          ],
+                        const SizedBox(height: 5),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: _vipBadge('vipListingBadge'),
                         ),
                       ],
                     ],
