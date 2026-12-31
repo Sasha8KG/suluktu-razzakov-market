@@ -855,8 +855,14 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     final t = AppLocalizations(widget.locale);
     try {
       requests = await _loadAdminVipRequests();
-      activeVipMembers = await _loadAdminActiveVipMembers();
       regularUsers = await _loadAdminRegularUsers();
+      try {
+        activeVipMembers = await _loadAdminActiveVipMembers();
+      } catch (error) {
+        // Keep the rest of the admin cabinet usable if the VIP-members RPC
+        // has not yet been installed in the Supabase project.
+        feedback = '${t.text('requestFailed')}\n$error';
+      }
     } catch (_) {
       feedback = t.text('requestFailed');
     }
@@ -1061,8 +1067,16 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                               setDialogState(() => busy = true);
                               try {
                                 requests = await _loadAdminVipRequests();
-                                 activeVipMembers = await _loadAdminActiveVipMembers();
-                                 regularUsers = await _loadAdminRegularUsers();
+                                regularUsers = await _loadAdminRegularUsers();
+                                try {
+                                  activeVipMembers = await _loadAdminActiveVipMembers();
+                                } catch (error) {
+                                  setDialogState(() {
+                                    busy = false;
+                                    feedback = '${t.text('requestFailed')}\n$error';
+                                  });
+                                  return;
+                                }
                                 setDialogState(() {
                                   busy = false;
                                   feedback = null;
@@ -1530,7 +1544,6 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                           spacing: 6,
                                           runSpacing: 4,
                                           children: [
-                                            _vipBadge('vipSellerBadge'),
                                             _vipBadge('vipListingBadge'),
                                           ],
                                         ),
@@ -3049,9 +3062,10 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: Text(_formText('messagesInbox')),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
           content: SizedBox(
-            width: 520,
-            height: 420,
+            width: (MediaQuery.sizeOf(dialogContext).width * 0.88).clamp(0.0, 520.0),
+            height: (MediaQuery.sizeOf(dialogContext).height * 0.58).clamp(260.0, 560.0),
             child: items.isEmpty
                 ? Center(child: Text(_formText('chatEmpty')))
                 : ListView.separated(
@@ -3073,44 +3087,71 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       final preview = latest != null && latest['sender_id'] == user.id
                           ? '$ownPrefix$previewBody'
                           : previewBody;
-                      return ListTile(
-                        leading: const CircleAvatar(child: Icon(Icons.chat_bubble_outline)),
-                        title: _isVipSeller(listing)
-                            ? Wrap(
-                                spacing: 6,
-                                runSpacing: 2,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(
-                                    listing.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  _vipBadge('vipSellerBadge'),
-                                  _vipBadge('vipListingBadge'),
-                                ],
-                              )
-                            : Text(
-                                listing.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                        subtitle: Text(preview, maxLines: 2, overflow: TextOverflow.ellipsis),
-                        trailing: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            if (latest?['created_at'] != null)
-                              Text(
-                                _formatMessageTime(latest!['created_at']),
-                                style: Theme.of(context).textTheme.labelSmall,
-                              ),
-                            const Icon(Icons.chevron_right),
-                          ],
-                        ),
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(14),
                         onTap: () {
                           Navigator.pop(dialogContext);
                           _openSellerChat(listing, existingConversationId: conversation['id'].toString());
                         },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              const CircleAvatar(
+                                radius: 22,
+                                child: Icon(Icons.chat_bubble_outline),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Row(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            listing.title,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                        if (latest?['created_at'] != null) ...[
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            _formatMessageTime(latest!['created_at']),
+                                            style: Theme.of(context).textTheme.labelSmall,
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    if (_isVipSeller(listing)) ...[
+                                      const SizedBox(height: 5),
+                                      Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: _vipBadge('vipListingBadge'),
+                                      ),
+                                    ],
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      preview,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context).textTheme.bodyMedium,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(Icons.chevron_right),
+                            ],
+                          ),
+                        ),
                       );
                     },
                   ),
@@ -3255,7 +3296,6 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                           spacing: 6,
                           runSpacing: 4,
                           children: [
-                            _vipBadge('vipSellerBadge'),
                             _vipBadge('vipListingBadge'),
                           ],
                         ),
@@ -3665,7 +3705,6 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    _vipBadge('vipSellerBadge'),
                     _vipBadge('vipListingBadge'),
                   ],
                 ),
@@ -4637,7 +4676,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                           ),
                           if (_isVipSeller(listing)) ...[
                             const SizedBox(width: 6),
-                            _vipBadge('vipSellerBadge'),
+                            _vipBadge('vipListingBadge'),
                           ],
                         ],
                       ),
