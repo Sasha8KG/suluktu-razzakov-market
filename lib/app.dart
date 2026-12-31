@@ -994,6 +994,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     if (client == null || !_isMarketplaceAdmin) return;
     final t = AppLocalizations(widget.locale);
     var loading = true;
+    var initialLoadStarted = false;
     String? error;
     var conversations = <Map<String, dynamic>>[];
     String filter = 'all';
@@ -1020,7 +1021,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
             final vip = conversation['buyer_is_vip'] == true || conversation['seller_is_vip'] == true;
             return filter == 'all' || (filter == 'vip' ? vip : !vip);
           }).toList();
-          if (loading && conversations.isEmpty && error == null) {
+          if (!initialLoadStarted) {
+            initialLoadStarted = true;
             Future.microtask(() => loadConversations(setDialogState));
           }
           return Scaffold(
