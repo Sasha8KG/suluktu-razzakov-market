@@ -11,12 +11,15 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'core/formatters/kyrgyz_phone_formatter.dart';
+import 'core/validation/profile_completion_utils.dart';
 import 'core/config/app_localizations.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/listing_photo_utils.dart';
 import 'core/utils/listing_search_utils.dart';
 import 'core/utils/vip_receipt_utils.dart';
 import 'core/utils/chat_message_utils.dart';
+import 'widgets/listing_shimmer.dart';
+import 'widgets/market_splash_screen.dart';
 
 class SuluktuMarketApp extends StatefulWidget {
   const SuluktuMarketApp({super.key});
@@ -63,9 +66,11 @@ class _SuluktuMarketAppState extends State<SuluktuMarketApp> {
       // Framework controls use English; marketplace text uses the selected language.
       locale: const Locale('en'),
       supportedLocales: const [Locale('en')],
-      home: MarketHomePage(
-        locale: _locale,
-        onLocaleChanged: _setLocale,
+      home: MarketSplashScreen(
+        child: MarketHomePage(
+          locale: _locale,
+          onLocaleChanged: _setLocale,
+        ),
       ),
     );
   }
@@ -160,7 +165,10 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
   StreamSubscription<AuthState>? _authSubscription;
   String _activeAccountKey = 'guest';
   bool _isVipActive = false;
+  final Set<String> _vipSellerIds = <String>{};
   bool _isMarketplaceAdmin = false;
+  bool _isAccountBlocked = false;
+  String _accountRestrictionReason = '';
   String _mbankPhone = '';
   String _paymentQrUrl = '';
   num _vipPrice = 1000;
@@ -189,6 +197,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       });
     }
     _loadListings();
+    unawaited(_refreshAccountAccess());
+    unawaited(_restoreHomePreferences(accountKey: _activeAccountKey));
     _refreshVipStatus();
     _refreshPaymentAndAdminState();
     _featuredAutoScrollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
@@ -223,6 +233,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     _activeAccountKey = accountKey;
     setState(() {
       _isLoading = true;
+      _categoriesExpanded = false;
+      _listingSortMode = 'newest';
       _listings.clear();
       _favoriteIds.clear();
       _favoritesOnly = false;
@@ -230,15 +242,53 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       _searchQuery = '';
       _searchController.clear();
       _isVipActive = false;
+      _vipSellerIds.clear();
       _isMarketplaceAdmin = false;
       _mbankPhone = '';
       _paymentQrUrl = '';
       _vipPrice = 1000;
       _vipUntil = null;
     });
+    await _refreshAccountAccess();
+    if (_isAccountBlocked) return;
     await _loadListings(accountKey: accountKey);
+    await _restoreHomePreferences(accountKey: accountKey);
     await _refreshVipStatus();
     await _refreshPaymentAndAdminState();
+  }
+
+  Future<void> _restoreHomePreferences({String? accountKey}) async {
+    final targetAccountKey = accountKey ?? _accountKey;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final savedSort = preferences.getString('market_home_sort_v1_$targetAccountKey');
+      final savedExpanded = preferences.getBool('market_categories_expanded_v1_$targetAccountKey');
+      if (!mounted || _activeAccountKey != targetAccountKey) return;
+      setState(() {
+        _listingSortMode = const ['newest', 'priceLow', 'priceHigh'].contains(savedSort)
+            ? savedSort!
+            : 'newest';
+        _categoriesExpanded = savedExpanded ?? false;
+      });
+    } catch (_) {
+      // Preferences are optional; keep the safe compact/newest defaults.
+    }
+  }
+
+  Future<void> _persistHomePreferences({String? accountKey}) async {
+    final targetAccountKey = accountKey ?? _accountKey;
+    final sortMode = _listingSortMode;
+    final categoriesExpanded = _categoriesExpanded;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString('market_home_sort_v1_$targetAccountKey', sortMode);
+      await preferences.setBool(
+        'market_categories_expanded_v1_$targetAccountKey',
+        categoriesExpanded,
+      );
+    } catch (_) {
+      // A preference write must never block marketplace browsing.
+    }
   }
 
   Future<void> _refreshVipStatus() async {
@@ -275,6 +325,69 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
         _vipUntil = null;
       });
     }
+  }
+
+  Future<void> _refreshVipSellerIds() async {
+    final client = _supabaseClient;
+    final sellerIds = _listings
+        .map((listing) => listing.sellerId)
+        .whereType<String>()
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList();
+    if (client == null || sellerIds.isEmpty) {
+      if (mounted && _vipSellerIds.isNotEmpty) {
+        setState(_vipSellerIds.clear);
+      }
+      return;
+    }
+    try {
+      final rows = await client.rpc(
+        'get_public_vip_seller_ids',
+        params: {'p_seller_ids': sellerIds},
+      ) as List;
+      final activeIds = rows.map((row) {
+        if (row is Map) return row['seller_id'].toString();
+        return row.toString();
+      }).where((id) => id.isNotEmpty).toSet();
+      if (!mounted) return;
+      setState(() {
+        _vipSellerIds
+          ..clear()
+          ..addAll(activeIds);
+      });
+    } catch (_) {
+      // VIP badges are optional presentation; never block listing browsing.
+    }
+  }
+
+  bool _isVipSeller(_MarketListing listing) =>
+      listing.sellerId != null && _vipSellerIds.contains(listing.sellerId);
+
+  Widget _vipBadge(String localizationKey) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF3CD),
+        border: Border.all(color: const Color(0xFFD6A32A)),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.workspace_premium, size: 13, color: Color(0xFF9A6800)),
+          const SizedBox(width: 3),
+          Text(
+            _formText(localizationKey),
+            style: const TextStyle(
+              color: Color(0xFF805500),
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _showFirstLoginLanguageGuide() async {
@@ -322,6 +435,29 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     return words[widget.locale.languageCode]![part]!;
   }
 
+
+  Future<void> _refreshAccountAccess() async {
+    final client = _supabaseClient;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) {
+      if (mounted) setState(() {
+        _isAccountBlocked = false;
+        _accountRestrictionReason = '';
+      });
+      return;
+    }
+    try {
+      final raw = await client.rpc('get_marketplace_account_status');
+      final status = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+      if (!mounted || _accountKey != user.id) return;
+      setState(() {
+        _isAccountBlocked = status['is_blocked'] == true;
+        _accountRestrictionReason = status['reason']?.toString() ?? '';
+      });
+    } catch (_) {
+      // Keep access if the optional restriction migration is not installed yet.
+    }
+  }
 
   Future<void> _refreshPaymentAndAdminState() async {
     final client = _supabaseClient;
@@ -378,6 +514,36 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     }
 
     await _refreshPaymentAndAdminState();
+
+    // Existing accounts may predate the required name and phone fields.
+    // Complete the profile before allowing a new VIP payment request.
+    final currentUser = client.auth.currentUser;
+    final metadata = currentUser?.userMetadata ?? const <String, dynamic>{};
+    final profileName = (metadata['full_name'] ?? metadata['name'] ?? '').toString().trim();
+    final profilePhone = (metadata['phone'] ?? currentUser?.phone ?? '').toString();
+    if (!ProfileCompletionUtils.isComplete(name: profileName, phone: profilePhone)) {
+      await _showProfileDialog();
+      if (!mounted) return;
+      final updatedUser = client.auth.currentUser;
+      final updatedMetadata = updatedUser?.userMetadata ?? const <String, dynamic>{};
+      final updatedName =
+          (updatedMetadata['full_name'] ?? updatedMetadata['name'] ?? '').toString().trim();
+      final updatedPhone =
+          (updatedMetadata['phone'] ?? updatedUser?.phone ?? '').toString();
+      if (!ProfileCompletionUtils.isComplete(name: updatedName, phone: updatedPhone)) {
+        final language = widget.locale.languageCode;
+        final message = language == 'ru'
+            ? 'Для VIP-заявки заполните имя и номер телефона в профиле.'
+            : language == 'uz'
+                ? 'VIP arizasi uchun profilda ism va telefon raqamini to‘ldiring.'
+                : language == 'tg'
+                    ? 'Барои дархости VIP ном ва рақами телефонро дар профил пур кунед.'
+                    : 'VIP өтүнмөсү үчүн профилге аты-жөнүңүздү жана телефон номериңизди жазыңыз.';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+        return;
+      }
+    }
+
     String requestStatus = '';
     try {
       final rows = await client
@@ -598,8 +764,121 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
   Future<List<Map<String, dynamic>>> _loadAdminVipRequests() async {
     final raw = await _supabaseClient!.rpc('admin_list_vip_payment_requests');
     if (raw is! List) return const [];
+    return raw.map((row) => Map<String, dynamic>.from(row as Map)).where((row) => row['request_status']?.toString() != 'approved').toList();
+  }
+
+  Future<List<Map<String, dynamic>>> _loadAdminActiveVipMembers() async {
+    final raw = await _supabaseClient!.rpc('admin_list_active_vip_members');
+    if (raw is! List) return const [];
     return raw.map((row) => Map<String, dynamic>.from(row as Map)).toList();
   }
+
+  Future<List<Map<String, dynamic>>> _loadAdminRegularUsers() async {
+    final raw = await _supabaseClient!.rpc('admin_list_regular_users');
+    if (raw is! List) return const [];
+    return raw.map((row) => Map<String, dynamic>.from(row as Map)).toList();
+  }
+
+  Future<String?> _askAdminActionReason(String actionKey) async {
+    final controller = TextEditingController();
+    final t = AppLocalizations(widget.locale);
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(t.text(actionKey)),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 500,
+          maxLines: 3,
+          decoration: InputDecoration(labelText: t.text('moderationReason')),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(_formText('cancel')),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (controller.text.trim().length >= 3) {
+                Navigator.pop(dialogContext, controller.text.trim());
+              }
+            },
+            child: Text(t.text('confirmAction')),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return reason;
+  }
+
+  Future<bool> _confirmAdminUserDeletion(
+    String userId,
+    String name,
+    String email,
+  ) async {
+    final t = AppLocalizations(widget.locale);
+    final identity = [name.trim(), email.trim()].where((value) => value.isNotEmpty).join('\\n');
+    return await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(t.text('deleteUser')),
+        content: Text(
+          '${identity.isEmpty ? t.text('unknownUser') : identity}\\n\\n${t.text('confirmDeleteUser')}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(_formText('cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(t.text('deleteUser')),
+          ),
+        ],
+      ),
+    ) ?? false;
+  }
+
+  Future<String?> _askUserRestrictionReason() async {
+    final controller = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(AppLocalizations(widget.locale).text('blockUser')),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 500,
+          maxLines: 3,
+          decoration: InputDecoration(labelText: AppLocalizations(widget.locale).text('restrictionReason')),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_formText('cancel'))),
+          FilledButton(
+            onPressed: () { if (controller.text.trim().length >= 3) Navigator.pop(dialogContext, controller.text.trim()); },
+            child: Text(AppLocalizations(widget.locale).text('confirmBlock')),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return reason;
+  }
+
+  Future<bool> _confirmUserUnblock() async => await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(AppLocalizations(widget.locale).text('unblockUser')),
+          content: Text(AppLocalizations(widget.locale).text('confirmUnblockUser')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(_formText('cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(AppLocalizations(widget.locale).text('unblockUser'))),
+          ],
+        ),
+      ) ?? false;
 
   Widget _adminInfoRow(IconData icon, String value) {
     return Padding(
@@ -611,6 +890,345 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
           const SizedBox(width: 8),
           Expanded(child: SelectableText(value)),
         ],
+      ),
+    );
+  }
+
+  Future<void> _showAdminModerationLog() async {
+    final client = _supabaseClient;
+    if (client == null || !_isMarketplaceAdmin) return;
+    final t = AppLocalizations(widget.locale);
+    var loading = true;
+    var started = false;
+    String? error;
+    var entries = <Map<String, dynamic>>[];
+
+    Future<void> load(void Function(void Function()) update) async {
+      update(() { loading = true; error = null; });
+      try {
+        final raw = await client.rpc('admin_list_moderation_actions');
+        entries = raw is List
+            ? raw.map((row) => Map<String, dynamic>.from(row as Map)).toList()
+            : <Map<String, dynamic>>[];
+      } catch (exception) {
+        error = exception.toString();
+      } finally {
+        update(() => loading = false);
+      }
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          if (!started) {
+            started = true;
+            Future.microtask(() => load(setDialogState));
+          }
+          return Scaffold(
+            appBar: AppBar(
+              title: Text(t.text('adminModerationLog')),
+              actions: [
+                IconButton(
+                  tooltip: t.text('refreshRequests'),
+                  onPressed: loading ? null : () => load(setDialogState),
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            body: SafeArea(
+              child: loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : error != null
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text('${t.text('requestFailed')}\n$error', textAlign: TextAlign.center),
+                          ),
+                        )
+                      : entries.isEmpty
+                          ? Center(child: Text(t.text('adminModerationLogEmpty')))
+                          : ListView.separated(
+                              padding: const EdgeInsets.all(12),
+                              itemCount: entries.length,
+                              separatorBuilder: (_, __) => const SizedBox(height: 8),
+                              itemBuilder: (context, index) {
+                                final item = entries[index];
+                                final deleted = item['action']?.toString() == 'user_deleted';
+                                final actor = item['actor_name']?.toString() ?? '';
+                                final actorEmail = item['actor_email']?.toString() ?? '';
+                                final target = item['target_name']?.toString() ?? '';
+                                final targetEmail = item['target_email']?.toString() ?? '';
+                                final reason = item['reason']?.toString() ?? '';
+                                return Card(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(14),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(
+                                              deleted ? Icons.person_remove_outlined : Icons.workspace_premium_outlined,
+                                              color: deleted ? Colors.red : Theme.of(context).colorScheme.primary,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text(
+                                                t.text(deleted ? 'auditUserDeleted' : 'auditVipRevoked'),
+                                                style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 10),
+                                        _adminInfoRow(Icons.admin_panel_settings_outlined, '${t.text('auditAdministrator')}: ${actor.isEmpty ? t.text('unknownUser') : actor}'),
+                                        if (actorEmail.isNotEmpty) _adminInfoRow(Icons.email_outlined, actorEmail),
+                                        _adminInfoRow(Icons.person_outline, '${t.text('auditTargetUser')}: ${target.isEmpty ? t.text('unknownUser') : target}'),
+                                        if (targetEmail.isNotEmpty) _adminInfoRow(Icons.alternate_email, targetEmail),
+                                        _adminInfoRow(Icons.info_outline, '${t.text('moderationReason')}: $reason'),
+                                        _adminInfoRow(Icons.schedule, _formatMessageTime(item['created_at'])),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _showAdminConversationMessages(Map<String, dynamic> conversation) async {
+    final client = _supabaseClient;
+    if (client == null || !_isMarketplaceAdmin) return;
+    final conversationId = conversation['conversation_id']?.toString() ?? '';
+    if (conversationId.isEmpty) return;
+    final t = AppLocalizations(widget.locale);
+    try {
+      final raw = await client.rpc(
+        'admin_read_marketplace_conversation',
+        params: {'p_conversation_id': conversationId},
+      );
+      final messages = raw is List
+          ? raw.map((row) => Map<String, dynamic>.from(row as Map)).toList()
+          : <Map<String, dynamic>>[];
+      if (!mounted) return;
+      final buyerId = conversation['buyer_id']?.toString() ?? '';
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => Scaffold(
+          appBar: AppBar(
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  conversation['listing_title']?.toString().isNotEmpty == true
+                      ? conversation['listing_title'].toString()
+                      : t.text('adminConversations'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  '${conversation['buyer_name'] ?? ''} ↔ ${conversation['seller_name'] ?? ''}',
+                  style: Theme.of(dialogContext).textTheme.labelSmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          body: SafeArea(
+            child: messages.isEmpty
+                ? Center(child: Text(_formText('chatEmpty')))
+                : ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+                    itemCount: messages.length,
+                    itemBuilder: (context, index) {
+                      final message = messages[index];
+                      final fromBuyer = message['sender_id']?.toString() == buyerId;
+                      final sender = message['sender_name']?.toString() ?? '';
+                      return Align(
+                        alignment: fromBuyer ? Alignment.centerLeft : Alignment.centerRight,
+                        child: Container(
+                          constraints: BoxConstraints(
+                            maxWidth: ChatMessageUtils.bubbleMaxWidth(MediaQuery.sizeOf(context).width),
+                          ),
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: fromBuyer
+                                ? Theme.of(context).colorScheme.surfaceContainerHighest
+                                : Theme.of(context).colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(sender, style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
+                              const SizedBox(height: 4),
+                              SelectableText(message['body']?.toString() ?? ''),
+                              const SizedBox(height: 4),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  _formatMessageTime(message['created_at']),
+                                  style: Theme.of(context).textTheme.labelSmall,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${t.text('requestFailed')}\n$error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _showAdminConversations() async {
+    final client = _supabaseClient;
+    if (client == null || !_isMarketplaceAdmin) return;
+    final t = AppLocalizations(widget.locale);
+    var loading = true;
+    var initialLoadStarted = false;
+    String? error;
+    var conversations = <Map<String, dynamic>>[];
+    String filter = 'all';
+
+    Future<void> loadConversations(void Function(void Function()) update) async {
+      update(() { loading = true; error = null; });
+      try {
+        final raw = await client.rpc('admin_list_marketplace_conversations');
+        conversations = raw is List
+            ? raw.map((row) => Map<String, dynamic>.from(row as Map)).toList()
+            : <Map<String, dynamic>>[];
+      } catch (exception) {
+        error = exception.toString();
+      } finally {
+        update(() => loading = false);
+      }
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          final visible = conversations.where((conversation) {
+            final vip = conversation['buyer_is_vip'] == true || conversation['seller_is_vip'] == true;
+            return filter == 'all' || (filter == 'vip' ? vip : !vip);
+          }).toList();
+          if (!initialLoadStarted) {
+            initialLoadStarted = true;
+            Future.microtask(() => loadConversations(setDialogState));
+          }
+          return Scaffold(
+            appBar: AppBar(
+              title: Text(t.text('adminConversations')),
+              actions: [
+                IconButton(
+                  tooltip: t.text('refreshRequests'),
+                  onPressed: loading ? null : () => loadConversations(setDialogState),
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            body: SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                    child: SegmentedButton<String>(
+                      segments: [
+                        ButtonSegment(value: 'all', label: Text(t.text('allConversations'))),
+                        ButtonSegment(value: 'regular', label: Text(t.text('regularConversations'))),
+                        ButtonSegment(value: 'vip', label: Text(t.text('vipConversations'))),
+                      ],
+                      selected: {filter},
+                      onSelectionChanged: loading
+                          ? null
+                          : (selection) => setDialogState(() => filter = selection.first),
+                    ),
+                  ),
+                  if (loading) const LinearProgressIndicator(),
+                  if (error != null)
+                    Expanded(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text('${t.text('requestFailed')}\n$error', textAlign: TextAlign.center),
+                        ),
+                      ),
+                    )
+                  else if (!loading && visible.isEmpty)
+                    Expanded(child: Center(child: Text(t.text('noConversations'))))
+                  else
+                    Expanded(
+                      child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                        itemCount: visible.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 6),
+                        itemBuilder: (context, index) {
+                          final item = visible[index];
+                          final buyerVip = item['buyer_is_vip'] == true;
+                          final sellerVip = item['seller_is_vip'] == true;
+                          final vip = buyerVip || sellerVip;
+                          final buyerName = item['buyer_name']?.toString() ?? '';
+                          final sellerName = item['seller_name']?.toString() ?? '';
+                          final last = item['last_message']?.toString() ?? '';
+                          return Card(
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                              leading: CircleAvatar(
+                                child: Icon(vip ? Icons.workspace_premium_outlined : Icons.forum_outlined),
+                              ),
+                              title: Text(
+                                item['listing_title']?.toString().isNotEmpty == true
+                                    ? item['listing_title'].toString()
+                                    : t.text('adminConversations'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SizedBox(height: 3),
+                                  Text('${t.text('buyerLabel')}: $buyerName${buyerVip ? ' • VIP' : ''}'),
+                                  Text('${t.text('sellerLabel')}: $sellerName${sellerVip ? ' • VIP' : ''}'),
+                                  if (last.isNotEmpty) ...[
+                                    const SizedBox(height: 4),
+                                    Text(last, maxLines: 2, overflow: TextOverflow.ellipsis),
+                                  ],
+                                  if (item['last_message_at'] != null)
+                                    Text(
+                                      _formatMessageTime(item['last_message_at']),
+                                      style: Theme.of(context).textTheme.labelSmall,
+                                    ),
+                                ],
+                              ),
+                              isThreeLine: true,
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () => _showAdminConversationMessages(item),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -632,11 +1250,21 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     final priceController = TextEditingController(text: _vipPrice.toString());
     var qrUrl = _paymentQrUrl;
     var requests = <Map<String, dynamic>>[];
+    var activeVipMembers = <Map<String, dynamic>>[];
+    var regularUsers = <Map<String, dynamic>>[];
     var busy = false;
     String? feedback;
     final t = AppLocalizations(widget.locale);
     try {
       requests = await _loadAdminVipRequests();
+      regularUsers = await _loadAdminRegularUsers();
+      try {
+        activeVipMembers = await _loadAdminActiveVipMembers();
+      } catch (error) {
+        // Keep the rest of the admin cabinet usable if the VIP-members RPC
+        // has not yet been installed in the Supabase project.
+        feedback = '${t.text('requestFailed')}\n$error';
+      }
     } catch (_) {
       feedback = t.text('requestFailed');
     }
@@ -650,14 +1278,37 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
+          insetPadding: EdgeInsets.zero,
+          constraints: BoxConstraints.tight(MediaQuery.sizeOf(dialogContext)),
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
           scrollable: true,
           title: Text(t.text('dispatcherCabinet')),
           content: SizedBox(
-            width: 620,
+            width: double.infinity,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Card(
+                  child: ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.history)),
+                    title: Text(t.text('adminModerationLog')),
+                    subtitle: Text(t.text('adminModerationLogHint')),
+                    trailing: const Icon(Icons.open_in_new),
+                    onTap: busy ? null : _showAdminModerationLog,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  child: ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.forum_outlined)),
+                    title: Text(t.text('adminConversations')),
+                    subtitle: Text(t.text('adminConversationsHint')),
+                    trailing: const Icon(Icons.open_in_new),
+                    onTap: busy ? null : _showAdminConversations,
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Text(t.text('paymentSettings'),
                     style: Theme.of(dialogContext).textTheme.titleMedium),
                 const SizedBox(height: 8),
@@ -838,6 +1489,16 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                               setDialogState(() => busy = true);
                               try {
                                 requests = await _loadAdminVipRequests();
+                                regularUsers = await _loadAdminRegularUsers();
+                                try {
+                                  activeVipMembers = await _loadAdminActiveVipMembers();
+                                } catch (error) {
+                                  setDialogState(() {
+                                    busy = false;
+                                    feedback = '${t.text('requestFailed')}\n$error';
+                                  });
+                                  return;
+                                }
                                 setDialogState(() {
                                   busy = false;
                                   feedback = null;
@@ -969,6 +1630,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                                 params: {'p_request_id': requestId},
                                               );
                                               requests = await _loadAdminVipRequests();
+                                               activeVipMembers = await _loadAdminActiveVipMembers();
+                                               regularUsers = await _loadAdminRegularUsers();
                                               setDialogState(() {
                                                 busy = false;
                                                 feedback = t.text('requestApproved');
@@ -1019,6 +1682,209 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       ),
                     );
                   }),
+                const Divider(height: 28),
+                ExpansionTile(
+                  initiallyExpanded: true,
+                  leading: const Icon(Icons.workspace_premium_outlined),
+                  title: Text('${t.text('activeVipMembers')} (${activeVipMembers.length})'),
+                  children: activeVipMembers.isEmpty
+                      ? [ListTile(title: Text(t.text('noActiveVipMembers')))]
+                      : activeVipMembers.map((member) {
+                          final userId = member['user_id']?.toString() ?? '';
+                          final name = member['full_name']?.toString().trim() ?? '';
+                          final email = member['email']?.toString().trim() ?? '';
+                          final phone = member['phone']?.toString().trim() ?? '';
+                          final until = DateTime.tryParse(member['vip_until']?.toString() ?? '');
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const CircleAvatar(
+                                        child: Icon(Icons.workspace_premium, color: Color(0xFFB88719)),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              name.isEmpty ? t.text('unknownUser') : name,
+                                              style: Theme.of(dialogContext).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                                              softWrap: true,
+                                            ),
+                                            if (email.isNotEmpty) ...[
+                                              const SizedBox(height: 4),
+                                              SelectableText(email),
+                                            ],
+                                            if (phone.isNotEmpty) ...[
+                                              const SizedBox(height: 3),
+                                              SelectableText(phone),
+                                            ],
+                                            if (until != null) ...[
+                                              const SizedBox(height: 3),
+                                              Text('${t.text('vipUntil')}: ${_formatDate(until)}'),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    children: [
+                                      FilledButton.tonalIcon(
+                                        onPressed: busy || userId.isEmpty ? null : () async {
+                                          final confirmed = await showDialog<bool>(
+                                            context: dialogContext,
+                                            builder: (confirmContext) => AlertDialog(
+                                              title: Text(t.text('revokeVip')),
+                                              content: Text(t.text('confirmRevokeVip')),
+                                              actions: [
+                                                TextButton(onPressed: () => Navigator.pop(confirmContext, false), child: Text(_formText('cancel'))),
+                                                FilledButton(onPressed: () => Navigator.pop(confirmContext, true), child: Text(t.text('revokeVip'))),
+                                              ],
+                                            ),
+                                          );
+                                          if (confirmed != true) return;
+                                          final moderationReason = await _askAdminActionReason('revokeVip');
+                                          if (moderationReason == null) return;
+                                          setDialogState(() => busy = true);
+                                          try {
+                                            await client.rpc('admin_revoke_vip_subscription', params: {
+                                              'p_user_id': userId,
+                                              'p_reason': moderationReason,
+                                            });
+                                            activeVipMembers = await _loadAdminActiveVipMembers();
+                                            regularUsers = await _loadAdminRegularUsers();
+                                            setDialogState(() { busy = false; feedback = t.text('vipRevoked'); });
+                                          } catch (error) {
+                                            setDialogState(() { busy = false; feedback = '${t.text('requestFailed')}\n$error'; });
+                                          }
+                                        },
+                                        icon: const Icon(Icons.workspace_premium_outlined),
+                                        label: Text(t.text('revokeVip')),
+                                      ),
+                                      OutlinedButton.icon(
+                                        onPressed: busy || userId.isEmpty ? null : () async {
+                                          final moderationReason = await _askAdminActionReason('deleteUser');
+                                          if (moderationReason == null) return;
+                                          final confirmed = await _confirmAdminUserDeletion(userId, name, email);
+                                          if (!confirmed) return;
+                                          setDialogState(() => busy = true);
+                                          try {
+                                            await client.rpc('admin_delete_user', params: {
+                                              'p_user_id': userId,
+                                              'p_reason': moderationReason,
+                                            });
+                                            activeVipMembers = await _loadAdminActiveVipMembers();
+                                            regularUsers = await _loadAdminRegularUsers();
+                                            setDialogState(() { busy = false; feedback = t.text('userDeleted'); });
+                                          } catch (error) {
+                                            setDialogState(() { busy = false; feedback = '${t.text('requestFailed')}\n$error'; });
+                                          }
+                                        },
+                                        icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                        label: Text(t.text('deleteUser')),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                ),
+                const Divider(height: 12),
+                ExpansionTile(
+                  leading: const Icon(Icons.people_alt_outlined),
+                  title: Text('${t.text('regularUsers')} (${regularUsers.length})'),
+                  children: regularUsers.isEmpty
+                      ? [ListTile(title: Text(t.text('noRegularUsers')))]
+                      : regularUsers.map((member) {
+                          final userId = member['user_id']?.toString() ?? '';
+                          final name = member['full_name']?.toString().trim() ?? '';
+                          final email = member['email']?.toString().trim() ?? '';
+                          final phone = member['phone']?.toString().trim() ?? '';
+                          final blocked = member['is_blocked'] == true;
+                          final reason = member['restriction_reason']?.toString().trim() ?? '';
+                          final created = DateTime.tryParse(member['created_at']?.toString() ?? '');
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              isThreeLine: true,
+                              leading: CircleAvatar(child: Icon(blocked ? Icons.block : Icons.person_outline)),
+                              title: Text(name.isEmpty ? t.text('unknownUser') : name),
+                              subtitle: Text([
+                                if (email.isNotEmpty) email,
+                                if (phone.isNotEmpty) phone,
+                                if (created != null) '${t.text('registeredAt')}: ${_formatDate(created)}',
+                                if (blocked) '${t.text('blockedStatus')}: $reason',
+                              ].join('\n')),
+                              trailing: Wrap(
+                                spacing: 2,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  TextButton(
+                                    onPressed: busy || userId.isEmpty ? null : () async {
+                                      String? restrictionReason;
+                                      if (!blocked) {
+                                        restrictionReason = await _askUserRestrictionReason();
+                                        if (restrictionReason == null || restrictionReason.trim().length < 3) return;
+                                      } else if (!await _confirmUserUnblock()) {
+                                        return;
+                                      }
+                                      setDialogState(() => busy = true);
+                                      try {
+                                        await client.rpc('admin_set_user_access', params: {
+                                          'p_user_id': userId,
+                                          'p_blocked': !blocked,
+                                          'p_reason': restrictionReason ?? '',
+                                        });
+                                        regularUsers = await _loadAdminRegularUsers();
+                                        setDialogState(() { busy = false; feedback = t.text(blocked ? 'userUnblocked' : 'userBlocked'); });
+                                      } catch (error) {
+                                        setDialogState(() { busy = false; feedback = '${t.text('requestFailed')}\n$error'; });
+                                      }
+                                    },
+                                    child: Text(t.text(blocked ? 'unblockUser' : 'blockUser')),
+                                  ),
+                                  IconButton(
+                                    tooltip: t.text('deleteUser'),
+                                    onPressed: busy || userId.isEmpty ? null : () async {
+                                      final moderationReason = await _askAdminActionReason('deleteUser');
+                                      if (moderationReason == null) return;
+                                      final confirmed = await _confirmAdminUserDeletion(userId, name, email);
+                                      if (!confirmed) return;
+                                      setDialogState(() => busy = true);
+                                      try {
+                                        await client.rpc('admin_delete_user', params: {
+                                          'p_user_id': userId,
+                                          'p_reason': moderationReason,
+                                        });
+                                        activeVipMembers = await _loadAdminActiveVipMembers();
+                                        regularUsers = await _loadAdminRegularUsers();
+                                        setDialogState(() { busy = false; feedback = t.text('userDeleted'); });
+                                      } catch (error) {
+                                        setDialogState(() { busy = false; feedback = '${t.text('requestFailed')}\n$error'; });
+                                      }
+                                    },
+                                    icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                ),
               ],
             ),
           ),
@@ -1151,7 +2017,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                           height: 76,
                                           cacheWidth: 228,
                                           cacheHeight: 228,
-                                          fit: BoxFit.cover,
+                                          fit: BoxFit.contain,
                                           loadingBuilder: (context, child, progress) =>
                                               progress == null
                                                   ? child
@@ -1188,9 +2054,19 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                         overflow: TextOverflow.ellipsis,
                                         style: Theme.of(context).textTheme.titleMedium,
                                       ),
+                                      if (_isVipSeller(listing)) ...[
+                                        const SizedBox(height: 5),
+                                        Wrap(
+                                          spacing: 6,
+                                          runSpacing: 4,
+                                          children: [
+                                            _vipBadge('vipListingBadge'),
+                                          ],
+                                        ),
+                                      ],
                                       const SizedBox(height: 5),
                                       Text(
-                                        '${listing.price} ${listing.currency}',
+                                        '${ListingSearchUtils.formatPrice(listing.price)} ${listing.currency}',
                                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                           fontWeight: FontWeight.bold,
                                           color: Theme.of(context).colorScheme.primary,
@@ -1330,6 +2206,9 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       if (mounted && requestedAccountKey == _accountKey) {
         setState(() => _isLoading = false);
       }
+    }
+    if (mounted && requestedAccountKey == _accountKey) {
+      await _refreshVipSellerIds();
     }
   }
 
@@ -1534,8 +2413,15 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                 TextField(
                   controller: phoneController,
                   keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.telephoneNumber],
+                  maxLength: 16,
                   inputFormatters: const [KyrgyzPhoneFormatter()],
-                  decoration: InputDecoration(labelText: phoneLabel),
+                  decoration: InputDecoration(
+                    labelText: phoneLabel,
+                    counterText: '',
+                    hintText: '+996 555 123 456',
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Align(
@@ -1563,7 +2449,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               onPressed: busy ? null : () async {
                 final fullName = nameController.text.trim();
                 final phone = KyrgyzPhoneFormatter.format(phoneController.text);
-                if (fullName.isEmpty || KyrgyzPhoneFormatter.subscriberDigits(phone).length != 9) {
+                if (!ProfileCompletionUtils.isComplete(name: fullName, phone: phone)) {
                   setDialogState(() => feedback = lang == 'ru'
                       ? 'Заполните имя и номер телефона.'
                       : lang == 'uz' ? 'Ism va telefon raqamini kiriting.'
@@ -1695,6 +2581,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _isAppActive = state == AppLifecycleState.resumed;
+    if (_isAppActive) unawaited(_refreshAccountAccess());
     if (!_isAppActive) _isFeaturedUserScrolling = false;
     if (!_isAppActive && _featuredScrollController.hasClients) {
       _featuredScrollController.jumpTo(_featuredScrollController.offset);
@@ -1720,6 +2607,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     const values = {
       'ky': {
         'title': 'Аталышы',
+        'home': 'Башкы бет',
+        'more': 'Дагы',
         'price': 'Баасы',
         'currency': 'Валюта',
         'cabinet': 'Менин жарыяларым',
@@ -1740,11 +2629,15 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       'deleted': 'Жарыя өчүрүлдү',
       'favorites': 'Тандалгандар',
       'noFavorites': 'Тандалган жарыялар азырынча жок.',
+        'vipSellerBadge': 'VIP сатуучу',
+        'vipListingBadge': 'VIP жарыя',
         'noFavoriteMatches': 'Тандалган жарыялар учурдагы издөө же чыпкаларга туура келбейт.',
       'sellerPhone': 'Сатуучунун телефону', 'invalidPhone': 'Телефон номерин туура жазыңыз', 'sellerContact': 'Сатуучу менен байланышуу', 'noSellerPhone': 'Сатуучу телефон номерин көрсөткөн эмес.', 'copyPhone': 'Номерди көчүрүү', 'phoneCopied': 'Телефон номери көчүрүлдү', 'callSeller': 'Чалуу', 'publishedAt': 'Жарыяланган күнү', 'tapPhoto': 'Сүрөттү чоңойтуу үчүн басыңыз', 'photoPrevious': 'Мурунку сүрөт', 'photoNext': 'Кийинки сүрөт', 'photoClose': 'Жабуу', 'photoUnavailable': 'Сүрөттү жүктөө мүмкүн болгон жок', 'photoPosition': 'Сүрөт', 'noDescription': 'Сүрөттөмө берилген эмес.', 'contactOpenError': 'Байланыш колдонмосун ачуу мүмкүн болгон жок.', 'registeredPhoneOnly': 'Бул талаада каттоодо көрсөткөн өз номериңиз колдонулат.', 'phoneWillSync': 'Бул жарыядагы эски номер профилиңиздеги номерден айырмаланат. Сактаганда профилдеги номер колдонулат.', 'profilePhoneMissing': 'Адегенде профилде Кыргызстан номерин сактаңыз.', 'legalTerms': 'Мен жарыялоо эрежелерине макулмун.', 'legalTermsDetail': 'Мыйзамсыз товарларды сатпайм. Мыйзам бузулган учурда Кыргыз Республикасынын мыйзамдары боюнча жеке жоопкерчилик тартам.', 'acceptTermsRequired': 'Жарыяны жарыялоо үчүн шарттарга макул болуңуз.', 'featuredListings': 'Актуалдуу жарыялар', 'noFeaturedListings': 'Азырынча актуалдуу жарыялар жок.', 'categoriesExpand': 'Дагы категориялар', 'categoriesCollapse': 'Жыйноо', 'messagesInbox': 'Билдирүүлөр', 'messageSeller': 'Жеке билдирүү', 'sellerRating': 'Сатуучунун рейтинги', 'responseTime': 'Орточо жооп берүү убактысы', 'sendMessage': 'Жөнөтүү', 'messageHint': 'Билдирүү жазыңыз', 'chatEmpty': 'Азырынча билдирүү жок.', 'rateSeller': 'Жооп берүү ылдамдыгын баалаңыз', 'ratingSaved': 'Баалооңуз сакталды.', 'signInToMessage': 'Сатуучуга жазуу үчүн аккаунтка кириңиз.', 'cannotMessageSelf': 'Өз жарыяңызга билдирүү жаза албайсыз.', 'responseUnknown': 'Жооп берүү убактысы азырынча белгисиз.', 'listingSubjectChanged': 'Жарыянын темасын өзгөртүүгө болбойт. Башка товарды сатуу үчүн жаңы жарыя түзүңүз.'
       },
       'ru': {
         'title': 'Название',
+        'home': 'Главная',
+        'more': 'Ещё',
         'price': 'Цена',
         'currency': 'Валюта',
         'cabinet': 'Мои объявления',
@@ -1765,11 +2658,15 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       'deleted': 'Объявление удалено',
       'favorites': 'Избранное',
       'noFavorites': 'В избранном пока нет объявлений.',
+        'vipSellerBadge': 'VIP-продавец',
+        'vipListingBadge': 'VIP-объявление',
         'noFavoriteMatches': 'Избранные объявления не подходят под текущий поиск или фильтры.',
       'sellerPhone': 'Телефон продавца', 'invalidPhone': 'Введите корректный номер телефона', 'sellerContact': 'Связаться с продавцом', 'noSellerPhone': 'Продавец не указал номер телефона.', 'copyPhone': 'Копировать номер', 'phoneCopied': 'Номер телефона скопирован', 'callSeller': 'Позвонить', 'publishedAt': 'Дата публикации', 'tapPhoto': 'Нажмите на фото, чтобы увеличить', 'photoPrevious': 'Предыдущее фото', 'photoNext': 'Следующее фото', 'photoClose': 'Закрыть', 'photoUnavailable': 'Не удалось загрузить фотографию', 'photoPosition': 'Фото', 'noDescription': 'Описание не указано.', 'contactOpenError': 'Не удалось открыть приложение для связи.', 'registeredPhoneOnly': 'Здесь используется только номер, указанный при регистрации.', 'phoneWillSync': 'Номер в объявлении отличается от номера в профиле. При сохранении будет использован номер из профиля.', 'profilePhoneMissing': 'Сначала сохраните номер Кыргызстана в профиле.', 'legalTerms': 'Я согласен с условиями публикации.', 'legalTermsDetail': 'Я не буду продавать запрещённые товары. За нарушение закона несу личную ответственность по законодательству Кыргызской Республики.', 'acceptTermsRequired': 'Для публикации необходимо согласиться с условиями.', 'featuredListings': 'Актуальные объявления', 'noFeaturedListings': 'Пока нет актуальных объявлений.', 'categoriesExpand': 'Все категории', 'categoriesCollapse': 'Свернуть', 'messagesInbox': 'Сообщения', 'messageSeller': 'Написать в личку', 'sellerRating': 'Рейтинг продавца', 'responseTime': 'Среднее время ответа', 'sendMessage': 'Отправить', 'messageHint': 'Напишите сообщение', 'chatEmpty': 'Сообщений пока нет.', 'rateSeller': 'Оцените скорость ответа', 'ratingSaved': 'Ваша оценка сохранена.', 'signInToMessage': 'Войдите в аккаунт, чтобы написать продавцу.', 'cannotMessageSelf': 'Нельзя написать самому себе.', 'responseUnknown': 'Время ответа пока неизвестно.', 'listingSubjectChanged': 'Нельзя менять предмет продажи в уже опубликованном объявлении. Для другого товара или недвижимости создайте новое объявление.'
       },
       'uz': {
         'title': 'Nomi',
+        'home': 'Bosh sahifa',
+        'more': 'Yana',
         'price': 'Narx',
         'currency': 'Valyuta',
         'cabinet': 'Mening e’lonlarim',
@@ -1790,11 +2687,15 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       'deleted': 'E’lon o‘chirildi',
       'favorites': 'Saralanganlar',
       'noFavorites': 'Hozircha saralangan e’lonlar yo‘q.',
+        'vipSellerBadge': 'VIP sotuvchi',
+        'vipListingBadge': 'VIP e’lon',
         'noFavoriteMatches': 'Saralangan e’lonlar joriy qidiruv yoki filtrlarga mos kelmadi.',
       'sellerPhone': 'Sotuvchining telefoni', 'invalidPhone': 'Telefon raqamini to‘g‘ri kiriting', 'sellerContact': 'Sotuvchi bilan bog‘lanish', 'noSellerPhone': 'Sotuvchi telefon raqamini ko‘rsatmagan.', 'copyPhone': 'Raqamni nusxalash', 'phoneCopied': 'Telefon raqami nusxalandi', 'callSeller': 'Qo‘ng‘iroq qilish', 'publishedAt': 'E’lon sanasi', 'tapPhoto': 'Kattalashtirish uchun rasmni bosing', 'photoPrevious': 'Oldingi rasm', 'photoNext': 'Keyingi rasm', 'photoClose': 'Yopish', 'photoUnavailable': 'Rasmni yuklab bo‘lmadi', 'photoPosition': 'Rasm', 'noDescription': 'Tavsif kiritilmagan.', 'contactOpenError': 'Aloqa ilovasini ochib bo‘lmadi.', 'registeredPhoneOnly': 'Bu yerda faqat ro‘yxatdan o‘tishda ko‘rsatilgan raqamingiz ishlatiladi.', 'phoneWillSync': 'E’londagi eski raqam profilingizdagi raqamdan farq qiladi. Saqlashda profildagi raqam ishlatiladi.', 'profilePhoneMissing': 'Avval profilda Qirg‘iziston raqamini saqlang.', 'legalTerms': 'E’lon joylash shartlariga roziman.', 'legalTermsDetail': 'Taqiqlangan mahsulotlarni sotmayman. Qonun buzilgan taqdirda Qirg‘iz Respublikasi qonunlariga muvofiq shaxsan javob beraman.', 'acceptTermsRequired': 'E’lon joylash uchun shartlarga rozilik bering.', 'featuredListings': 'Dolzarb e’lonlar', 'noFeaturedListings': 'Hozircha dolzarb e’lonlar yo‘q.', 'categoriesExpand': 'Barcha kategoriyalar', 'categoriesCollapse': 'Yig‘ish', 'messagesInbox': 'Xabarlar', 'messageSeller': 'Shaxsiy xabar', 'sellerRating': 'Sotuvchi reytingi', 'responseTime': 'O‘rtacha javob vaqti', 'sendMessage': 'Yuborish', 'messageHint': 'Xabar yozing', 'chatEmpty': 'Hozircha xabar yo‘q.', 'rateSeller': 'Javob tezligini baholang', 'ratingSaved': 'Bahoyingiz saqlandi.', 'signInToMessage': 'Sotuvchiga yozish uchun hisobga kiring.', 'cannotMessageSelf': 'O‘zingizga xabar yubora olmaysiz.', 'responseUnknown': 'Javob vaqti hozircha noma’lum.', 'listingSubjectChanged': 'Joylangan e’londagi sotilayotgan mahsulotni o‘zgartirib bo‘lmaydi. Boshqa mahsulot yoki uy-joy uchun yangi e’lon yarating.'
       },
       'tg': {
         'title': 'Ном',
+        'home': 'Асосӣ',
+        'more': 'Бештар',
         'price': 'Нарх',
         'currency': 'Асъор',
         'cabinet': 'Эълонҳои ман',
@@ -1815,6 +2716,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       'deleted': 'Эълон нест карда шуд',
       'favorites': 'Маҳбубҳо',
       'noFavorites': 'Ҳоло эълони маҳбуб нест.',
+        'vipSellerBadge': 'Фурӯшандаи VIP',
+        'vipListingBadge': 'Эълони VIP',
         'noFavoriteMatches': 'Эълонҳои маҳбуб ба ҷустуҷӯ ё филтрҳои ҷорӣ мувофиқат намекунанд.',
       'sellerPhone': 'Телефони фурӯшанда', 'invalidPhone': 'Рақами телефонро дуруст ворид кунед', 'sellerContact': 'Тамос бо фурӯшанда', 'noSellerPhone': 'Фурӯшанда рақами телефонро нишон надодааст.', 'copyPhone': 'Нусхабардории рақам', 'phoneCopied': 'Рақами телефон нусхабардорӣ шуд', 'callSeller': 'Занг задан', 'publishedAt': 'Санаи нашр', 'tapPhoto': 'Барои калон кардан ба сурат пахш кунед', 'photoPrevious': 'Сурати қаблӣ', 'photoNext': 'Сурати навбатӣ', 'photoClose': 'Пӯшидан', 'photoUnavailable': 'Суратро бор кардан нашуд', 'photoPosition': 'Сурат', 'noDescription': 'Тавсиф нишон дода нашудааст.', 'contactOpenError': 'Кушодани барномаи тамос имкон нашуд.', 'registeredPhoneOnly': 'Дар ин майдон танҳо рақами ҳангоми бақайдгирӣ воридшуда истифода мешавад.', 'phoneWillSync': 'Рақами кӯҳнаи эълон аз рақами профил фарқ мекунад. Ҳангоми захира рақами профил истифода мешавад.', 'profilePhoneMissing': 'Аввал рақами Қирғизистонро дар профил захира кунед.', 'legalTerms': 'Ман ба шартҳои нашр розӣ ҳастам.', 'legalTermsDetail': 'Моли ғайриқонунӣ намефурӯшам. Дар сурати вайрон кардани қонун тибқи қонунгузории Ҷумҳурии Қирғизистон шахсан ҷавобгар мешавам.', 'acceptTermsRequired': 'Барои нашр ба шартҳо розӣ шавед.', 'featuredListings': 'Эълонҳои муҳим', 'noFeaturedListings': 'Ҳоло эълони муҳим нест.', 'categoriesExpand': 'Ҳамаи категорияҳо', 'categoriesCollapse': 'Пинҳон кардан', 'messagesInbox': 'Паёмҳо', 'messageSeller': 'Паёми шахсӣ', 'sellerRating': 'Рейтинги фурӯшанда', 'responseTime': 'Вақти миёнаи ҷавоб', 'sendMessage': 'Фиристодан', 'messageHint': 'Паём нависед', 'chatEmpty': 'Ҳоло паём нест.', 'rateSeller': 'Суръати ҷавобро баҳогузорӣ кунед', 'ratingSaved': 'Баҳои шумо захира шуд.', 'signInToMessage': 'Барои навиштан ба фурӯшанда ворид шавед.', 'cannotMessageSelf': 'Ба худ паём фиристода наметавонед.', 'responseUnknown': 'Вақти ҷавоб ҳоло маълум нест.', 'listingSubjectChanged': 'Мавзӯи фурӯшро дар эълони нашршуда иваз кардан мумкин нест. Барои моли дигар ё амволи ғайриманқул эълони нав созед.'
       },
@@ -1896,31 +2799,50 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       return matchesText || matchesPhone;
     }).toList();
 
-    if (_listingSortMode == 'newest') {
-      filtered.sort(_compareListingDates);
-      return filtered;
-    }
+    filtered.sort((a, b) {
+      if (query.isNotEmpty) {
+        final aScore = ListingSearchUtils.relevanceScore(
+          query,
+          title: a.title,
+          description: a.description,
+          category: localizedCategory.text(a.category),
+          phone: a.sellerPhone,
+        );
+        final bScore = ListingSearchUtils.relevanceScore(
+          query,
+          title: b.title,
+          description: b.description,
+          category: localizedCategory.text(b.category),
+          phone: b.sellerPhone,
+        );
+        final relevanceComparison = bScore.compareTo(aScore);
+        if (relevanceComparison != 0) return relevanceComparison;
+      }
+      return _compareListingsBySelectedSort(a, b);
+    });
+    return filtered;
+  }
+
+  int _compareListingsBySelectedSort(_MarketListing a, _MarketListing b) {
+    if (_listingSortMode == 'newest') return _compareListingDates(a, b);
 
     // Prices in KGS and USD are grouped separately; they are never compared
     // as if the two currencies had the same value.
-    filtered.sort((a, b) {
-      final currencyComparison = ListingSearchUtils.currencyGroup(a.currency)
-          .compareTo(ListingSearchUtils.currencyGroup(b.currency));
-      if (currencyComparison != 0) return currencyComparison;
+    final currencyComparison = ListingSearchUtils.currencyGroup(a.currency)
+        .compareTo(ListingSearchUtils.currencyGroup(b.currency));
+    if (currencyComparison != 0) return currencyComparison;
 
-      final aPrice = ListingSearchUtils.parsePrice(a.price);
-      final bPrice = ListingSearchUtils.parsePrice(b.price);
-      if (aPrice == null && bPrice != null) return 1;
-      if (aPrice != null && bPrice == null) return -1;
-      if (aPrice != null && bPrice != null) {
-        final comparison = aPrice.compareTo(bPrice);
-        if (comparison != 0) {
-          return _listingSortMode == 'priceHigh' ? -comparison : comparison;
-        }
+    final aPrice = ListingSearchUtils.parsePrice(a.price);
+    final bPrice = ListingSearchUtils.parsePrice(b.price);
+    if (aPrice == null && bPrice != null) return 1;
+    if (aPrice != null && bPrice == null) return -1;
+    if (aPrice != null && bPrice != null) {
+      final comparison = aPrice.compareTo(bPrice);
+      if (comparison != 0) {
+        return _listingSortMode == 'priceHigh' ? -comparison : comparison;
       }
-      return _compareListingDates(a, b);
-    });
-    return filtered;
+    }
+    return _compareListingDates(a, b);
   }
 
   int _compareListingDates(_MarketListing a, _MarketListing b) {
@@ -2033,6 +2955,9 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
+          insetPadding: EdgeInsets.zero,
+          constraints: BoxConstraints.tight(MediaQuery.sizeOf(context)),
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
           title: Text(existing == null
               ? widget.locale.languageCode == 'ru'
                   ? 'Новое объявление'
@@ -2043,7 +2968,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                           : 'Жаңы жарыя'
               : _formText('edit')),
           content: SizedBox(
-            width: 420,
+            width: double.infinity,
             child: Form(
               key: formKey,
               child: SingleChildScrollView(
@@ -2098,7 +3023,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                 height: 76,
                                 cacheWidth: 228,
                                 cacheHeight: 228,
-                                fit: BoxFit.cover,
+                                fit: BoxFit.contain,
                                 loadingBuilder: (context, child, progress) =>
                                     progress == null
                                         ? child
@@ -2133,7 +3058,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                           children: [
                             ClipRRect(
                               borderRadius: BorderRadius.circular(8),
-                              child: Image.file(File(photo.path), width: 76, height: 76, fit: BoxFit.cover),
+                              child: Image.file(File(photo.path), width: 76, height: 76, fit: BoxFit.contain),
                             ),
                             Positioned(
                               right: 0,
@@ -2156,9 +3081,11 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                               final remaining = photoLimit - retainedPhotoUrls.length - selectedPhotos.length;
                               final picked = await ImagePicker().pickMultiImage(
                                 limit: remaining,
-                                imageQuality: 75,
-                                maxWidth: 1600,
-                                maxHeight: 1600,
+                                // Keep the source orientation and aspect ratio; these are
+                                // maximum bounds, not a forced square crop.
+                                imageQuality: 80,
+                                maxWidth: 1280,
+                                maxHeight: 1280,
                               );
                               if (picked.isNotEmpty) {
                                 setDialogState(() {
@@ -2442,6 +3369,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       _searchQuery = '';
     });
     final saved = await _saveListings();
+    await _refreshVipSellerIds();
     if (cloudSaved && existing == null) {
       await _refreshVipStatus();
     }
@@ -2528,6 +3456,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     });
     await _saveListings();
     await _saveFavorites();
+    await _refreshVipSellerIds();
     if (!mounted) return;
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -2647,11 +3576,12 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       if (!mounted) return;
       await showDialog<void>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(_formText('messagesInbox')),
-          content: SizedBox(
-            width: 520,
-            height: 420,
+        builder: (dialogContext) => Scaffold(
+          appBar: AppBar(title: Text(_formText('messagesInbox'))),
+          body: SafeArea(
+            child: SizedBox(
+            width: double.infinity,
+            height: double.infinity,
             child: items.isEmpty
                 ? Center(child: Text(_formText('chatEmpty')))
                 : ListView.separated(
@@ -2673,32 +3603,76 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       final preview = latest != null && latest['sender_id'] == user.id
                           ? '$ownPrefix$previewBody'
                           : previewBody;
-                      return ListTile(
-                        leading: const CircleAvatar(child: Icon(Icons.chat_bubble_outline)),
-                        title: Text(listing.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Text(preview, maxLines: 2, overflow: TextOverflow.ellipsis),
-                        trailing: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            if (latest?['created_at'] != null)
-                              Text(
-                                _formatMessageTime(latest!['created_at']),
-                                style: Theme.of(context).textTheme.labelSmall,
-                              ),
-                            const Icon(Icons.chevron_right),
-                          ],
-                        ),
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(14),
                         onTap: () {
                           Navigator.pop(dialogContext);
                           _openSellerChat(listing, existingConversationId: conversation['id'].toString());
                         },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              const CircleAvatar(
+                                radius: 22,
+                                child: Icon(Icons.chat_bubble_outline),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Row(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            listing.title,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                        if (latest?['created_at'] != null) ...[
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            _formatMessageTime(latest!['created_at']),
+                                            style: Theme.of(context).textTheme.labelSmall,
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    if (_isVipSeller(listing)) ...[
+                                      const SizedBox(height: 5),
+                                      Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: _vipBadge('vipListingBadge'),
+                                      ),
+                                    ],
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      preview,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context).textTheme.bodyMedium,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(Icons.chevron_right),
+                            ],
+                          ),
+                        ),
                       );
                     },
                   ),
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_formText('cancel'))),
-          ],
+          ),
         ),
       );
     } catch (_) {
@@ -2816,20 +3790,37 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               }
             }
 
-            return AlertDialog(
+            return Scaffold(
+            appBar: AppBar(
+            toolbarHeight: _isVipSeller(listing) ? 100 : 72,
+            titleSpacing: 16,
             title: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(_formText('messageSeller')),
+                      Text(
+                        _formText('messageSeller'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
                       Text(
                         listing.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(dialogContext).textTheme.bodySmall,
                       ),
+                      if (_isVipSeller(listing)) ...[
+                        const SizedBox(height: 5),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: _vipBadge('vipListingBadge'),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -2860,13 +3851,11 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       : const Icon(Icons.refresh),
                 ),
               ],
-            ),
-            content: SizedBox(
-              width: (MediaQuery.sizeOf(dialogContext).width * 0.9).clamp(0.0, 520.0),
-              height: (MediaQuery.sizeOf(dialogContext).height -
-                      MediaQuery.viewInsetsOf(dialogContext).bottom -
-                      180)
-                  .clamp(220.0, 450.0),
+            )),
+            body: SafeArea(
+              child: SizedBox(
+              width: double.infinity,
+              height: double.infinity,
               child: Column(
                 children: [
                   Expanded(
@@ -2886,11 +3875,25 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                       MediaQuery.sizeOf(context).width,
                                     ),
                                   ),
-                                  margin: const EdgeInsets.symmetric(vertical: 4),
-                                  padding: const EdgeInsets.all(10),
+                                  margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                                  padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
                                   decoration: BoxDecoration(
-                                    color: mine ? Theme.of(context).colorScheme.primaryContainer : Theme.of(context).colorScheme.surfaceContainerHighest,
-                                    borderRadius: BorderRadius.circular(12),
+                                    color: mine
+                                        ? Theme.of(context).colorScheme.primaryContainer
+                                        : Theme.of(context).colorScheme.surfaceContainerHighest,
+                                    borderRadius: BorderRadius.only(
+                                      topLeft: const Radius.circular(17),
+                                      topRight: const Radius.circular(17),
+                                      bottomLeft: Radius.circular(mine ? 17 : 5),
+                                      bottomRight: Radius.circular(mine ? 5 : 17),
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.04),
+                                        blurRadius: 5,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
                                   ),
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
@@ -2932,7 +3935,25 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                             });
                           },
                           onSubmitted: (_) => sendMessage(),
-                          decoration: InputDecoration(hintText: _formText('messageHint'), counterText: ''),
+                          decoration: InputDecoration(
+                            hintText: _formText('messageHint'),
+                            counterText: '',
+                            filled: true,
+                            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide(color: Theme.of(context).colorScheme.primary),
+                            ),
+                          ),
                         ),
                       ),
                       IconButton.filled(
@@ -2944,7 +3965,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       ),
                     ],
                   ),
-                  if (isBuyer && messages.any((message) => message['sender_id'] == sellerId)) ...[
+                  if (isBuyer && ChatMessageUtils.canRateSeller(messages, sellerId)) ...[
                   const Divider(),
                   Align(alignment: Alignment.centerLeft, child: Text(_formText('rateSeller'))),
                   Row(
@@ -3006,9 +4027,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                 ],
               ),
             ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_formText('cancel'))),
-            ],
+            ),
           );
           },
         ),
@@ -3223,13 +4242,23 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${listing.price} ${listing.currency}',
+                '${ListingSearchUtils.formatPrice(listing.price)} ${listing.currency}',
                 style: Theme.of(dialogContext).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: Theme.of(dialogContext).colorScheme.primary,
                 ),
               ),
               const SizedBox(height: 10),
+              if (_isVipSeller(listing)) ...[
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    _vipBadge('vipListingBadge'),
+                  ],
+                ),
+                const SizedBox(height: 10),
+              ],
               Row(
                 children: [
                   const Icon(Icons.category_outlined, size: 18),
@@ -3369,7 +4398,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                       const SizedBox(height: 8),
                       if (listing.sellerPhone.trim().isEmpty)
                         Text(_formText('noSellerPhone'))
-                      else ...[
+                      else
                         Row(
                           children: [
                             Expanded(child: SelectableText(listing.sellerPhone)),
@@ -3389,26 +4418,32 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                             ),
                           ],
                         ),
+                      if ((listing.sellerId != null && !isOwner) ||
+                          listing.sellerPhone.trim().isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            FilledButton.icon(
-                              onPressed: () => _openSellerChat(listing),
-                              icon: const Icon(Icons.message_outlined),
-                              label: Text(_formText('messageSeller')),
-                            ),
-                            FilledButton.icon(
-                              onPressed: () => _openSellerContact(listing.sellerPhone, whatsapp: false),
-                              icon: const Icon(Icons.call),
-                              label: Text(_formText('callSeller')),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: () => _openSellerContact(listing.sellerPhone, whatsapp: true),
-                              icon: const Icon(Icons.chat),
-                              label: const Text('WhatsApp'),
-                            ),
+                            if (listing.sellerId != null && !isOwner)
+                              FilledButton.icon(
+                                key: const ValueKey('message_seller_button'),
+                                onPressed: () => _openSellerChat(listing),
+                                icon: const Icon(Icons.message_outlined),
+                                label: Text(_formText('messageSeller')),
+                              ),
+                            if (listing.sellerPhone.trim().isNotEmpty) ...[
+                              FilledButton.icon(
+                                onPressed: () => _openSellerContact(listing.sellerPhone, whatsapp: false),
+                                icon: const Icon(Icons.call),
+                                label: Text(_formText('callSeller')),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: () => _openSellerContact(listing.sellerPhone, whatsapp: true),
+                                icon: const Icon(Icons.chat),
+                                label: const Text('WhatsApp'),
+                              ),
+                            ],
                           ],
                         ),
                       ],
@@ -3450,6 +4485,32 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     final t = AppLocalizations(widget.locale);
     final visibleListings = _visibleListings;
 
+    if (_isAccountBlocked) {
+      final t = AppLocalizations(widget.locale);
+      return Scaffold(
+        appBar: AppBar(title: Text(t.text('accountBlocked'))),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.gpp_bad_outlined, size: 64, color: Theme.of(context).colorScheme.error),
+                const SizedBox(height: 16),
+                Text(t.text('accountBlockedMessage'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+                if (_accountRestrictionReason.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(_accountRestrictionReason, textAlign: TextAlign.center),
+                ],
+                const SizedBox(height: 20),
+                FilledButton.icon(onPressed: _signOut, icon: const Icon(Icons.logout), label: Text(t.text('signOut'))),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const FittedBox(
@@ -3458,45 +4519,94 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
           child: Text('МАРКЕТ KG', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
         ),
         actions: [
-          if (_supabaseClient?.auth.currentUser != null) ...[
+          if (_supabaseClient?.auth.currentUser != null)
             IconButton(
-              tooltip: _formText('messagesInbox'),
-              onPressed: _showSellerInbox,
-              icon: const Icon(Icons.markunread_outlined),
+              key: const ValueKey('sign_out_button'),
+              tooltip: t.text('signOut'),
+              onPressed: _signOut,
+              icon: const Icon(Icons.logout),
             ),
+          if (MediaQuery.sizeOf(context).width >= 600) ...[
+            if (_supabaseClient?.auth.currentUser != null)
+              IconButton(
+                tooltip: _formText('messagesInbox'),
+                onPressed: _showSellerInbox,
+                icon: const Icon(Icons.markunread_outlined),
+              ),
             IconButton(
-              tooltip: t.text('myProfile'),
-              onPressed: _showProfileDialog,
-              icon: const Icon(Icons.account_circle_outlined),
+              key: const ValueKey('favorites_filter_button'),
+              tooltip: t.text('favorites'),
+              onPressed: () => setState(() => _favoritesOnly = !_favoritesOnly),
+              color: _favoritesOnly ? Theme.of(context).colorScheme.primary : null,
+              icon: Icon(_favoritesOnly ? Icons.favorite : Icons.favorite_border),
             ),
           ],
-          IconButton(
-            tooltip: AppLocalizations(widget.locale).text('vipSubscription'),
-            onPressed: _showVipSubscriptionDialog,
-            icon: const Icon(Icons.workspace_premium_outlined),
-          ),
-          if (_isMarketplaceAdmin)
-            IconButton(
-              tooltip: AppLocalizations(widget.locale).text('dispatcherCabinet'),
-              onPressed: _showDispatcherCabinet,
-              icon: const Icon(Icons.admin_panel_settings_outlined),
-            ),
-          IconButton(
-            tooltip: t.text('refreshListings'),
-            onPressed: _isLoading ? null : _refreshMarketplace,
-            icon: const Icon(Icons.refresh),
-          ),
-          IconButton(
-            tooltip: _formText('cabinet'),
-            onPressed: _showMyListingsCabinet,
-            icon: const Icon(Icons.folder_open_outlined),
-          ),
-          IconButton(
-            key: const ValueKey('favorites_filter_button'),
-            tooltip: t.text('favorites'),
-            onPressed: () => setState(() => _favoritesOnly = !_favoritesOnly),
-            color: _favoritesOnly ? Theme.of(context).colorScheme.primary : null,
-            icon: Icon(_favoritesOnly ? Icons.favorite : Icons.favorite_border),
+          PopupMenuButton<String>(
+            tooltip: _formText('more'),
+            icon: const Icon(Icons.more_vert),
+            onSelected: (value) {
+              switch (value) {
+                case 'profile':
+                  _showProfileDialog();
+                  break;
+                case 'vip':
+                  _showVipSubscriptionDialog();
+                  break;
+                case 'admin':
+                  _showDispatcherCabinet();
+                  break;
+                case 'refresh':
+                  if (!_isLoading) _refreshMarketplace();
+                  break;
+                case 'listings':
+                  _showMyListingsCabinet();
+                  break;
+              }
+            },
+            itemBuilder: (context) => [
+              if (_supabaseClient?.auth.currentUser != null)
+                PopupMenuItem(
+                  value: 'profile',
+                  child: ListTile(
+                    leading: const Icon(Icons.account_circle_outlined),
+                    title: Text(t.text('myProfile')),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              PopupMenuItem(
+                value: 'vip',
+                child: ListTile(
+                  leading: const Icon(Icons.workspace_premium_outlined),
+                  title: Text(t.text('vipSubscription')),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              if (_isMarketplaceAdmin)
+                PopupMenuItem(
+                  value: 'admin',
+                  child: ListTile(
+                    leading: const Icon(Icons.admin_panel_settings_outlined),
+                    title: Text(t.text('dispatcherCabinet')),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              PopupMenuItem(
+                value: 'refresh',
+                child: ListTile(
+                  leading: const Icon(Icons.refresh),
+                  title: Text(t.text('refreshListings')),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'listings',
+                child: ListTile(
+                  leading: const Icon(Icons.folder_open_outlined),
+                  title: Text(_formText('cabinet')),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ],
           ),
           PopupMenuButton<String>(
             tooltip: t.text('language'),
@@ -3515,14 +4625,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               ),
             ),
           ),
-          if (_supabaseClient?.auth.currentUser != null)
-            IconButton(
-              key: const ValueKey('sign_out_button'),
-              tooltip: t.text('signOut'),
-              onPressed: _signOut,
-              icon: const Icon(Icons.logout),
-            ),
-        ],
+        ]
       ),
       body: SafeArea(
         child: Center(
@@ -3538,69 +4641,141 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               Container(
                 key: const ValueKey('home_welcome_banner'),
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 28,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  gradient: AppTheme.heroGradient,
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.purple.withOpacity(0.35),
+                      blurRadius: 28,
+                      offset: const Offset(0, 14),
+                    ),
+                  ],
                 ),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF6739D5),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Stack(
                   children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        t.text('welcome'),
-                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
+                    Positioned(
+                      right: -50,
+                      top: -60,
+                      child: _decorCircle(170),
+                    ),
+                    Positioned(
+                      right: 40,
+                      bottom: -80,
+                      child: _decorCircle(130),
+                    ),
+                    Positioned(
+                      left: -40,
+                      bottom: -30,
+                      child: _decorCircle(90),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 30,
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      t.text('tagline'),
-                      style: const TextStyle(color: Colors.white, fontSize: 16),
-                    ),
-                    const SizedBox(height: 20),
-                    Semantics(
-                      label: t.text('search'),
-                      textField: true,
-                      child: TextField(
-                        key: const ValueKey('home_search_field'),
-                        controller: _searchController,
-                        textInputAction: TextInputAction.search,
-                        textCapitalization: TextCapitalization.none,
-                        autocorrect: false,
-                        onChanged: (value) => setState(() => _searchQuery = value),
-                        onSubmitted: (_) => FocusScope.of(context).unfocus(),
-                        decoration: InputDecoration(
-                          hintText: t.text('search'),
-                          prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _searchQuery.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: t.text('clearSearch'),
-                                onPressed: () {
-                                  FocusScope.of(context).unfocus();
-                                  _searchController.clear();
-                                  setState(() => _searchQuery = '');
-                                },
-                                icon: const Icon(Icons.close),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.18),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.local_fire_department_rounded,
+                                  color: Colors.white,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Suluktu • Razzakov',
+                                  style: TextStyle(
+                                    color: Colors.white.withOpacity(0.95),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              t.text('welcome'),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .headlineMedium
+                                  ?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.1,
+                                  ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            t.text('tagline'),
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.85),
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          Semantics(
+                            label: t.text('search'),
+                            textField: true,
+                            child: TextField(
+                              key: const ValueKey('home_search_field'),
+                              controller: _searchController,
+                              textInputAction: TextInputAction.search,
+                              textCapitalization: TextCapitalization.none,
+                              autocorrect: false,
+                              onChanged: (value) =>
+                                  setState(() => _searchQuery = value),
+                              onSubmitted: (_) =>
+                                  FocusScope.of(context).unfocus(),
+                              decoration: InputDecoration(
+                                hintText: t.text('search'),
+                                prefixIcon: const Icon(Icons.search_rounded),
+                                suffixIcon: _searchQuery.isEmpty
+                                    ? null
+                                    : IconButton(
+                                        tooltip: t.text('clearSearch'),
+                                        onPressed: () {
+                                          FocusScope.of(context).unfocus();
+                                          _searchController.clear();
+                                          setState(() => _searchQuery = '');
+                                        },
+                                        icon: const Icon(Icons.close_rounded),
+                                      ),
+                                filled: true,
+                                fillColor: Colors.white,
+                                contentPadding:
+                                    const EdgeInsets.symmetric(vertical: 14),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                  borderSide: BorderSide.none,
+                                ),
                               ),
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide.none,
-                        ),
-                        ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
+
               if (_isVipActive) ...[
                 const SizedBox(height: 16),
                 Card(
@@ -3668,27 +4843,69 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                 if (listing.photoUrls.isNotEmpty)
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(8),
-                                    child: Image.network(
-                                      listing.photoUrls.first,
-                                      width: 58,
-                                      height: 58,
-                                      cacheWidth: 174,
-                                      cacheHeight: 174,
-                                      fit: BoxFit.cover,
-                                      loadingBuilder: (context, child, progress) => progress == null
-                                          ? child
-                                          : Container(
-                                              width: 58,
-                                              height: 58,
-                                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                                              child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                                    child: Stack(
+                                      children: [
+                                        Image.network(
+                                          listing.photoUrls.first,
+                                          width: 58,
+                                          height: 58,
+                                          cacheWidth: 174,
+                                          cacheHeight: 174,
+                                          fit: BoxFit.contain,
+                                          loadingBuilder: (context, child, progress) => progress == null
+                                              ? child
+                                              : Container(
+                                                  width: 58,
+                                                  height: 58,
+                                                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                                  child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                                                ),
+                                          errorBuilder: (_, __, ___) => Container(
+                                            width: 58,
+                                            height: 58,
+                                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                            child: const Icon(Icons.image_not_supported_outlined),
+                                          ),
+                                        ),
+                                        if (_isVipSeller(listing))
+                                          Positioned(
+                                            left: 2,
+                                            top: 2,
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 4,
+                                                vertical: 2,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFFFD76A),
+                                                borderRadius: BorderRadius.circular(5),
+                                                border: Border.all(
+                                                  color: const Color(0xFF9A6800),
+                                                  width: 0.7,
+                                                ),
+                                              ),
+                                              child: const Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    Icons.workspace_premium,
+                                                    size: 9,
+                                                    color: Color(0xFF805500),
+                                                  ),
+                                                  SizedBox(width: 2),
+                                                  Text(
+                                                    'VIP',
+                                                    style: TextStyle(
+                                                      color: Color(0xFF805500),
+                                                      fontSize: 8,
+                                                      fontWeight: FontWeight.w900,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
                                             ),
-                                      errorBuilder: (_, __, ___) => Container(
-                                        width: 58,
-                                        height: 58,
-                                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                                        child: const Icon(Icons.image_not_supported_outlined),
-                                      ),
+                                          ),
+                                      ],
                                     ),
                                   )
                                 else
@@ -3699,7 +4916,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(listing.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                                    Text('${listing.price} ${listing.currency}', style: Theme.of(context).textTheme.labelMedium),
+                                    Text('${ListingSearchUtils.formatPrice(listing.price)} ${listing.currency}', style: Theme.of(context).textTheme.labelMedium),
                                   ],
                                 )),
                               ]),
@@ -3730,7 +4947,10 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                         child: Text(_formText('all')),
                       ),
                       TextButton(
-                        onPressed: () => setState(() => _categoriesExpanded = !_categoriesExpanded),
+                        onPressed: () {
+                          setState(() => _categoriesExpanded = !_categoriesExpanded);
+                          unawaited(_persistHomePreferences());
+                        },
                         child: Text(_formText(_categoriesExpanded ? 'categoriesCollapse' : 'categoriesExpand')),
                       ),
                     ],
@@ -3747,21 +4967,34 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                   final selected = _selectedCategory == key;
                   return ChoiceChip(
                     selected: selected,
-                    avatar: Icon(_categoryIcons[index], size: 18),
-                    label: SizedBox(
-                      width: 176,
-                      child: Text(
-                        '${t.text(key)} (${_listingCountForCategory(key)})',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                    showCheckmark: false,
+                    avatar: Icon(
+                      _categoryIcons[index],
+                      size: 20,
+                      color: selected
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    label: Text(
+                      '${t.text(key)} (${_listingCountForCategory(key)})',
+                      maxLines: 2,
+                      softWrap: true,
+                      overflow: TextOverflow.visible,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 13,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                       ),
                     ),
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
                     onSelected: (_) {
                       FocusScope.of(context).unfocus();
                       setState(() {
                         _selectedCategory = selected ? null : key;
                         _categoriesExpanded = false;
                       });
+                      unawaited(_persistHomePreferences());
                     },
                   );
                 }),
@@ -3824,7 +5057,10 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                     key: const ValueKey('home_sort_menu'),
                     tooltip: t.text('sortListings'),
                     initialValue: _listingSortMode,
-                    onSelected: (value) => setState(() => _listingSortMode = value),
+                    onSelected: (value) {
+                      setState(() => _listingSortMode = value);
+                      unawaited(_persistHomePreferences());
+                    },
                     icon: const Icon(Icons.sort),
                     itemBuilder: (context) => [
                       PopupMenuItem(value: 'newest', child: Text(t.text('sortNewest'))),
@@ -3855,10 +5091,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                 const SizedBox(height: 8),
               ],
               if (_isLoading && _listings.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
-                )
+                const ListingShimmer(itemCount: 4)
               else if (visibleListings.isEmpty)
                 Card(
                   child: Padding(
@@ -3911,42 +5144,105 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                         child: listing.photoUrls.isNotEmpty
                           ? ClipRRect(
                               borderRadius: BorderRadius.circular(8),
-                              child: Image.network(
-                                listing.photoUrls.first,
-                                width: 52,
-                                height: 52,
-                                cacheWidth: 180,
-                                cacheHeight: 180,
-                                fit: BoxFit.cover,
-                                loadingBuilder: (context, child, progress) =>
-                                    progress == null
-                                        ? child
-                                        : const SizedBox(
-                                            width: 52,
-                                            height: 52,
-                                            child: Center(
-                                              child: CircularProgressIndicator(strokeWidth: 2),
-                                            ),
+                              child: Stack(
+                                children: [
+                                  Image.network(
+                                    listing.photoUrls.first,
+                                    width: 52,
+                                    height: 52,
+                                    cacheWidth: 180,
+                                    cacheHeight: 180,
+                                    fit: BoxFit.contain,
+                                    loadingBuilder: (context, child, progress) =>
+                                        progress == null
+                                            ? child
+                                            : const SizedBox(
+                                                width: 52,
+                                                height: 52,
+                                                child: Center(
+                                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                                ),
+                                              ),
+                                    errorBuilder: (_, __, ___) => const SizedBox(
+                                      width: 52,
+                                      height: 52,
+                                      child: CircleAvatar(
+                                        child: Icon(Icons.broken_image_outlined),
+                                      ),
+                                    ),
+                                  ),
+                                  if (_isVipSeller(listing))
+                                    Positioned(
+                                      left: 2,
+                                      top: 2,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFFFD76A),
+                                          borderRadius: BorderRadius.circular(5),
+                                          border: Border.all(
+                                            color: const Color(0xFF9A6800),
+                                            width: 0.7,
                                           ),
-                                errorBuilder: (_, __, ___) => const CircleAvatar(
-                                  child: Icon(Icons.broken_image_outlined),
-                                ),
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.workspace_premium,
+                                              size: 9,
+                                              color: Color(0xFF805500),
+                                            ),
+                                            SizedBox(width: 2),
+                                            Text(
+                                              'VIP',
+                                              style: TextStyle(
+                                                color: Color(0xFF805500),
+                                                fontSize: 8,
+                                                fontWeight: FontWeight.w900,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             )
                           : const CircleAvatar(child: Icon(Icons.inventory_2_outlined)),
                       ),
-                      title: Text(
-                        listing.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                      title: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              listing.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+
+                        ],
                       ),
-                      isThreeLine: listing.createdAt != null,
-                      subtitle: Text(
-                        listing.createdAt == null
-                            ? '${t.text(listing.category)} • ${listing.price} ${listing.currency}'
-                            : '${t.text(listing.category)} • ${listing.price} ${listing.currency}\n${_formText('publishedAt')}: ${_formatDate(listing.createdAt!)}',
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
+                      isThreeLine: listing.createdAt != null || _isVipSeller(listing),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            listing.createdAt == null
+                                ? '${t.text(listing.category)} • ${ListingSearchUtils.formatPrice(listing.price)} ${listing.currency}'
+                                : '${t.text(listing.category)} • ${ListingSearchUtils.formatPrice(listing.price)} ${listing.currency}\n${_formText('publishedAt')}: ${_formatDate(listing.createdAt!)}',
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (_isVipSeller(listing)) ...[
+                            const SizedBox(height: 4),
+                            _vipBadge('vipListingBadge'),
+                          ],
+                        ],
                       ),
                       trailing: IconButton(
                         key: const ValueKey('favorite_button'),
@@ -3967,6 +5263,40 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
           ),
         ),
       ),
+      bottomNavigationBar: MediaQuery.sizeOf(context).width < 600
+          ? NavigationBar(
+              key: const ValueKey('home_bottom_navigation'),
+              selectedIndex: _favoritesOnly ? 1 : 0,
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              destinations: [
+                NavigationDestination(
+                  icon: const Icon(Icons.home_outlined),
+                  selectedIcon: const Icon(Icons.home_rounded),
+                  label: _formText('home'),
+                ),
+                NavigationDestination(
+                  key: const ValueKey('favorites_bottom_destination'),
+                  icon: const Icon(Icons.favorite_border_rounded),
+                  selectedIcon: const Icon(Icons.favorite_rounded),
+                  label: _formText('favorites'),
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.chat_bubble_outline_rounded),
+                  selectedIcon: const Icon(Icons.chat_rounded),
+                  label: _formText('messagesInbox'),
+                ),
+              ],
+              onDestinationSelected: (index) {
+                if (index == 0) {
+                  setState(() => _favoritesOnly = false);
+                } else if (index == 1) {
+                  setState(() => _favoritesOnly = true);
+                } else {
+                  _showSellerInbox();
+                }
+              },
+            )
+          : null,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showAddListingDialog,
         icon: const Icon(Icons.add),
@@ -3975,3 +5305,12 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     );
   }
 }
+
+Widget _decorCircle(double size) => Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withOpacity(0.08),
+      ),
+    );

@@ -1,4 +1,9 @@
 class ChatMessageUtils {
+  static bool canRateSeller(
+    Iterable<Map<String, dynamic>> messages,
+    String sellerId,
+  ) => messages.any((message) => message['sender_id'] == sellerId);
+
   static String formatTimestamp(dynamic rawDate, {DateTime? now}) {
     final date = DateTime.tryParse(rawDate?.toString() ?? '')?.toLocal();
     if (date == null) return '';

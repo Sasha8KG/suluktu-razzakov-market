@@ -19,6 +19,49 @@ void main() {
       expect(ListingSearchUtils.matchesQuery('  ', ['any listing']), isTrue);
     });
 
+    test('ranks exact and title matches above description-only matches', () {
+      final exact = ListingSearchUtils.relevanceScore(
+        'Samsung S23',
+        title: 'Samsung S23',
+        description: '',
+        category: 'phones',
+      );
+      final titleMatch = ListingSearchUtils.relevanceScore(
+        'Samsung S23',
+        title: 'Samsung S23 Ultra',
+        description: '',
+        category: 'phones',
+      );
+      final descriptionMatch = ListingSearchUtils.relevanceScore(
+        'Samsung S23',
+        title: 'Modern smartphone',
+        description: 'Samsung S23 in good condition',
+        category: 'phones',
+      );
+
+      expect(exact, greaterThan(titleMatch));
+      expect(titleMatch, greaterThan(descriptionMatch));
+    });
+
+    test('ranks exact seller phone matches above partial phone matches', () {
+      final exact = ListingSearchUtils.relevanceScore(
+        '+996 555 123 456',
+        title: 'Phone for sale',
+        description: '',
+        category: 'electronics',
+        phone: '0555 123 456',
+      );
+      final partial = ListingSearchUtils.relevanceScore(
+        '555 123',
+        title: 'Phone for sale',
+        description: '',
+        category: 'electronics',
+        phone: '+996 555 123 456',
+      );
+
+      expect(exact, greaterThan(partial));
+    });
+
     test('normalizes Kyrgyz phone numbers with country code and trunk zero', () {
       expect(ListingSearchUtils.normalizePhone('+996 555 123 456'), '555123456');
       expect(ListingSearchUtils.normalizePhone('0555-123-456'), '555123456');
@@ -45,6 +88,14 @@ void main() {
       expect(ListingSearchUtils.parsePrice(''), isNull);
       expect(ListingSearchUtils.parsePrice('—'), isNull);
       expect(ListingSearchUtils.parsePrice('-250'), isNull);
+    });
+
+    test('formats prices with grouped thousands and localized decimals', () {
+      expect(ListingSearchUtils.formatPrice('125000'), '125 000');
+      expect(ListingSearchUtils.formatPrice('1250.5'), '1 250,5');
+      expect(ListingSearchUtils.formatPrice('1.250,50'), '1 250,5');
+      expect(ListingSearchUtils.formatPrice('99'), '99');
+      expect(ListingSearchUtils.formatPrice('—'), '—');
     });
 
     test('groups KGS and USD instead of comparing unlike currencies', () {
