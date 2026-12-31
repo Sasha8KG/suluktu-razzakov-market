@@ -1603,7 +1603,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                             ),
                                             if (email.isNotEmpty) ...[
                                               const SizedBox(height: 4),
-                                              SelectableText(email, softWrap: true),
+                                              SelectableText(email),
                                             ],
                                             if (phone.isNotEmpty) ...[
                                               const SizedBox(height: 3),
