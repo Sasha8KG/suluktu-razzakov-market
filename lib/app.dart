@@ -779,6 +779,40 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     return raw.map((row) => Map<String, dynamic>.from(row as Map)).toList();
   }
 
+  Future<String?> _askAdminActionReason(String actionKey) async {
+    final controller = TextEditingController();
+    final t = AppLocalizations(widget.locale);
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(t.text(actionKey)),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 500,
+          maxLines: 3,
+          decoration: InputDecoration(labelText: t.text('moderationReason')),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(_formText('cancel')),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (controller.text.trim().length >= 3) {
+                Navigator.pop(dialogContext, controller.text.trim());
+              }
+            },
+            child: Text(t.text('confirmAction')),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return reason;
+  }
+
   Future<bool> _confirmAdminUserDeletion(
     String userId,
     String name,
@@ -1331,9 +1365,14 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                         ),
                                       );
                                       if (confirmed != true) return;
+                                      final moderationReason = await _askAdminActionReason('revokeVip');
+                                      if (moderationReason == null) return;
                                       setDialogState(() => busy = true);
                                       try {
-                                        await client.rpc('admin_revoke_vip_subscription', params: {'p_user_id': userId});
+                                        await client.rpc('admin_revoke_vip_subscription', params: {
+                                          'p_user_id': userId,
+                                          'p_reason': moderationReason,
+                                        });
                                         activeVipMembers = await _loadAdminActiveVipMembers();
                                         regularUsers = await _loadAdminRegularUsers();
                                         setDialogState(() { busy = false; feedback = t.text('vipRevoked'); });
@@ -1347,11 +1386,16 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                   IconButton(
                                     tooltip: t.text('deleteUser'),
                                     onPressed: busy || userId.isEmpty ? null : () async {
+                                      final moderationReason = await _askAdminActionReason('deleteUser');
+                                      if (moderationReason == null) return;
                                       final confirmed = await _confirmAdminUserDeletion(userId, name, email);
                                       if (!confirmed) return;
                                       setDialogState(() => busy = true);
                                       try {
-                                        await client.rpc('admin_delete_user', params: {'p_user_id': userId});
+                                        await client.rpc('admin_delete_user', params: {
+                                          'p_user_id': userId,
+                                          'p_reason': moderationReason,
+                                        });
                                         activeVipMembers = await _loadAdminActiveVipMembers();
                                         regularUsers = await _loadAdminRegularUsers();
                                         setDialogState(() { busy = false; feedback = t.text('userDeleted'); });
@@ -1424,11 +1468,16 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                   IconButton(
                                     tooltip: t.text('deleteUser'),
                                     onPressed: busy || userId.isEmpty ? null : () async {
+                                      final moderationReason = await _askAdminActionReason('deleteUser');
+                                      if (moderationReason == null) return;
                                       final confirmed = await _confirmAdminUserDeletion(userId, name, email);
                                       if (!confirmed) return;
                                       setDialogState(() => busy = true);
                                       try {
-                                        await client.rpc('admin_delete_user', params: {'p_user_id': userId});
+                                        await client.rpc('admin_delete_user', params: {
+                                          'p_user_id': userId,
+                                          'p_reason': moderationReason,
+                                        });
                                         activeVipMembers = await _loadAdminActiveVipMembers();
                                         regularUsers = await _loadAdminRegularUsers();
                                         setDialogState(() { busy = false; feedback = t.text('userDeleted'); });
