@@ -3476,11 +3476,25 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                                       MediaQuery.sizeOf(context).width,
                                     ),
                                   ),
-                                  margin: const EdgeInsets.symmetric(vertical: 4),
-                                  padding: const EdgeInsets.all(10),
+                                  margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                                  padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
                                   decoration: BoxDecoration(
-                                    color: mine ? Theme.of(context).colorScheme.primaryContainer : Theme.of(context).colorScheme.surfaceContainerHighest,
-                                    borderRadius: BorderRadius.circular(12),
+                                    color: mine
+                                        ? Theme.of(context).colorScheme.primaryContainer
+                                        : Theme.of(context).colorScheme.surfaceContainerHighest,
+                                    borderRadius: BorderRadius.only(
+                                      topLeft: const Radius.circular(17),
+                                      topRight: const Radius.circular(17),
+                                      bottomLeft: Radius.circular(mine ? 17 : 5),
+                                      bottomRight: Radius.circular(mine ? 5 : 17),
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.04),
+                                        blurRadius: 5,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
                                   ),
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
@@ -3522,7 +3536,25 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                             });
                           },
                           onSubmitted: (_) => sendMessage(),
-                          decoration: InputDecoration(hintText: _formText('messageHint'), counterText: ''),
+                          decoration: InputDecoration(
+                            hintText: _formText('messageHint'),
+                            counterText: '',
+                            filled: true,
+                            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide(color: Theme.of(context).colorScheme.primary),
+                            ),
+                          ),
                         ),
                       ),
                       IconButton.filled(
