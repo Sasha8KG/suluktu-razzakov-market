@@ -779,12 +779,6 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     return raw.map((row) => Map<String, dynamic>.from(row as Map)).toList();
   }
 
-  Future<List<Map<String, dynamic>>> _loadAdminModerationActions() async {
-    final raw = await _supabaseClient!.rpc('admin_list_moderation_actions');
-    if (raw is! List) return const [];
-    return raw.map((row) => Map<String, dynamic>.from(row as Map)).toList();
-  }
-
   Future<String?> _askAdminActionReason(String actionKey) async {
     final controller = TextEditingController();
     final t = AppLocalizations(widget.locale);
