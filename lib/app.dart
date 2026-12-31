@@ -779,6 +779,12 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
     return raw.map((row) => Map<String, dynamic>.from(row as Map)).toList();
   }
 
+  Future<List<Map<String, dynamic>>> _loadAdminModerationActions() async {
+    final raw = await _supabaseClient!.rpc('admin_list_moderation_actions');
+    if (raw is! List) return const [];
+    return raw.map((row) => Map<String, dynamic>.from(row as Map)).toList();
+  }
+
   Future<String?> _askAdminActionReason(String actionKey) async {
     final controller = TextEditingController();
     final t = AppLocalizations(widget.locale);
@@ -890,6 +896,113 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
           const SizedBox(width: 8),
           Expanded(child: SelectableText(value)),
         ],
+      ),
+    );
+  }
+
+  Future<void> _showAdminModerationLog() async {
+    final client = _supabaseClient;
+    if (client == null || !_isMarketplaceAdmin) return;
+    final t = AppLocalizations(widget.locale);
+    var loading = true;
+    var started = false;
+    String? error;
+    var entries = <Map<String, dynamic>>[];
+
+    Future<void> load(void Function(void Function()) update) async {
+      update(() { loading = true; error = null; });
+      try {
+        final raw = await client.rpc('admin_list_moderation_actions');
+        entries = raw is List
+            ? raw.map((row) => Map<String, dynamic>.from(row as Map)).toList()
+            : <Map<String, dynamic>>[];
+      } catch (exception) {
+        error = exception.toString();
+      } finally {
+        update(() => loading = false);
+      }
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          if (!started) {
+            started = true;
+            Future.microtask(() => load(setDialogState));
+          }
+          return Scaffold(
+            appBar: AppBar(
+              title: Text(t.text('adminModerationLog')),
+              actions: [
+                IconButton(
+                  tooltip: t.text('refreshRequests'),
+                  onPressed: loading ? null : () => load(setDialogState),
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            body: SafeArea(
+              child: loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : error != null
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text('${t.text('requestFailed')}\n$error', textAlign: TextAlign.center),
+                          ),
+                        )
+                      : entries.isEmpty
+                          ? Center(child: Text(t.text('adminModerationLogEmpty')))
+                          : ListView.separated(
+                              padding: const EdgeInsets.all(12),
+                              itemCount: entries.length,
+                              separatorBuilder: (_, __) => const SizedBox(height: 8),
+                              itemBuilder: (context, index) {
+                                final item = entries[index];
+                                final deleted = item['action']?.toString() == 'user_deleted';
+                                final actor = item['actor_name']?.toString() ?? '';
+                                final actorEmail = item['actor_email']?.toString() ?? '';
+                                final target = item['target_name']?.toString() ?? '';
+                                final targetEmail = item['target_email']?.toString() ?? '';
+                                final reason = item['reason']?.toString() ?? '';
+                                return Card(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(14),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(
+                                              deleted ? Icons.person_remove_outlined : Icons.workspace_premium_outlined,
+                                              color: deleted ? Colors.red : Theme.of(context).colorScheme.primary,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text(
+                                                t.text(deleted ? 'auditUserDeleted' : 'auditVipRevoked'),
+                                                style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 10),
+                                        _adminInfoRow(Icons.admin_panel_settings_outlined, '${t.text('auditAdministrator')}: ${actor.isEmpty ? t.text('unknownUser') : actor}'),
+                                        if (actorEmail.isNotEmpty) _adminInfoRow(Icons.email_outlined, actorEmail),
+                                        _adminInfoRow(Icons.person_outline, '${t.text('auditTargetUser')}: ${target.isEmpty ? t.text('unknownUser') : target}'),
+                                        if (targetEmail.isNotEmpty) _adminInfoRow(Icons.alternate_email, targetEmail),
+                                        _adminInfoRow(Icons.info_outline, '${t.text('moderationReason')}: $reason'),
+                                        _adminInfoRow(Icons.schedule, _formatMessageTime(item['created_at'])),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -1182,6 +1295,16 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Card(
+                  child: ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.history)),
+                    title: Text(t.text('adminModerationLog')),
+                    subtitle: Text(t.text('adminModerationLogHint')),
+                    trailing: const Icon(Icons.open_in_new),
+                    onTap: busy ? null : _showAdminModerationLog,
+                  ),
+                ),
+                const SizedBox(height: 8),
                 Card(
                   child: ListTile(
                     leading: const CircleAvatar(child: Icon(Icons.forum_outlined)),
