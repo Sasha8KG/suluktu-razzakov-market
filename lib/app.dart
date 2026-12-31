@@ -3184,12 +3184,12 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
       if (!mounted) return;
       await showDialog<void>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(_formText('messagesInbox')),
-          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-          content: SizedBox(
-            width: (MediaQuery.sizeOf(dialogContext).width * 0.88).clamp(0.0, 520.0).toDouble(),
-            height: (MediaQuery.sizeOf(dialogContext).height * 0.58).clamp(260.0, 560.0).toDouble(),
+        builder: (dialogContext) => Scaffold(
+          appBar: AppBar(title: Text(_formText('messagesInbox'))),
+          body: SafeArea(
+            child: SizedBox(
+            width: double.infinity,
+            height: double.infinity,
             child: items.isEmpty
                 ? Center(child: Text(_formText('chatEmpty')))
                 : ListView.separated(
@@ -3280,9 +3280,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                     },
                   ),
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_formText('cancel'))),
-          ],
+          ),
         ),
       );
     } catch (_) {
@@ -3400,8 +3398,8 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
               }
             }
 
-            return AlertDialog(
-            title: Row(
+            return Scaffold(
+            appBar: AppBar(title: Row(
               children: [
                 Expanded(
                   child: Column(
@@ -3455,12 +3453,10 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                 ),
               ],
             ),
-            content: SizedBox(
-              width: (MediaQuery.sizeOf(dialogContext).width * 0.9).clamp(0.0, 520.0),
-              height: (MediaQuery.sizeOf(dialogContext).height -
-                      MediaQuery.viewInsetsOf(dialogContext).bottom -
-                      180)
-                  .clamp(220.0, 450.0),
+            body: SafeArea(
+              child: SizedBox(
+              width: double.infinity,
+              height: double.infinity,
               child: Column(
                 children: [
                   Expanded(
@@ -3600,9 +3596,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                 ],
               ),
             ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(_formText('cancel'))),
-            ],
+            ),
           );
           },
         ),
