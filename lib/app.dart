@@ -4674,10 +4674,7 @@ class _MarketHomePageState extends State<MarketHomePage> with WidgetsBindingObse
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          if (_isVipSeller(listing)) ...[
-                            const SizedBox(width: 6),
-                            _vipBadge('vipListingBadge'),
-                          ],
+
                         ],
                       ),
                       isThreeLine: listing.createdAt != null || _isVipSeller(listing),
